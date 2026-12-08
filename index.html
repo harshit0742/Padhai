@@ -119,6 +119,7 @@ dialog.side{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(400px,100v
 input.sw::before{display:block}
 @media(max-width:680px){#rem{max-height:calc(100dvh - 150px);padding:14px 16px 16px}.ri{gap:8px}.ri .x{min-width:36px;margin-right:-8px}#rem .btn{padding-inline:13px}}
 input.sw{flex:none;width:46px!important;height:26px!important}input.sw:checked::before{transform:translateX(17px)!important}
+#top .sgn{background:var(--pen);color:var(--penink);padding:0 18px;font-weight:500;white-space:nowrap}#top .sgn:hover{background:var(--pen);filter:brightness(1.08)}#top .sgn[hidden]{display:none!important}@media(max-width:400px){#top{gap:2px}#top .sgn{padding:0 12px}}
 
 </style>
 <dialog id="dlg"></dialog><dialog id="cmd" aria-label="Search"></dialog><dialog id="helpd" class="side" aria-label="Help"></dialog><dialog id="focus" class="full" aria-label="Focus mode"></dialog><dialog id="breath" class="full" aria-label="Breathing break"></dialog>
@@ -437,16 +438,17 @@ const clearKeep=()=>main.querySelectorAll('[data-keep]').forEach(e=>e.value='');
    Paste your two Supabase values here. Use the publishable (or anon) key, never the secret one. */
 const CLOUD={url:'https://hbxurjrcnyyssokvgawa.supabase.co',key:'sb_publishable_PHz_EZq5uFuvhaknuRAvnQ_kvurHApB'};
 const live=()=>!!(CLOUD.url&&CLOUD.key&&!window.claude); /* Claude's own preview can't reach a database */ let me=null,CI=null,ciErr='',lastShare='';
-try{me=JSON.parse(readLS(KEY+'-me'))}catch{}
+const who1=t=>{try{const p=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return [p.sub,p.email||'']}catch{return [t,'']}};
+try{me=JSON.parse(readLS(KEY+'-me'));if(me&&!me.u)[me.u,me.e]=who1(me.t)}catch{}
 const keepMe=m=>{me=m;writeLS(KEY+'-me',JSON.stringify(m))};
-async function call(path,body,auth){
-  const r=await fetch(CLOUD.url.replace(/\/+$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json',apikey:CLOUD.key,...(auth?{Authorization:'Bearer '+me.t}:{})},body:JSON.stringify(body)}),x=await r.text();let j=null;try{j=x?JSON.parse(x):null}catch{}
+async function call(path,body,auth,method='POST'){
+  const r=await fetch(CLOUD.url.replace(/\/+$/,'')+path,{method,headers:{'Content-Type':'application/json',apikey:CLOUD.key,...(auth?{Authorization:'Bearer '+me.t}:{})},body:JSON.stringify(body)}),x=await r.text();let j=null;try{j=x?JSON.parse(x):null}catch{}
   if(!r.ok){const e=Error(j?.msg||j?.error_description||j?.message||'Could not reach the server');e.st=r.status;throw e}return j}
-const session=j=>keepMe({t:j.access_token,r:j.refresh_token,x:Date.now()+(j.expires_in-60)*1000});
+const session=j=>keepMe({u:j.user?.id||who1(j.access_token)[0],e:j.user?.email||me?.e||who1(j.access_token)[1],t:j.access_token,r:j.refresh_token,x:Date.now()+(j.expires_in-60)*1000});
 let fresh=null;
-async function rpc(fn,body={}){if(!me)throw Error('Please sign in');
-  if(Date.now()>me.x){fresh??=call('/auth/v1/token?grant_type=refresh_token',{refresh_token:me.r}).then(session).finally(()=>fresh=null);try{await fresh}catch(e){if(e.st>=400&&e.st<500){keepMe(null);CI=null;paint()}throw e}}
-  return call('/rest/v1/rpc/padhai_'+fn,body,true)}
+async function rpc0(){if(!me)throw Error('Please sign in');
+  if(Date.now()>me.x){try{const o=JSON.parse(readLS(KEY+'-me'));if(o?.x>Date.now()&&o.u===me.u){me=o;return}}catch{}fresh??=call('/auth/v1/token?grant_type=refresh_token',{refresh_token:me.r}).then(session).finally(()=>fresh=null);try{await fresh}catch(e){if(e.st>=400&&e.st<500){keepMe(null);CI=null;paint()}throw e}}}
+async function rpc(fn,body={}){await rpc0();return call('/rest/v1/rpc/padhai_'+fn,body,true)}
 
 /* What can be shared, and the choices for who sees it. Anything set to "Only me" is never sent. */
 const FD={subjects:'Subjects',syllabus:'Syllabus progress',tasks:'Tasks finished',study:'Study time and last active',exams:'Exam dates',marks:'Marks and percentage'},AU=[['everyone','Anyone with my username'],['friends','Friends only'],['group','Only groups I choose'],['me','Only me']];
@@ -459,7 +461,7 @@ function allData(){const p=S.prefs,off=p.noshare||[],sb=S.subjects.filter(s=>!of
    study:{w,min:wd.map(d=>S.study?.[d]||0)},exams:exams().slice(0,6).map(e=>({t:e.t.slice(0,60),d:e.date})),
    marks:ts.pct===null?{}:p.soft?{s:ts.pct>=(curTerm().kind==='pct'?curTerm().target:0)?'On track':'Building up'}:{pct:Math.round(ts.pct*10)/10,trend:tr}}}
 function myData(test){if(S.prefs.pause)return {};const a=aud(),d=allData(),o={};for(const k in FD)if(test?test(k,a[k]):a[k]!=='me')o[k]=d[k];return o}
-async function share(force){if(!live()||!me||S.sample||!CI?.me)return;const b={p_aud:aud(),p_data:myData(),p_paused:!!S.prefs.pause,p_findable:S.prefs.findable!==false},k=JSON.stringify(b);if(k===lastShare&&!force)return;await rpc('share',b);lastShare=k}
+async function share(force){if(!live()||!me||S.sample||!CI?.me||asking||!(mine1()||syncOff))return;const b={p_aud:aud(),p_data:myData(),p_paused:!!S.prefs.pause,p_findable:S.prefs.findable!==false},k=JSON.stringify(b);if(k===lastShare&&!force)return;await rpc('share',b);lastShare=k}
 let cirq=null;
 function circle(){if(!live()||!me)return Promise.resolve();return cirq??=(async()=>{try{CI=await rpc('circle');ciErr='';const was=lastShare;await share();if(CI.me&&lastShare!==was)CI=await rpc('circle');if(CI.me)setTimeout(pending,50)}catch(e){ciErr=e.message}cirq=null;badge();paint()})()}
 const doing=async(fn,body,msg)=>{try{const r=await rpc(fn,body);toast(typeof r==='string'&&!/^[0-9a-f-]{36}$/.test(r)?r:msg||'Done');if(cirq)await cirq;await circle();return r}catch(e){toast(e.message)}};
@@ -497,8 +499,8 @@ const PREV='<div class="note" style="margin:0 0 18px;padding:12px 18px">Example 
 const profForm=(m)=>`<label>Your name<input name="t" id="pf1" required maxlength="40" value="${h(m?.name||S.prefs.name)}"></label><label>Username<input name="u" id="pf2" required pattern="[A-Za-z0-9_]{3,20}" value="${h(m?.username)}" placeholder="3 to 20 letters, numbers or _"></label><label>College<input name="c" id="pf3" maxlength="60" value="${h(m?.college)}"></label><label>Course<input name="r" id="pf4" maxlength="60" value="${h(m?.course)}"></label>`;
 function gate(){
   if(!live())return '';
+  if(!me)return `<div class="card">${empty('Sign in to add friends and make study groups. Friends see only your subjects and syllabus progress to begin with.','Sign in','signin')}</div>`;
   if(S.sample)return `<div class="card">${empty('You are looking at example subjects. Start with your own to study with friends.','Start with my own','fresh')}</div>`;
-  if(!me)return `<div class="g2">${sec('Study together','<p>Sign in to add friends and make study groups.</p><p class="soft" style="margin-top:10px">Friends see only your subjects and syllabus progress to begin with. Marks stay private unless you choose to share them.</p>')}${sec('Sign in',`<form data-s="sign" style="display:grid;gap:12px"><label>Email<input id="se" name="t" type="email" autocomplete="email" required data-keep></label><label>Password<input id="sp" name="p" type="password" minlength="8" autocomplete="current-password" required data-keep></label><div class="row"><button class="btn go" name="k" value="in">Sign in</button><button class="btn" name="k" value="up">Create account</button></div></form>`)}</div>`;
   if(!CI)return `<div class="card"><p class="soft">${ciErr?h(ciErr):'<span class="sk" role="status" aria-label="Finding your friends" style="display:block"><i></i><i></i></span>'}</p>${ciErr?'<div class="row"><button class="btn" data-a="reload">Try again</button><button class="txt" data-a="signout">Sign out</button></div>':''}</div>`;
   if(!CI.me)return sec('Your study profile',`<form data-s="prof" style="display:grid;gap:14px;max-width:460px">${profForm()}<label>Age<select name="y" id="pf5" required><option value="">Choose one</option><option value="0">18 or over</option><option value="1">Under 18</option></select></label><p class="small soft">Under 18s get stricter privacy: hidden from username search, and marks can’t be shared. Ask a parent or guardian before joining.</p><div class="row"><button class="btn go">Create profile</button><button class="txt" type="button" data-a="signout">Sign out</button></div></form>`);
   return ''}
@@ -942,6 +944,66 @@ GUIDE.splice(GUIDE.findIndex(x=>x[0]==='Focus timer'),0,['Pop-up reminders','<p>
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!remBox.hidden&&!document.querySelector('dialog[open]'))A.remX()});
 addEventListener('hashchange',()=>{if(!remBox.hidden&&innerWidth<=680)A.remX()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(remCheck,800)});
 setTimeout(remCheck,2600);setInterval(remCheck,30000);
+/* ---------- account: sign in once, use Padhai on every device ---------- */
+const AK=KEY+'-acct';let ac1={},syncing=null,syncMsg='',syncOff=false,asking=false,lastPull=0;try{ac1=JSON.parse(readLS(AK))||{}}catch{}
+const keepAc=o=>{ac1=o;writeLS(AK,JSON.stringify(o))},mine1=()=>!!me&&ac1.u===me.u;
+const realData=o=>!!o&&!o.sample&&(o.subjects.length||o.tasks.length||o.notes?.length||Object.keys(o.journal||{}).length);
+const when1=t=>t?new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+const typing=()=>!!document.querySelector('dialog[open]')||(main.contains(document.activeElement)&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))||document.activeElement?.isContentEditable;
+// Brings the account's copy onto this device.
+function take(r){const ui0=ui.term;S=norm(r.data);S.sample=false;writeLS(KEY,JSON.stringify(S));writeLS(KEY+'-ob','1');keepAc({u:me.u,rev:r.rev,base:S.updatedAt,at:Date.now()});if(!S.terms.some(t=>t.id===ui0))ui.term='';syncMsg='';paint()}
+async function send1(rev){const at=S.updatedAt||Date.now(),u=me.u,r=await rpc('push',{p_data:{...S,updatedAt:at},p_rev:rev});if(me?.u!==u)return;if(r.ok){S.updatedAt||=at;keepAc({u,rev:r.rev,base:at,at:Date.now()});syncMsg=''}else await settle(r)}
+// Both copies changed: newest wins only when this device has nothing of its own, otherwise the student chooses.
+async function settle(r){if(!realData(S)){take(r);return}if(!r.data||!realData(r.data)){await send1(r.rev);return}choose(r)}
+function choose(r){if(asking||document.querySelector('dialog[open]'))return;asking=true;const line1=(o,t)=>`${pl(o.subjects.length,'subject')}, ${pl(o.tasks.length,'task')}${t?', saved '+when1(t):''}`;
+  ask('Which copy should we keep?',`<p>Your account and this device have different study data.</p><label class="row"><input type="radio" name="w" value="a" checked><span><b>My account</b><br><span class="soft small">${h(line1(r.data,r.data.updatedAt))}</span></span></label><label class="row"><input type="radio" name="w" value="d"><span><b>This device</b><br><span class="soft small">${h(line1(S,S.updatedAt))}</span></span></label><p class="soft small">The other copy stays on this device under Settings, in case you need it.</p>`,'Keep this copy',v=>{writeLS(KEY+'-other',JSON.stringify(v.w==='a'?S:r.data));if(v.w==='a'){take(r);toast('Your account’s copy is here')}else send1(r.rev).then(()=>toast('This device’s copy is saved'),e=>toast(e.message))});
+  dlg.addEventListener('close',()=>{asking=false},{once:true})}
+function sync(force){if(!live()||!me||!started||asking)return Promise.resolve();if(syncing)return syncing;if(!force&&syncOff)return Promise.resolve();
+  return syncing=(async()=>{try{const r=await rpc('pull',{p_rev:mine1()?ac1.rev:-1});lastPull=Date.now();syncOff=false;const dirty1=!mine1()||S.updatedAt!==ac1.base;
+    if(!r.rev){if(realData(S))await send1(0);else keepAc({u:me.u,rev:0,base:S.updatedAt,at:Date.now()})}
+    else if(mine1()&&r.rev===ac1.rev){if(dirty1&&!S.sample)await send1(r.rev);else{keepAc({...ac1,at:Date.now()});syncMsg=''}}
+    else if(!r.data)r;
+    else if(mine1()&&!dirty1||S.sample){if(force||!typing())take(r)}
+    else await settle(r)}
+   catch(e){if(/could not find the function|does not exist/i.test(e.message)){syncOff=true;syncMsg='Account saving isn’t set up on this site yet.'}else syncMsg=e.st?e.message:'You’re offline. Changes are safe here and will be saved to your account later.'}
+   finally{syncing=null;acctUi()}})()}
+const emailOf=()=>me?.e||'';
+function acctUi(){if(!live())return;const a=$('#top a[href="#setup"]'),b=$('#acb');if(a)a.hidden=!me;if(b)b.hidden=!!me;each('#sample [data-a=signin]',e=>e.hidden=!!me);$('#where').textContent=!me?'Saved on this device only. Sign in to open it on your other devices.':syncMsg||(mine1()?'Saved to your account.':'Saving to your account.')}
+/* sign in and sign up */
+const nice1=e=>/invalid login|invalid_credentials/i.test(e.message)?'That email or password isn’t right.':/already registered|already been registered|user_already_exists/i.test(e.message)?'You already have an account. Use Sign in instead.':/not confirmed/i.test(e.message)?'This account is waiting for email confirmation. Ask whoever runs this site.':/rate limit/i.test(e.message)?'Too many tries. Wait a few minutes, then try again.':!e.st?'Couldn’t connect. Check your internet and try again.':e.message;
+function signDlg(up,email=''){ask(up?'Create account':'Sign in',`<p class="soft">${up?'One account for all your devices.':'Open your subjects, marks and tasks on this device.'}</p><label>Email<input id="si1" name="t" type="email" autocomplete="email" required value="${h(email)}"></label><label>Password<input id="si2" name="p" type="password" minlength="${up?8:1}" autocomplete="${up?'new-password':'current-password'}" required></label><p id="sierr" class="red small" role="alert"></p>${up?'<p class="small soft">Your study data is saved in this site’s database so it opens on your other devices. Other students can’t see it. The person who runs the site manages that database.</p>':''}<div class="row"><button class="txt" type="button" data-a="${up?'signin':'signup'}">${up?'I already have an account':'Create a new account'}</button>${up?'':'<button class="txt" type="button" data-a="forgot">Forgot password?</button>'}</div>`,up?'Create account':'Sign in',v=>{enter(up,v.t.trim(),v.p);return false})}
+let entering=false;
+async function enter(up,email,p){if(entering)return;entering=true;const er=$('#sierr'),b=dlg.querySelector('.btn.go');er.textContent='';if(b)b.disabled=true;
+  try{const j=await call(up?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{email,password:p});if(!j?.access_token){er.textContent='Almost there. Open the email we sent you to confirm, then sign in.';return}
+    session(j);lastShare='';CI=null;dlg.close();document.body.classList.remove('open');syncOff=false;if(syncing)await syncing;await sync(true);
+    if(asking){}else if(S.sample){toast('You’re signed in. Let’s add your subjects.');setTimeout(()=>{if(!dlg.open&&S.sample)A.setupGuide()},500)}else toast(syncOff?syncMsg:up?'Your account is ready':'Welcome back. Your data is here.');circle();paint()}
+  catch(e){er.textContent=nice1(e)}finally{entering=false;if(b)b.disabled=false}}
+function leave1(clear){keepMe(null);CI=null;lastShare='';syncMsg='';if(clear){for(const k of [KEY,AK,KEY+'-other',KEY+'-draft',KEY+'-ban',KEY+'-rem'])try{localStorage.removeItem(k)}catch{}ac1={};S=norm(example());ui.term='';location.hash='dashboard'}badge();paint();acctUi()}
+Object.assign(A,{
+ signin(){signDlg(false)},signup(){signDlg(true)},forgot(){$('#sierr').textContent='Ask whoever shared Padhai with you to reset it. Your data will still be there.'},
+ account(){if(!live()){location.hash='setup';return}if(!me){A.signin();return}ask('Your account',`<p><b>${h(emailOf())}</b><br><span class="soft">${h(syncMsg||(ac1.at?'Saved to your account, '+when1(ac1.at):'Saving'))}</span></p><div style="display:grid;gap:8px"><button class="btn" type="button" data-a="syncNow">Save now</button><button class="btn" type="button" data-a="newPass">Change password</button><button class="btn" type="button" data-a="goSet">Settings</button><button class="btn" type="button" data-a="signout">Sign out</button></div>`,'Done',()=>{})},
+ goSet(){dlg.close();location.hash='setup'},async syncNow(){dlg.close();await sync(true);toast(syncMsg||'Saved to your account')},
+ newPass(){ask('Change password','<label>New password<input id="np" name="p" type="password" minlength="8" autocomplete="new-password" required></label><p id="sierr" class="red small" role="alert"></p>','Change password',v=>{(async()=>{try{await rpc0();await call('/auth/v1/user',{password:v.p},true,'PUT');dlg.close();toast('Password changed')}catch(e){$('#sierr').textContent=nice1(e)}})();return false})},
+ signout(){ask('Sign out?','<label class="row"><input type="radio" name="w" value="k" checked><span><b>Keep my data on this device</b><br><span class="soft small">Best for your own phone or laptop</span></span></label><label class="row"><input type="radio" name="w" value="c"><span><b>Remove it from this device</b><br><span class="soft small">Best for a shared or college computer</span></span></label><p id="sierr" class="red small" role="alert"></p>','Sign out',v=>{if(v.w!=='c'){leave1(false);toast('Signed out');return}
+   (async()=>{const b=dlg.querySelector('.btn.go');b.disabled=true;try{if(syncing)await syncing;await sync(true);if(!S.sample&&(syncMsg||!mine1()||S.updatedAt!==ac1.base)){$('#sierr').textContent='Your latest changes aren’t in your account yet, so nothing was removed. Check your internet and try again.';return}dlg.close();leave1(true);toast('Signed out and removed from this device')}finally{b.disabled=false}})();return false})},
+ forget:real(()=>confirmDlg('Delete your profile?','This removes your profile, friends and everything you shared. Your subjects and marks stay in your account.','Delete',()=>rpc('forget').then(()=>{lastShare='';CI=null;toast('Deleted');circle()},e=>toast(e.message)))),
+ unsave:real(()=>confirmDlg('Delete the copy in your account?','Your data stays on this device, and you’ll be signed out. Other devices keep whatever they already have.','Delete copy',()=>rpc('unsave').then(()=>{keepAc({});leave1(false);toast('Deleted from your account')},e=>toast(e.message)))),
+ otherCopy(){let o;try{o=JSON.parse(readLS(KEY+'-other'))}catch{}if(!good(o))return;const cur=JSON.stringify(S);edit(()=>{S=norm(o)},'Restored');writeLS(KEY+'-other',cur)}});
+/* gate, banner, top bar, sidebar, guided setup */
+{const b=document.createElement('button');b.id='acb';b.className='sgn';b.dataset.a='signin';b.textContent='Sign in';b.hidden=!live()||!!me;const a=$('#top a[href="#setup"]');$('#top').insertBefore(b,a);a.addEventListener('click',e=>{if(live()){e.preventDefault();A.account()}});a.setAttribute('aria-label','Your account');
+ if(live()){const s=document.createElement('button');s.className='txt';s.dataset.a='signin';s.textContent='Sign in';$('#sample .btn').before(s);const w=document.createElement('span');w.className='row';s.before(w);w.append(s,$('#sample .btn'))}}
+{const o=after;after=function(...x){o(...x);acctUi()}}
+{const o=sideDraw;sideDraw=function(){o();if(!live())return;const w=$('#side .who');if(!w)return;w.onclick=e=>{e.preventDefault();A.account()};const t=w.querySelector('span:last-child'),n=me?S.prefs.name||emailOf()||'Your account':'Sign in';if(t.textContent!==n)t.textContent=n}}
+{const o=obDraw;obDraw=function(i){o(i);if(i||!live()||me)return;const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='I already have an account';b.dataset.a='signin';$('#obx').before(b)}}
+{const o=V.setup;V.setup=()=>{const s=o();if(!live())return s;let x=sec('Your account',me?`<p><b>${h(emailOf())}</b><br><span class="soft">${h(syncMsg||(ac1.at?'Saved to your account, '+when1(ac1.at):'Saving'))}</span></p><div class="row" style="margin-top:12px"><button class="btn" data-a="syncNow">Save now</button><button class="btn" data-a="newPass">Change password</button><button class="btn" data-a="signout">Sign out</button><button class="txt" data-a="unsave">Delete the copy in my account</button></div>`:'<p>Sign in to open your subjects, marks and tasks on any phone or laptop.</p><div class="row" style="margin-top:12px"><button class="btn go" data-a="signin">Sign in</button><button class="btn" data-a="signup">Create account</button></div>');if(readLS(KEY+'-other'))x+=sec('Other copy','<p class="soft">This is the copy you didn’t keep. Swapping puts your current data here instead.</p><button class="btn" data-a="otherCopy" style="margin-top:10px">Swap to this copy</button>');return x+s}}
+GUIDE.splice(2,0,['Your account','<p>Press <b>Sign in</b> at the top of any page. Create an account once, then sign in with the same email and password on any phone or laptop. Your subjects, marks, tasks and notes come with you and save by themselves.</p><p>You can use Padhai without an account, but then your data stays on one device. On a shared computer, sign out and choose <b>Remove it from this device</b>.</p><p>A custom banner photo stays on the device where you added it.</p>']);
+for(const g of GUIDE){g[1]=g[1].replace('You only need an account for friends and groups.','Sign in to use it on other devices and with friends.').replace('use Back up and Restore in Settings.','sign in with the same account on both.')}
+NEW.unshift('Sign in to use Padhai on all your devices');CMD.push(['Account','account']);HELP.setup='Your account, name, colours, reminders, grading and backups.';
+/* keep in step: soon after a change, when you come back, and every minute */
+setInterval(()=>{if(!started||!me||!live()||asking||document.hidden)return;const ch=!S.sample&&mine1()&&S.updatedAt!==ac1.base&&Date.now()-S.updatedAt>1500;if(ch&&!(syncMsg&&Date.now()-(ac1.try||0)<20000)){ac1.try=Date.now();sync()}else if(Date.now()-lastPull>45000){lastPull=Date.now();sync()}},2000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(me&&mine1()&&!S.sample&&S.updatedAt!==ac1.base)sync()}else sync()});addEventListener('online',()=>sync());addEventListener('focus',()=>{if(Date.now()-lastPull>8000)sync()});
+addEventListener('storage',e=>{if(e.key===KEY+'-me'){try{me=JSON.parse(e.newValue)}catch{me=null}CI=null;paint()}if(e.key===AK){try{ac1=JSON.parse(e.newValue)||{}}catch{}}if(e.key===KEY&&e.newValue&&!typing()){try{const o=JSON.parse(e.newValue);if(good(o)&&o.updatedAt>S.updatedAt){S=o;paint()}}catch{}}});
+setTimeout(function s1(){started?sync():setTimeout(s1,300)},300);
 /* ---------- start ---------- */
 if(hadLocal||!window.claude?.use)boot();else setTimeout(boot,10000);
 if(window.claude?.use)connect().catch(()=>boot());
