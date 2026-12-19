@@ -18,7 +18,7 @@ const subjectCard = subject => {
     <article class="card subject-card" data-testid="subject-card" data-id="${esc(subject.id)}" style="--dot: ${hue}">
       <div class="subject-head">
         <span class="subject-dot" aria-hidden="true"></span>
-        <h2 class="subject-name">${esc(subject.name)}</h2>
+        <h2 class="subject-name"><a class="subject-link" href="#subject/${esc(subject.id)}">${esc(subject.name)}</a></h2>
         <button type="button" class="icon-btn" id="edit-subject-${esc(subject.id)}" data-action="edit-subject" data-id="${esc(subject.id)}" aria-label="Edit ${esc(subject.name)}">${icon('edit')}</button>
       </div>
       <p class="subject-meta">${esc(plural(subject.credits, 'credit'))} · Target ${esc(subject.target)}%</p>
@@ -93,7 +93,7 @@ const readSubjectForm = form => {
 };
 
 /** Open the add subject dialog (no id) or the edit dialog for one subject. */
-export const openSubjectDialog = subjectId => {
+export const openSubjectDialog = (subjectId, { afterDelete } = {}) => {
   const existing = S.subjects.find(item => item.id === subjectId);
   const term = currentTerm();
   const start = existing ?? {
@@ -126,10 +126,12 @@ export const openSubjectDialog = subjectId => {
       );
     },
     onDelete: existing
-      ? () =>
+      ? () => {
           edit(state => {
             state.subjects = state.subjects.filter(item => item.id !== subjectId);
-          }, `Deleted ${existing.name}`)
+          }, `Deleted ${existing.name}`);
+          afterDelete?.();
+        }
       : null,
   });
 };

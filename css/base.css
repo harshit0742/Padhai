@@ -172,3 +172,28 @@ main { flex: 1; min-width: 0; }
 }
 /* The open list uses the page's colours, so it stays readable on light themes with a dark sidebar */
 .term-picker option { color: var(--ink); background: var(--card); }
+
+/* ---------- sidebar library ---------- */
+.library, .lib-chapters, .lib-chapters ul { margin: 0; padding: 0; list-style: none; }
+.lib-row { display: flex; align-items: center; min-width: 0; }
+.lib-toggle {
+  display: grid; place-items: center; flex: none; width: 24px; height: 32px; padding: 0; border: 0; border-radius: 6px;
+  background: none; color: var(--sidesoft); cursor: pointer;
+}
+.lib-toggle:hover { color: var(--sideink); }
+.lib-toggle .icon { width: 14px; height: 14px; transition: transform .15s var(--ease); }
+.lib-toggle[aria-expanded=true] .icon { transform: rotate(90deg); }
+.lib-link { flex: 1; min-width: 0; padding-left: 4px; }
+.lib-link .subject-dot { width: 9px; height: 9px; margin: 0; }
+.lib-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-chapters { padding: 2px 0 6px 30px; }
+.lib-chapter-title { display: block; padding: 4px 6px 2px; font-size: 12px; font-weight: 600; color: var(--sidesoft); overflow-wrap: anywhere; }
+.lib-topic {
+  display: flex; align-items: center; gap: 7px; min-width: 0; padding: 3px 6px; border-radius: 8px; font-size: 13px;
+  color: var(--sidesoft); text-decoration: none;
+}
+.lib-topic:hover, .lib-topic[aria-current=page] { color: var(--sideink); background: color-mix(in srgb, var(--sideink) 8%, transparent); }
+.lib-status { flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--sidesoft); }
+.lib-topic[data-status=doing] .lib-status { border-color: var(--acc); }
+.lib-topic[data-status=done] .lib-status { background: var(--sage); border-color: var(--sage); }
+.lib-topic[data-status=revise] .lib-status { border-color: var(--pen); background: var(--pen); }

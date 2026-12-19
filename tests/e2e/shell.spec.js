@@ -20,7 +20,7 @@ test('opens on Home with the sidebar and top bar', async ({ page }) => {
   await expect(page.locator('#sidebar')).toBeVisible();
   await expect(page.locator('#sidebar-nav [data-route=home]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#save-status')).toHaveText('Saved');
-  await expect(page.getByTestId('coming-soon')).toContainText('Phase 1');
+  await expect(page.getByTestId('coming-soon')).toContainText('Phase 3');
   await expect(page.locator('.bottombar')).toBeHidden();
 });
 

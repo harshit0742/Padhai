@@ -12,19 +12,24 @@ Create these as the phases need them, and keep this table up to date when you ad
 | `shell.js` | Sidebar, top bar, phone bottom bar and menu drawer, drawn from `PAGES`; `setCurrent()`; `LATER` messages for buttons whose feature comes later | 0 ✓ |
 | `icons.js` | `icon(name)`: inline line icons in the current text colour | 0 ✓ |
 | `config.js` | Supabase URL and publishable key, Google Client ID (empty until Phases 4 and 6) | 0 ✓ |
-| `store.js` | State `S`, `load()`, `save()`, `edit(fn, undoLabel)`, `undo()`, `subscribe()`, `onSave()`, `replace()`, `newId()`, `isFirstVisit`, `migrations` list (2: terms, subjects, `prefs.termId`, `example`). A damaged save is kept under `padhai-v2-broken` | 0 ✓, 1 |
-| `ui.js` | `esc()`, `pageLayout()` (banner, icon, title, help strip, primary button), `illustration()`, `toast(text, { undo })`, `dialog({ title, body, onSubmit, onDelete, mount })`, `field()`, `fieldError()`, `progressBar()` | 0 ✓, 1 |
-| `chapters.js` | Pure: `STATUSES`, `progress(subject)`. Step B adds parsing pasted chapters | 1 |
-| `features/example.js` | `exampleState()` (TCET Semester 1 + IITM online degree, fixed ids), the example strip, Start with my own, Keep these as mine | 1 |
-| `features/terms.js` | `currentTerm()`, `formatTarget()`, sidebar term picker, add and edit term dialog (refuses deleting the last term or one with subjects) | 1 |
-| `pages/subjects.js` | Subjects page: term bar, subject cards with progress, add and edit subject dialog, `HUES` | 1 |
+| `store.js` | State `S`, `load()`, `save()`, `edit(fn, undoLabel)`, `undo()`, `subscribe()`, `onSave()`, `replace()`, `newId()`, `isFirstVisit`, `migrations` list (2: terms, subjects, `prefs.termId`, `example`). A damaged save is kept under `padhai-v2-broken` | 0 ✓, 1 ✓ |
+| `ui.js` | `esc()`, `pageLayout()` (banner, icon, title, help strip, primary button), `illustration()`, `toast(text, { undo })`, `dialog({ title, body, onSubmit, onDelete, mount })`, `field()`, `fieldError()`, `progressBar()` | 0 ✓, 1 ✓ |
+| `chapters.js` | Pure: `STATUSES`, `DIFFICULTIES`, `progress()`, `parseChapters()` (one per line, `-` for topics, `General` for stray topics, capped), `parseTopics()`, `move()` | 1 ✓ |
+| `features/example.js` | `exampleState()` (TCET Semester 1 + IITM online degree, fixed ids), the example strip, Start with my own, Keep these as mine | 1 ✓ |
+| `features/terms.js` | `currentTerm()`, `formatTarget()`, sidebar term picker, add and edit term dialog (refuses deleting the last term or one with subjects) | 1 ✓ |
+| `pages/subjects.js` | Subjects page: term bar, subject cards with progress, add and edit subject dialog, `HUES`, `hueOf()` | 1 ✓ |
+| `pages/subject.js` | `#subject/<id>`: summary, chapter cards, Add chapters | 1 ✓ |
+| `pages/topic.js` | `#topic/<subject>/<topic>`: status, due date, difficulty, notes (saved on change, and when the tab is hidden) | 1 ✓ |
+| `pages/syllabus.js` | Every chapter and topic in the current term, with status filter chips | 1 ✓ |
+| `features/syllabus.js` | Shared by the subject and syllabus pages: `find*()`, `chapterCard()`, `topicRow()`, add, rename and delete dialogs, moves, `bindSyllabus(root)` | 1 ✓ |
+| `features/library.js` | Sidebar Library: current term's subjects, opening out to chapters and topics | 1 ✓ |
 | `theme.js` | `THEMES` (checked against `design/themes.json` by a unit test), `resolveTheme()`, `applyTheme()`, Automatic mode. Colours stay in `design/themes.css`; an inline script in `index.html` applies the saved theme before first paint | 0 ✓ |
 | `dates.js` | `today()`, `ymd()`, `parseYmd()`, `addDays()`, `weekStart()`, `nice()`. All local dates are `YYYY-MM-DD` strings | 0 ✓ |
 | `pages/coming.js` | `comingSoon()` placeholder pages and `notFound` | 0 ✓ |
 | `pages/settings.js` | Settings page: theme picker (Automatic + 11 themes) | 0 ✓ |
 | `marks.js` | Pure maths: scheme parts, weighted %, grade, marks needed, best-of formulas, SGPA. No DOM | 2 |
 | `ics.js` | Pure .ics parse and write | 4 |
-| `pages/*.js` | One per page: `export default { title, render(state), mount(root) }` | 0+ |
+| `pages/*.js` | One per page: `export default { title, render(state, params), mount(root, params) }`. `title` may be a function of `(state, params)`. To redraw only the view (no save), dispatch `padhai:redraw` on `window` | 0+ |
 | `features/*.js` | Cross-page features: `reminders.js`, `focus.js`, `sounds.js`, `cloud.js`, `sync.js`, `friends.js`, `gcal.js`, `onboarding.js` | 3+ |
 
 ## Code style

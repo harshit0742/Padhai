@@ -28,7 +28,7 @@ export const renderShell = pages => {
     <p class="nav-label">Social</p>
     ${SOCIAL.map(route => navLink(pages, route)).join('')}
     <p class="nav-label">Library</p>
-    <p class="nav-empty">Your subjects will appear here.</p>
+    <div id="library"></div>
     <details class="nav-more" id="nav-more">
       <summary class="nav-link">${icon('more')}<span>More</span>${icon('chevron')}</summary>
       ${MORE.map(route => navLink(pages, route)).join('')}

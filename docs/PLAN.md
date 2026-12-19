@@ -57,7 +57,7 @@ There are nine phases, each ending with a working, tested app you could use that
 | # | Phase | What ships | Time |
 | --- | --- | --- | --- |
 | 0 ✓ 2026-12-19 | Foundation | Repo, tests, CI, app shell with sidebar, top bar, router, all 11 themes, Settings → Theme | 3 days |
-| 1 | Subjects and syllabus | Terms, subjects, chapters and topics (bulk paste), topic status, progress bars | 4 days |
+| 1 ✓ 2026-12-19 | Subjects and syllabus | Terms, subjects, chapters and topics (bulk paste), topic status, progress bars | 4 days |
 | 2 | Marks and targets | Marking schemes and presets, marks entry, grades, “marks needed for target”, what-if sliders, Goals page | 1 week |
 | 3 | Tasks, calendar, reminders | Day, week and month tasks, repeats, Calendar page, reminder card and bell | 1 week |
 | 4 | Timetable | Week view, class grid, .ics import and export, Google Calendar connection | 5 days |
@@ -67,6 +67,8 @@ There are nine phases, each ending with a working, tested app you could use that
 | 8 | Launch polish | Onboarding, tour, help manual, undo everywhere, install as app, accessibility pass, invite friends | 5 days |
 
 Phase 0 deferred: the animated glassy brand mark and drawn banner scenes (Phase 8 polish), the `dialog()` helper (Phase 1, when the first dialog is needed), and the service worker and manifest (Phase 8). Themes load straight from `design/themes.css` rather than a copy in `css/`, so there is only one place colours live.
+
+Phase 1 deferred: drag-to-reorder (up and down buttons work now, drag comes in Phase 8), Home's progress rings (Phase 3, when Home is built), and each subject's current percentage (Phase 2, with marks). Example data arrived here rather than in Phase 8, so first visits never look empty.
 
 The prompt for every phase has the same shape. Change only the number:
 
