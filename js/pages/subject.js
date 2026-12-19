@@ -5,7 +5,8 @@ import { progress } from '../chapters.js';
 import { bindSyllabus, chapterCard, findSubject, openAddChapters } from '../features/syllabus.js';
 import { formatTarget } from '../features/terms.js';
 import { hueOf, openSubjectDialog } from './subjects.js';
-import { bindMarks, marksBlock } from '../features/marks-ui.js';
+import { bindMarks, marksBlock, planBlock } from '../features/marks-ui.js';
+import { bindSchemes } from '../features/scheme-editor.js';
 
 const missing = () =>
   pageLayout(
@@ -32,7 +33,8 @@ export default {
       <section class="card marks-card" aria-labelledby="marks-heading">
         <h2 class="section-label" id="marks-heading">Marks</h2>
         ${marksBlock(subject, state)}
-      </section>`;
+      </section>
+      ${planBlock(subject, state)}`;
     const chapters = subject.chapters.length
       ? `<div class="chapter-list">${subject.chapters.map((chapter, index) => chapterCard(subject, chapter, index)).join('')}</div>`
       : `<section class="card empty-state" data-testid="chapters-empty">
@@ -53,6 +55,7 @@ export default {
   mount: (root, [subjectId]) => {
     bindSyllabus(root);
     bindMarks(root);
+    bindSchemes(root);
     root.addEventListener('click', event => {
       const action = event.target.closest('button[data-action]')?.dataset.action;
       if (action === 'add-chapters') openAddChapters(subjectId);

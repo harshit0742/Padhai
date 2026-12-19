@@ -4,6 +4,7 @@ import { gpa, averagePercent, formatNumber } from '../marks.js';
 import { currentTerm, formatTarget, switchTerm, termOptions } from '../features/terms.js';
 import { bindMarks, marksBlock, resultFor, standing } from '../features/marks-ui.js';
 import { hueOf } from './subjects.js';
+import { bindSchemes, schemeList } from '../features/scheme-editor.js';
 
 /** The term's overall figure: SGPA for GPA terms, credit-weighted average % otherwise. */
 const termSummary = (term, subjects, state) => {
@@ -60,14 +61,15 @@ export default {
       {
         title: 'Exams & Grades',
         iconName: 'exams',
-        help: 'Type each mark as it comes in and leave the rest blank. Padhai works out your grade under each subject’s marking scheme and the marks you still need.',
+        help: 'Type each mark as it comes in and leave the rest blank. Padhai works out your grade under each subject’s marking scheme and the marks you still need. Change a scheme with its pencil button.',
         action: subjects.length ? null : { label: 'Go to Subjects', id: 'go-subjects', href: '#subjects' },
       },
-      picker + body,
+      picker + body + schemeList(state),
     );
   },
   mount: root => {
     bindMarks(root);
+    bindSchemes(root);
     root.addEventListener('change', event => {
       if (event.target.id === 'exams-term') switchTerm(event.target.value);
     });

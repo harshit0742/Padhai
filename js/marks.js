@@ -322,3 +322,79 @@ export const averagePercent = items => {
 
 /** A number for display: at most one decimal place, no trailing ".0". */
 export const formatNumber = value => (isScore(value) ? String(round1(value)) : '');
+
+// ---------- Step B: every grade, and checking a scheme someone edited ----------
+
+/** The grade tables a scheme can use, for the scheme editor. */
+export const GRADE_TABLES = [
+  { id: 'mu', name: 'Mumbai University 10-point (O, A+ … F)', grades: GRADES_MU },
+  { id: 'iitm', name: 'IIT Madras BS (S, A … U)', grades: GRADES_IITM },
+  { id: 'school', name: 'CBSE school (A1, A2 … E)', grades: GRADES_SCHOOL },
+];
+
+/** Which of GRADE_TABLES a grade list is, or null if it's a custom one. */
+export const gradeTableId = grades =>
+  GRADE_TABLES.find(table => JSON.stringify(table.grades) === JSON.stringify(grades))?.id ?? null;
+
+/**
+ * Marks needed for every grade above 0%, highest first: [{ grade, needed }],
+ * where needed is evaluate()'s needed object for that grade's minimum %.
+ */
+export const neededForGrades = (scheme, scores = {}) =>
+  [...scheme.grades]
+    .sort((a, b) => b.min - a.min)
+    .filter(grade => grade.min > 0)
+    .map(grade => ({ grade, needed: evaluate(scheme, scores, grade.min).needed }));
+
+/** A formula key made from a part's name: letters and digits only, starting with a letter, not used yet. */
+export const keyFor = (name, used = []) => {
+  const taken = new Set(used.map(key => key.toLowerCase()));
+  let base = String(name ?? '').replace(/[^A-Za-z0-9]/g, '').replace(/^[0-9]+/, '').slice(0, 12) || 'Part';
+  if (['max', 'min'].includes(base.toLowerCase())) base = `${base}1`;
+  let key = base;
+  for (let count = 2; taken.has(key.toLowerCase()); count++) key = `${base}${count}`;
+  return key;
+};
+
+export const MAX_PARTS = 12;
+export const MAX_MARKS = 1000;
+
+/**
+ * Check a scheme from the editor. Returns a list of { field, message } (empty when it's fine).
+ * field is 'name', 'parts', 'formula', or `part-<index>-<name|max|weight|key>`.
+ */
+export const checkScheme = scheme => {
+  const errors = [];
+  const add = (field, message) => errors.push({ field, message });
+  if (!String(scheme.name ?? '').trim()) add('name', 'Give the scheme a name.');
+  const parts = scheme.parts ?? [];
+  if (!parts.length) add('parts', 'Add at least one exam.');
+  if (parts.length > MAX_PARTS) add('parts', `A scheme can have up to ${MAX_PARTS} exams.`);
+  const seenKeys = new Set();
+  parts.forEach((item, index) => {
+    if (!String(item.name ?? '').trim()) add(`part-${index}-name`, 'Name this exam.');
+    if (!(Number.isFinite(item.max) && item.max > 0 && item.max <= MAX_MARKS)) add(`part-${index}-max`, `Enter marks from 1 to ${MAX_MARKS}.`);
+    if (scheme.mode === 'formula') {
+      const key = String(item.key ?? '');
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,15}$/.test(key) || ['max', 'min'].includes(key.toLowerCase())) {
+        add(`part-${index}-key`, 'Use a short name with letters and digits, starting with a letter.');
+      } else if (seenKeys.has(key.toLowerCase())) add(`part-${index}-key`, `Another exam already uses ${key}.`);
+      seenKeys.add(key.toLowerCase());
+    } else if (!(Number.isFinite(item.weight) && item.weight >= 0 && item.weight <= MAX_MARKS)) {
+      add(`part-${index}-weight`, `Enter a weight from 0 to ${MAX_MARKS}.`);
+    }
+  });
+  if (errors.length) return errors;
+  if (scheme.mode === 'formula') {
+    try {
+      const run = compileFormula(scheme.formula, parts.map(item => item.key));
+      const top = run(Object.fromEntries(parts.map(item => [item.key, 100])));
+      if (!Number.isFinite(top)) add('formula', 'The formula divides by zero. Check it.');
+      else if (top < 1) add('formula', 'Full marks in every exam should give more than 0%. Check the formula.');
+    } catch (error) {
+      if (!(error instanceof FormulaError)) throw error;
+      add('formula', error.message);
+    }
+  } else if (!parts.some(item => item.weight > 0)) add('parts', 'Give at least one exam a weight above 0.');
+  return errors;
+};

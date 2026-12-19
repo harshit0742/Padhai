@@ -30,6 +30,7 @@ const PATHS = {
   down: '<path d="m6 9 6 6 6-6"/>',
   back: '<path d="m15 6-6 6 6 6"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   chevron: '<path d="m9 6 6 6-6 6"/>',
 };
 

@@ -27,8 +27,9 @@ Create these as the phases need them, and keep this table up to date when you ad
 | `dates.js` | `today()`, `ymd()`, `parseYmd()`, `addDays()`, `weekStart()`, `nice()`. All local dates are `YYYY-MM-DD` strings | 0 ✓ |
 | `pages/coming.js` | `comingSoon()` placeholder pages and `notFound` | 0 ✓ |
 | `pages/settings.js` | Settings page: theme picker (Automatic + 11 themes), Hide scores (`body.hide-scores` blurs `.score` inside `.score-zone`) | 0 ✓, 2 |
-| `marks.js` | Pure maths: grade tables, `presetSchemes()`, `evaluate()` (secured, best, so far, grade, marks needed), safe formula calculator `compileFormula()` (no eval), `gpa()`, `averagePercent()`. No DOM | 2 |
-| `features/marks-ui.js` | Mark inputs (`score-<subject>-<part>`) and results shared by the subject and Exams pages: `marksBlock()`, `bindMarks()` (blank clears, above max is capped), `scoreLine()`, `neededText()`, `schemeOptions()` | 2 |
+| `marks.js` | Pure maths: grade tables, `presetSchemes()`, `evaluate()` (secured, best, so far, grade, marks needed), safe formula calculator `compileFormula()` (no eval), `gpa()`, `averagePercent()`, `neededForGrades()`, `checkScheme()` (editor errors by field), `keyFor()`, `GRADE_TABLES`. No DOM | 2 |
+| `features/marks-ui.js` | Mark inputs (`score-<subject>-<part>`) and results shared by the subject and Exams pages: `marksBlock()`, `bindMarks()` (blank clears, above max is capped), `scoreLine()`, `neededText()`, `schemeOptions()`, `planBlock()` (what-if sliders, nothing saved; marks for each grade) | 2 |
+| `features/scheme-editor.js` | `openSchemeDialog({ schemeId, subjectId })`: name, add-up or formula mode with a live formula check, exams, grade table; a shared scheme changes only the subject it was opened from unless unticked. `schemeList()` and `bindSchemes()` for the Exams page | 2 |
 | `pages/exams.js` | Exams & Grades: every subject's marks in the term, SGPA (GPA terms) or credit-weighted average so far | 2 |
 | `ics.js` | Pure .ics parse and write | 4 |
 | `pages/*.js` | One per page: `export default { title, render(state, params), mount(root, params) }`. `title` may be a function of `(state, params)`. To redraw only the view (no save), dispatch `padhai:redraw` on `window` | 0+ |

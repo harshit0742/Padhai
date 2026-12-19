@@ -285,3 +285,50 @@
 /* Hide scores: blur marks until pointed at or focused */
 .hide-scores .score-zone:not(:hover):not(:focus-within) .score { filter: blur(7px); }
 .hide-scores .score-zone:not(:hover):not(:focus-within) input.score { color: transparent; text-shadow: 0 0 8px var(--ink); filter: none; }
+
+/* ---------- planning (what if, marks for each grade) and the scheme editor ---------- */
+.marks-scheme-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.marks-scheme-row .icon-btn { margin: -6px -6px 0 0; }
+.plan-card { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+.plan-card .section-label { margin: 0; }
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px 28px; }
+.plan-heading { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.what-if { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.slider-row { display: grid; grid-template-columns: minmax(64px, auto) minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.slider-row label { font-size: 14px; font-weight: 600; color: var(--soft); overflow-wrap: anywhere; }
+.slider-row input { width: 100%; min-height: 32px; margin: 0; accent-color: var(--acc); }
+.slider-value { min-width: 7ch; text-align: right; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.what-if-result { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--bar); color: var(--ink); font-weight: 600; }
+.grade-list { margin: 0; padding: 0; list-style: none; }
+.grade-row { display: grid; grid-template-columns: 3ch 5ch minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.grade-row:last-child { border-bottom: 0; }
+.grade-letter { font-weight: 700; color: var(--ink); }
+.grade-min { color: var(--soft); font-variant-numeric: tabular-nums; }
+.grade-needed { color: var(--ink); overflow-wrap: anywhere; }
+.grade-secured .grade-needed, .grade-out-of-reach .grade-needed { color: var(--soft); }
+@media (max-width: 420px) {
+  .slider-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .slider-row input { grid-column: 1 / -1; grid-row: 2; }
+}
+
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.section-head .section-label { margin: 0; }
+.scheme-section { margin-top: 32px; }
+.scheme-section .section-note { margin-top: 6px; }
+.scheme-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.scheme-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name edit" "meta edit"; align-items: center; gap: 2px 8px; padding: 10px 8px 10px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.scheme-item-name { grid-area: name; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.scheme-item-meta { grid-area: meta; font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
+.scheme-item .icon-btn { grid-area: edit; }
+.field-label { font-size: 13px; font-weight: 600; color: var(--soft); }
+.part-rows { display: flex; flex-direction: column; gap: 10px; }
+.part-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: start; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.part-row .part-remove { margin-top: 24px; }
+.part-row .field > label { font-size: 12px; }
+.add-part { align-self: flex-start; }
+.dialog textarea { resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+@media (max-width: 480px) {
+  .part-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .part-row .field:first-of-type { grid-column: 1 / -1; }
+  .part-row .part-remove { grid-column: 3; grid-row: 2; }
+}

@@ -2,7 +2,8 @@
 import { S, edit } from '../store.js';
 import { esc, toast } from '../ui.js';
 import { today } from '../dates.js';
-import { evaluate, formatNumber } from '../marks.js';
+import { evaluate, formatNumber, neededForGrades } from '../marks.js';
+import { icon } from '../icons.js';
 
 /** The subject's marking scheme (the first scheme if its own has gone missing). */
 export const schemeOf = (subject, state = S) => state.schemes.find(scheme => scheme.id === subject.schemeId) ?? state.schemes[0];
@@ -96,10 +97,89 @@ export const marksBlock = (subject, state = S) => {
   if (!scheme) return '';
   return `
     <div class="marks score-zone" data-testid="marks-${esc(subject.id)}">
-      <p class="marks-scheme">${esc(scheme.name)}${scheme.note ? `<span class="field-hint marks-note">${esc(scheme.note)}</span>` : ''}</p>
+      <div class="marks-scheme-row">
+        <p class="marks-scheme">${esc(scheme.name)}${scheme.note ? `<span class="field-hint marks-note">${esc(scheme.note)}</span>` : ''}</p>
+        <button type="button" class="icon-btn" id="scheme-of-${esc(subject.id)}" data-action="edit-scheme" data-scheme="${esc(scheme.id)}" data-subject="${esc(subject.id)}" aria-label="Edit marking scheme for ${esc(subject.name)}">${icon('edit')}</button>
+      </div>
       <div class="score-grid">${scheme.parts.map(part => scoreInput(subject, part)).join('')}</div>
       <div aria-live="polite">${results(subject, state)}</div>
     </div>`;
+};
+
+// ---------- planning: what-if sliders and marks for each grade ----------
+
+const neededParts = needed => needed.parts.map(({ part, marks }) => `${formatNumber(marks)} of ${formatNumber(part.max)} in ${part.name}`).join(', ');
+
+/** What if: one slider per exam still to come, and the final % they'd give. Nothing is saved. */
+const whatIf = (subject, scheme, result) => {
+  const reachable = result.needed.status === 'reachable' ? new Map(result.needed.parts.map(({ part, marks }) => [part.id, marks])) : new Map();
+  const startAt = part => reachable.get(part.id) ?? Math.round(((result.current ?? 50) / 100) * part.max);
+  return `
+    <div class="what-if" data-whatif-for="${esc(subject.id)}">
+      <h3 class="plan-heading">What if</h3>
+      <p class="field-hint">Slide to try marks for the exams still to come. Nothing is saved.</p>
+      ${result.pending
+        .map(part => {
+          const id = `whatif-${subject.id}-${part.id}`;
+          const value = startAt(part);
+          return `
+          <div class="slider-row">
+            <label for="${esc(id)}">${esc(part.name)}</label>
+            <input type="range" id="${esc(id)}" min="0" max="${esc(part.max)}" step="1" value="${esc(value)}" data-whatif data-part="${esc(part.id)}">
+            <output class="slider-value score" for="${esc(id)}" data-whatif-value="${esc(part.id)}">${esc(formatNumber(value))} of ${esc(formatNumber(part.max))}</output>
+          </div>`;
+        })
+        .join('')}
+      <p class="what-if-result" data-testid="what-if-result" aria-live="polite"><span class="score" data-whatif-result>${esc(whatIfText(scheme, subject, readSliders(subject, result.pending, startAt)))}</span></p>
+    </div>`;
+};
+
+const readSliders = (subject, pending, valueOf) => Object.fromEntries(pending.map(part => [part.id, valueOf(part)]));
+
+const whatIfText = (scheme, subject, tried) => {
+  const outcome = evaluate(scheme, { ...subject.scores, ...tried }, subject.target);
+  if (outcome.final === null) return '';
+  const grade = outcome.finalGrade ? ` · ${outcome.finalGrade.letter}` : '';
+  const hit = Number.isFinite(subject.target) ? (outcome.final >= subject.target - 1e-9 ? `, meeting your ${pct(subject.target)} target` : `, short of your ${pct(subject.target)} target`) : '';
+  return `Final ${pct(outcome.final)}${grade}${hit}.`;
+};
+
+/** For each grade: the marks it needs, or that it's secured or out of reach. */
+const gradeList = (scheme, subject) => `
+  <div class="grade-plan">
+    <h3 class="plan-heading">Marks for each grade</h3>
+    <ul class="grade-list" data-testid="grade-list">
+      ${neededForGrades(scheme, subject.scores)
+        .map(({ grade, needed }) => {
+          const text = needed.status === 'secured' ? 'Secured' : needed.status === 'out-of-reach' ? 'Out of reach' : neededParts(needed);
+          return `<li class="grade-row grade-${esc(needed.status)}"><span class="grade-letter">${esc(grade.letter)}</span><span class="grade-min">${esc(pct(grade.min))}</span><span class="grade-needed score">${esc(text)}</span></li>`;
+        })
+        .join('')}
+    </ul>
+  </div>`;
+
+/** The subject page's planning card. Empty once every exam has a mark. */
+export const planBlock = (subject, state = S) => {
+  const scheme = schemeOf(subject, state);
+  const result = resultFor(subject, state);
+  if (!scheme || result.error || !result.pending.length) return '';
+  return `
+    <section class="card plan-card score-zone" aria-labelledby="plan-heading">
+      <h2 class="section-label" id="plan-heading">Plan your marks</h2>
+      <div class="plan-grid">${whatIf(subject, scheme, result)}${gradeList(scheme, subject)}</div>
+    </section>`;
+};
+
+/** Move a what-if slider: update its label and the final % without redrawing the page. */
+const updateWhatIf = slider => {
+  const box = slider.closest('[data-whatif-for]');
+  const subject = S.subjects.find(item => item.id === box?.dataset.whatifFor);
+  const scheme = subject && schemeOf(subject);
+  if (!scheme) return;
+  const part = scheme.parts.find(item => item.id === slider.dataset.part);
+  box.querySelector(`[data-whatif-value="${CSS.escape(slider.dataset.part)}"]`).textContent = `${formatNumber(Number(slider.value))} of ${formatNumber(part?.max)}`;
+  const tried = Object.fromEntries([...box.querySelectorAll('input[data-whatif]')].map(input => [input.dataset.part, Number(input.value)]));
+  box.querySelector('[data-whatif-result]').textContent = whatIfText(scheme, subject, tried);
 };
 
 /** Save a mark when an input changes: blank clears it, and a mark above the maximum is capped. */
@@ -141,6 +221,9 @@ const saveScore = input => {
 export const bindMarks = root => {
   root.addEventListener('change', event => {
     if (event.target.matches('input[data-score]')) saveScore(event.target);
+  });
+  root.addEventListener('input', event => {
+    if (event.target.matches('input[data-whatif]')) updateWhatIf(event.target);
   });
   // Enter saves too, like in a spreadsheet
   root.addEventListener('keydown', event => {

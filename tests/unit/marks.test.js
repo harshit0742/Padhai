@@ -145,3 +145,66 @@ test('numbers show at most one decimal place', () => {
   assert.equal(formatNumber(66.666), '66.7');
   assert.equal(formatNumber(null), '');
 });
+
+// ---------- Step B ----------
+import { checkScheme, gradeTableId, keyFor, neededForGrades, GRADES_IITM as IITM_TABLE } from '../../js/marks.js';
+
+const theory = () => presetSchemes().find(scheme => scheme.id === 'eng-theory');
+
+test('marks needed for every grade, highest first (the worked example)', () => {
+  const rows = neededForGrades(theory(), { ise: 16, ie: 15 });
+  const summary = rows.map(({ grade, needed }) => [grade.letter, needed.status, needed.parts[0]?.marks ?? null]);
+  assert.deepEqual(summary, [
+    ['O', 'reachable', 49],
+    ['A+', 'reachable', 44],
+    ['A', 'reachable', 39],
+    ['B+', 'reachable', 29],
+    ['B', 'reachable', 24],
+    ['C', 'reachable', 19],
+    ['D', 'reachable', 14],
+    ['P', 'reachable', 9],
+  ]);
+});
+
+test('grades already secured or out of reach say so', () => {
+  const rows = neededForGrades(theory(), { ise: 2, ie: 3 });
+  assert.equal(rows.find(row => row.grade.letter === 'O').needed.status, 'out-of-reach');
+  assert.equal(rows.find(row => row.grade.letter === 'B').needed.status, 'reachable');
+  const done = neededForGrades(theory(), { ise: 20, ie: 20, end: 50 });
+  assert.ok(done.every(row => row.needed.status === 'secured'), 'a 90% final secures every grade');
+});
+
+test('keys are made from names and never clash', () => {
+  assert.equal(keyFor('Quiz 1'), 'Quiz1');
+  assert.equal(keyFor('Quiz 1', ['quiz1']), 'Quiz12');
+  assert.equal(keyFor('2nd viva'), 'ndviva');
+  assert.equal(keyFor('½'), 'Part');
+  assert.equal(keyFor('Max'), 'Max1');
+});
+
+test('every preset passes the scheme check', () => {
+  for (const scheme of presetSchemes()) assert.deepEqual(checkScheme(scheme), [], scheme.id);
+});
+
+test('the scheme check finds each problem, with the field it belongs to', () => {
+  const fields = scheme => checkScheme(scheme).map(error => error.field);
+  assert.deepEqual(fields({ ...theory(), name: ' ' }), ['name']);
+  assert.deepEqual(fields({ ...theory(), parts: [] }), ['parts']);
+  assert.deepEqual(fields({ ...theory(), parts: [{ id: 'a', name: '', max: 0, weight: -1, key: 'A' }] }), ['part-0-name', 'part-0-max', 'part-0-weight']);
+  assert.deepEqual(fields({ ...theory(), parts: theory().parts.map(item => ({ ...item, weight: 0 })) }), ['parts']);
+  const formula = { ...theory(), mode: 'formula', formula: 'ISE + IE + End' };
+  assert.deepEqual(fields(formula), [], 'formula mode doesn’t need weights');
+  assert.deepEqual(fields({ ...formula, formula: 'ISE + Viva' }), ['formula']);
+  assert.match(checkScheme({ ...formula, formula: 'ISE + Viva' })[0].message, /isn't one of this scheme's parts/);
+  assert.deepEqual(fields({ ...formula, formula: 'ISE / 0' }), ['formula']);
+  assert.deepEqual(fields({ ...formula, formula: '0*ISE' }), ['formula']);
+  const clash = { ...formula, parts: theory().parts.map(item => ({ ...item, key: 'X' })), formula: 'X' };
+  assert.deepEqual(fields(clash), ['part-1-key', 'part-2-key']);
+  assert.deepEqual(fields({ ...formula, parts: [{ ...theory().parts[0], key: '1st' }] }), ['part-0-key']);
+});
+
+test('grade tables are recognised, and a changed one counts as custom', () => {
+  assert.equal(gradeTableId(theory().grades), 'mu');
+  assert.equal(gradeTableId(structuredClone(IITM_TABLE)), 'iitm');
+  assert.equal(gradeTableId([{ letter: 'X', min: 0, points: 0 }]), null);
+});

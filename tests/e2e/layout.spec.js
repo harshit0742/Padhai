@@ -42,6 +42,15 @@ for (const [theme, themeName] of Object.entries(THEMES)) {
         const box = await page.locator('dialog[open]').boundingBox();
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
+        await page.keyboard.press('Escape');
+        // The scheme editor in formula mode, its widest form
+        await page.goto('/#exams');
+        await page.locator('#edit-scheme-iitm-foundation').click();
+        const editor = page.locator('dialog[open]');
+        await page.screenshot({ path: `tests/out/scheme-dialog-${theme}-${width}.png` });
+        const editorBox = await editor.boundingBox();
+        expect(editorBox.x + editorBox.width).toBeLessThanOrEqual(width);
+        expect(await editor.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
       }
     });
   }
