@@ -37,6 +37,20 @@ for (const [theme, themeName] of Object.entries(THEMES)) {
   }
 }
 
+// Fonts are a little wider on some computers (GitHub's Linux runner was 30 px wider at 720 px).
+// Stretching every letter checks the layout has room to spare, not just enough on this machine.
+for (const width of WIDTHS) {
+  test(`${width} px with wider text still has no sideways scrolling`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 860 });
+    for (const route of PAGES) {
+      await page.goto(`/#${route}`);
+      await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `#${route} scrolls sideways`).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
 test('on a phone, the end of the page is never hidden under the bottom bar or + button', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/#settings');

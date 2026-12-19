@@ -95,6 +95,11 @@ main { flex: 1; min-width: 0; }
   border: 1px solid var(--line); background: var(--bar); color: var(--soft);
 }
 .save-status { font-size: 13px; color: var(--soft); padding: 0 4px; white-space: nowrap; }
+/* Tablets and small laptops: the sidebar takes 248 px, so search shrinks to its icon to leave room */
+@media (max-width: 900px) {
+  .search-btn { width: 40px; padding: 0; justify-content: center; }
+  .search-text, .search-btn kbd { display: none; }
+}
 .save-status.is-error { color: var(--pen); font-weight: 600; }
 
 /* ---------- page ---------- */
