@@ -10,6 +10,7 @@ import subject from './pages/subject.js';
 import topic from './pages/topic.js';
 import syllabus from './pages/syllabus.js';
 import exams from './pages/exams.js';
+import goals from './pages/goals.js';
 import { initLibrary, renderLibrary } from './features/library.js';
 import { exampleState, exampleStrip, bindExampleStrip } from './features/example.js';
 import { initTermPicker, renderTermPicker } from './features/terms.js';
@@ -20,7 +21,7 @@ export const PAGES = {
   subjects,
   exams,
   tasks: comingSoon({ title: 'Tasks', iconName: 'tasks', phase: 3, help: 'To-dos for today, this week and this month.', empty: "Jot down what's due and tick it off when it's done." }),
-  goals: comingSoon({ title: 'Goals', iconName: 'goals', phase: 2, help: 'Set a target and see the marks you still need in each exam.', empty: 'Pick a target, like 8.5 GPA, and see what each subject needs.' }),
+  goals,
   calendar: comingSoon({ title: 'Calendar', iconName: 'calendar', phase: 3, help: 'A month of tasks, exams and events, day by day.', empty: 'See every deadline and exam on one month grid.' }),
   friends: comingSoon({ title: 'Friends', iconName: 'friends', phase: 7, help: 'Friends who keep you on track, seeing only what you choose to share.', empty: 'Add friends by their handle and keep each other going.' }),
   groups: comingSoon({ title: 'Groups', iconName: 'groups', phase: 7, help: 'Study groups with shared goals, daily check-ins and gentle nudges.', empty: 'Start a group for exam prep and check in together each day.' }),

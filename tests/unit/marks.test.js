@@ -208,3 +208,74 @@ test('grade tables are recognised, and a changed one counts as custom', () => {
   assert.equal(gradeTableId(structuredClone(IITM_TABLE)), 'iitm');
   assert.equal(gradeTableId([{ letter: 'X', min: 0, points: 0 }]), null);
 });
+
+// ---------- Step C ----------
+import { overallTrend, planGoal, trendPoints } from '../../js/marks.js';
+
+test('trend: the % so far after each date a mark came in', () => {
+  const points = trendPoints(theory(), { ise: 16, ie: 12, end: 45 }, { ise: '2026-08-28', ie: '2026-09-25', end: '2026-12-01' });
+  assert.deepEqual(points, [
+    { date: '2026-08-28', percent: 80 },
+    { date: '2026-09-25', percent: 70 },
+    { date: '2026-12-01', percent: 73 },
+  ]);
+});
+
+test('trend: marks without a date are left out, and two on one day make one point', () => {
+  assert.deepEqual(trendPoints(theory(), { ise: 16, ie: 12 }, { ise: '2026-08-28' }), [{ date: '2026-08-28', percent: 80 }]);
+  assert.deepEqual(trendPoints(theory(), { ise: 16, ie: 12 }, { ise: '2026-08-28', ie: '2026-08-28' }), [{ date: '2026-08-28', percent: 70 }]);
+  assert.deepEqual(trendPoints(theory(), {}, {}), []);
+});
+
+test('overall trend: credit-weighted, each subject counting its latest %', () => {
+  const points = overallTrend([
+    { credits: 3, points: [{ date: '2026-08-28', percent: 80 }, { date: '2026-09-25', percent: 70 }] },
+    { credits: 1, points: [{ date: '2026-09-01', percent: 40 }] },
+  ]);
+  assert.deepEqual(points, [
+    { date: '2026-08-28', percent: 80 },
+    { date: '2026-09-01', percent: 70 },
+    { date: '2026-09-25', percent: 62.5 },
+  ]);
+});
+
+const open = (id, credits, scores = {}) => ({ id, credits, scheme: theory(), scores });
+
+test('goal planner: 8.5 GPA with nothing marked means an A+ (75%) in every subject', () => {
+  const plan = planGoal({ kind: 'gpa', target: 8.5 }, [open('a', 3), open('b', 3)]);
+  assert.equal(plan.status, 'reachable');
+  assert.equal(plan.level, 75);
+  assert.equal(plan.result, 9);
+  assert.deepEqual(plan.subjects.map(item => [item.id, item.state, item.target]), [['a', 'aim', 75], ['b', 'aim', 75]]);
+});
+
+test('goal planner: a weak subject is planned as far as it can go, and the others make up for it', () => {
+  // Subject b can reach at most 2+3+60 = 65% (a B, 6 points)
+  const plan = planGoal({ kind: 'gpa', target: 8 }, [open('a', 3), open('b', 1, { ise: 2, ie: 3 })]);
+  assert.equal(plan.status, 'reachable');
+  // At A+ (75%): a gives 9, b is capped at 65% → B+ (7): (27 + 7) / 4 = 8.5 ≥ 8; at A (70%) a gives 8: (24 + 7) / 4 = 7.75
+  assert.equal(plan.level, 75);
+  assert.deepEqual(plan.subjects.map(item => [item.id, item.state]), [['a', 'aim'], ['b', 'short']]);
+});
+
+test('goal planner: secured, out of reach, finished subjects and no subjects', () => {
+  const done = { ...open('done', 3, { ise: 20, ie: 20, end: 60 }) };
+  assert.equal(planGoal({ kind: 'gpa', target: 9 }, [done]).status, 'secured');
+  const low = open('low', 3, { ise: 2, ie: 3 });
+  const out = planGoal({ kind: 'gpa', target: 9 }, [low]);
+  assert.equal(out.status, 'out-of-reach');
+  assert.equal(out.best, 7, 'the most still possible is a B+ (65%)');
+  const mixed = planGoal({ kind: 'gpa', target: 9 }, [done, open('b', 3)]);
+  assert.deepEqual(mixed.subjects.map(item => [item.id, item.state, item.target]), [['done', 'finished', null], ['b', 'aim', 70]], 'the O in the finished subject means an A (70%) is enough');
+  assert.equal(planGoal({ kind: 'gpa', target: 8 }, []).status, 'empty');
+});
+
+test('goal planner: a percentage goal gives a whole-number % to aim for', () => {
+  // a is finished at 60%; b (3 credits) must make the average 75: (60 + 3x) / 4 ≥ 75 → x = 80
+  const a = open('a', 1, { ise: 12, ie: 12, end: 36 });
+  const plan = planGoal({ kind: 'pct', target: 75 }, [a, open('b', 3)]);
+  assert.equal(plan.status, 'reachable');
+  assert.equal(plan.level, 80);
+  assert.equal(plan.result, 75);
+  assert.deepEqual(plan.subjects.map(item => [item.id, item.state, item.target]), [['a', 'finished', null], ['b', 'aim', 80]]);
+});

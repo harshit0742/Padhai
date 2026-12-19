@@ -42,6 +42,8 @@ test('editing a shared scheme from a subject changes only that subject by defaul
   await page.goto('/#subject/maths');
   await page.locator('#scheme-of-maths').click();
   await expect(dialog(page)).toContainText('Physics also uses this scheme');
+  // Adding up the exams needs no formula, so its box stays out of the way
+  await expect(dialog(page).locator('#formula-field')).toBeHidden();
   await dialog(page).locator('#add-part').click();
   await dialog(page).locator('#scheme-part-3-name').fill('Viva');
   await dialog(page).locator('#scheme-part-3-max').fill('25');

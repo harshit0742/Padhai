@@ -46,3 +46,10 @@ test('nice gives friendly labels', () => {
   assert.equal(nice('2026-12-25', now), 'Fri, 25 Dec');
   assert.equal(nice('2027-01-04', now), 'Mon, 4 Jan 2027');
 });
+
+test('shortDate gives a short axis label, with the year only when it is not this year', async () => {
+  const { shortDate } = await import('../../js/dates.js');
+  const now = new Date(2026, 11, 19);
+  assert.equal(shortDate('2026-08-28', now), '28 Aug');
+  assert.equal(shortDate('2025-01-05', now), '5 Jan 2025');
+});

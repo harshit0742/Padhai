@@ -398,3 +398,108 @@ export const checkScheme = scheme => {
   } else if (!parts.some(item => item.weight > 0)) add('parts', 'Give at least one exam a weight above 0.');
   return errors;
 };
+
+// ---------- Step C: trend over time, and a term goal shared out between subjects ----------
+
+/**
+ * How a subject's marks moved: after each date a mark was entered, the % across the exams
+ * marked so far, each counting its weight (or equally, if none of them has a weight).
+ * Returns [{ date, percent }] oldest first. Marks without a date are left out.
+ */
+export const trendPoints = (scheme, scores = {}, scoreDates = {}) => {
+  const marked = scheme.parts.filter(item => isScore(scores[item.id]) && item.max > 0 && /^\d{4}-\d{2}-\d{2}$/.test(scoreDates[item.id] ?? ''));
+  const dates = [...new Set(marked.map(item => scoreDates[item.id]))].sort();
+  return dates.map(date => {
+    const sofar = marked.filter(item => scoreDates[item.id] <= date);
+    const weights = sofar.map(item => Math.max(0, Number(item.weight) || 0));
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    const share = (item, index) => (total ? weights[index] / total : 1 / sofar.length);
+    const percent = sofar.reduce((sum, item, index) => sum + (Math.min(scores[item.id], item.max) / item.max) * 100 * share(item, index), 0);
+    return { date, percent: round1(percent) };
+  });
+};
+
+/**
+ * The credit-weighted average of several subjects' trends: on each date, every subject
+ * with a mark by then counts its latest %. items: [{ credits, points: [{ date, percent }] }].
+ */
+export const overallTrend = items => {
+  const dates = [...new Set(items.flatMap(item => item.points.map(point => point.date)))].sort();
+  return dates.flatMap(date => {
+    const latest = items
+      .map(item => ({ credits: item.credits, point: item.points.filter(point => point.date <= date).at(-1) }))
+      .filter(item => item.point && item.credits > 0);
+    const credits = latest.reduce((sum, item) => sum + item.credits, 0);
+    if (!credits) return [];
+    return [{ date, percent: round1(latest.reduce((sum, item) => sum + item.credits * item.point.percent, 0) / credits) }];
+  });
+};
+
+/**
+ * Share a term goal out between its subjects: one level to aim for in every subject still open.
+ * goal: { kind: 'gpa' | 'pct', target }. subjects: [{ id, credits, scheme, scores }].
+ * Every subject keeps what it has: a finished subject counts its final %, and an open one
+ * can't go below what it has secured or above its best possible.
+ * Returns { status: 'secured' | 'reachable' | 'out-of-reach' | 'empty', level, result, best, subjects: [{ id, state, target }] }
+ *  level   – the % to aim for in open subjects (null if secured or out of reach)
+ *  result  – the GPA or average % that plan gives; best – the most that's still possible
+ *  state   – 'finished' | 'secured' (already at the level) | 'aim' (target = % to aim for) | 'short' (can't reach the level)
+ */
+export const planGoal = (goal, subjects) => {
+  const rows = subjects
+    .filter(subject => Number(subject.credits) > 0)
+    .map(subject => {
+      const outcome = evaluate(subject.scheme, subject.scores ?? {}, null);
+      return outcome.error ? null : { subject, outcome, credits: Number(subject.credits) };
+    })
+    .filter(Boolean);
+  if (!rows.length) return { status: 'empty', level: null, result: null, best: null, subjects: [] };
+  const isGpa = goal.kind === 'gpa';
+  // Each open subject's grade threshold at or above a level, within what it can still reach
+  const aimFor = (row, level) => {
+    if (!row.outcome.pending.length) return row.outcome.final;
+    const wanted = isGpa ? [...row.subject.scheme.grades].map(grade => grade.min).filter(min => min >= level - 1e-9).sort((a, b) => a - b)[0] ?? 100 : level;
+    return Math.min(Math.max(wanted, row.outcome.secured), row.outcome.best);
+  };
+  const score = level => {
+    const credits = rows.reduce((sum, row) => sum + row.credits, 0);
+    const total = rows.reduce((sum, row) => {
+      const percent = aimFor(row, level);
+      return sum + row.credits * (isGpa ? gradeFor(percent, row.subject.scheme.grades)?.points ?? 0 : percent);
+    }, 0);
+    return total / credits;
+  };
+  const shown = value => (isGpa ? Math.round(value * 100) / 100 : round1(value));
+  const reaches = level => score(level) >= goal.target - 1e-9;
+  const describe = (status, level) => ({
+    status,
+    level,
+    result: level === null ? null : shown(score(level)),
+    best: shown(score(100)),
+    subjects: rows.map(row => {
+      if (!row.outcome.pending.length) return { id: row.subject.id, state: 'finished', target: null };
+      if (level === null) return { id: row.subject.id, state: status === 'secured' ? 'secured' : 'short', target: null };
+      const wanted = isGpa ? [...row.subject.scheme.grades].map(grade => grade.min).filter(min => min >= level - 1e-9).sort((a, b) => a - b)[0] ?? 100 : level;
+      if (row.outcome.secured >= wanted - 1e-9) return { id: row.subject.id, state: 'secured', target: null };
+      if (row.outcome.best < wanted - 1e-9) return { id: row.subject.id, state: 'short', target: null };
+      return { id: row.subject.id, state: 'aim', target: wanted };
+    }),
+  });
+  if (reaches(0)) return describe('secured', null);
+  if (!reaches(100)) return describe('out-of-reach', null);
+  if (isGpa) {
+    // Try each grade boundary from the lowest up: the first that reaches the goal is the plan
+    const levels = [...new Set(rows.flatMap(row => row.subject.scheme.grades.map(grade => grade.min)))].filter(min => min > 0).sort((a, b) => a - b);
+    return describe('reachable', levels.find(reaches) ?? 100);
+  }
+  let low = 0;
+  let high = 100;
+  for (let step = 0; step < 50; step++) {
+    const middle = (low + high) / 2;
+    if (reaches(middle)) high = middle;
+    else low = middle;
+  }
+  // Whole per cents are easier to aim for
+  const whole = Math.min(100, Math.ceil(high - 1e-6));
+  return describe('reachable', reaches(whole) ? whole : high);
+};

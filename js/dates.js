@@ -45,3 +45,10 @@ export const nice = (text, now = new Date()) => {
   const label = `${DAYS[date.getDay()]}, ${date.getDate()} ${MONTHS[date.getMonth()]}`;
   return date.getFullYear() === now.getFullYear() ? label : `${label} ${date.getFullYear()}`;
 };
+
+/** A short date for chart axes and tables, like '28 Aug' (with the year if it isn't this year). */
+export const shortDate = (text, now = new Date()) => {
+  const date = parseYmd(text);
+  const label = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return date.getFullYear() === now.getFullYear() ? label : `${label} ${date.getFullYear()}`;
+};

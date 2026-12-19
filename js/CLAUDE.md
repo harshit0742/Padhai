@@ -24,13 +24,15 @@ Create these as the phases need them, and keep this table up to date when you ad
 | `features/syllabus.js` | Shared by the subject and syllabus pages: `find*()`, `chapterCard()`, `topicRow()`, add, rename and delete dialogs, moves, `bindSyllabus(root)` | 1 ✓ |
 | `features/library.js` | Sidebar Library: current term's subjects, opening out to chapters and topics | 1 ✓ |
 | `theme.js` | `THEMES` (checked against `design/themes.json` by a unit test), `resolveTheme()`, `applyTheme()`, Automatic mode. Colours stay in `design/themes.css`; an inline script in `index.html` applies the saved theme before first paint | 0 ✓ |
-| `dates.js` | `today()`, `ymd()`, `parseYmd()`, `addDays()`, `weekStart()`, `nice()`. All local dates are `YYYY-MM-DD` strings | 0 ✓ |
+| `dates.js` | `today()`, `ymd()`, `parseYmd()`, `addDays()`, `weekStart()`, `nice()`, `shortDate()`. All local dates are `YYYY-MM-DD` strings | 0 ✓ |
 | `pages/coming.js` | `comingSoon()` placeholder pages and `notFound` | 0 ✓ |
 | `pages/settings.js` | Settings page: theme picker (Automatic + 11 themes), Hide scores (`body.hide-scores` blurs `.score` inside `.score-zone`) | 0 ✓, 2 |
-| `marks.js` | Pure maths: grade tables, `presetSchemes()`, `evaluate()` (secured, best, so far, grade, marks needed), safe formula calculator `compileFormula()` (no eval), `gpa()`, `averagePercent()`, `neededForGrades()`, `checkScheme()` (editor errors by field), `keyFor()`, `GRADE_TABLES`. No DOM | 2 |
+| `marks.js` | Pure maths: grade tables, `presetSchemes()`, `evaluate()` (secured, best, so far, grade, marks needed), safe formula calculator `compileFormula()` (no eval), `gpa()`, `averagePercent()`, `neededForGrades()`, `checkScheme()` (editor errors by field), `keyFor()`, `GRADE_TABLES`, `trendPoints()`, `overallTrend()`, `planGoal()`. No DOM | 2 ✓ |
 | `features/marks-ui.js` | Mark inputs (`score-<subject>-<part>`) and results shared by the subject and Exams pages: `marksBlock()`, `bindMarks()` (blank clears, above max is capped), `scoreLine()`, `neededText()`, `schemeOptions()`, `planBlock()` (what-if sliders, nothing saved; marks for each grade) | 2 |
 | `features/scheme-editor.js` | `openSchemeDialog({ schemeId, subjectId })`: name, add-up or formula mode with a live formula check, exams, grade table; a shared scheme changes only the subject it was opened from unless unticked. `schemeList()` and `bindSchemes()` for the Exams page | 2 |
 | `pages/exams.js` | Exams & Grades: every subject's marks in the term, SGPA (GPA terms) or credit-weighted average so far | 2 |
+| `pages/goals.js` | Goals: the term goal shared out as a % to aim for in each open subject (`planGoal()`), Set these as subject targets, and the trend chart | 2 |
+| `features/trend-chart.js` | `trendCard()`, `bindTrend()`: one series at a time (Overall or a subject), drawn at the real width in mount, crosshair and keyboard tooltip, target line, table view | 2 |
 | `ics.js` | Pure .ics parse and write | 4 |
 | `pages/*.js` | One per page: `export default { title, render(state, params), mount(root, params) }`. `title` may be a function of `(state, params)`. To redraw only the view (no save), dispatch `padhai:redraw` on `window` | 0+ |
 | `features/*.js` | Cross-page features: `reminders.js`, `focus.js`, `sounds.js`, `cloud.js`, `sync.js`, `friends.js`, `gcal.js`, `onboarding.js` | 3+ |

@@ -332,3 +332,39 @@
   .part-row .field:first-of-type { grid-column: 1 / -1; }
   .part-row .part-remove { grid-column: 3; grid-row: 2; }
 }
+
+/* ---------- Goals page and the trend chart ---------- */
+.goal-card, .trend-card { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+.goal-card .section-label { margin: 0; }
+.goal-form { max-width: 240px; }
+.goal-headline { margin: 0; font-family: Lora, Georgia, serif; font-size: 19px; line-height: 1.45; color: var(--ink); }
+.goal-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.goal-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.goal-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.goal-name { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.goal-meta { font-size: 13px; color: var(--soft); }
+.goal-plan { font-size: 14px; color: var(--ink); }
+.trend-card .section-head { flex-direction: column; align-items: stretch; }
+.trend-field { max-width: 300px; }
+.trend-plot { position: relative; width: 100%; min-width: 0; }
+.trend-svg { display: block; overflow: visible; }
+.trend-grid { stroke: var(--line); stroke-width: 1; }
+.trend-axis { fill: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.trend-value { fill: var(--ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.trend-target { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.trend-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.trend-dot { stroke: var(--card); stroke-width: 2; }
+.trend-cross { stroke: var(--soft); stroke-width: 1; }
+.trend-hit { fill: transparent; cursor: pointer; outline: none; }
+.trend-hit:focus-visible { stroke: var(--acc); stroke-width: 2; }
+.trend-tip {
+  position: absolute; z-index: 1; display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; pointer-events: none;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 18px rgb(0 0 0 / .18); white-space: nowrap;
+}
+.trend-tip strong { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.trend-tip span { font-size: 12px; color: var(--soft); }
+.trend-table summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--acc); }
+.trend-table table { margin-top: 8px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.trend-table th, .trend-table td { padding: 5px 18px 5px 0; text-align: left; border-bottom: 1px solid var(--line); color: var(--ink); }
+.trend-table th { font-size: 12px; color: var(--soft); }
+.trend-empty { text-align: left; }
