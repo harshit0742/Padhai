@@ -24,7 +24,98 @@ export const pageLayout = ({ title, iconName, help, action }, content) => `
 const primaryButton = ({ label, id, href }) =>
   href
     ? `<a class="btn primary page-action" id="${esc(id)}" href="${esc(href)}">${esc(label)}</a>`
-    : `<button type="button" class="btn primary page-action" id="${esc(id)}">${esc(label)}</button>`;
+    : `<button type="button" class="btn primary page-action" id="${esc(id)}" data-action="${esc(id)}">${esc(label)}</button>`;
+
+/** A progress bar with a text alternative. `color` is a CSS value such as 'var(--h2)'. */
+export const progressBar = (done, total, label, color) => {
+  const percent = total ? Math.round((done / total) * 100) : 0;
+  return `<div class="progress" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${done} of ${total} done"${color ? ` style="--fill: ${esc(color)}"` : ''}><span style="width: ${percent}%"></span></div>`;
+};
+
+let dialogCount = 0;
+
+/**
+ * Open a modal form. `body` is the fields' HTML; every field needs a <label>.
+ * onSubmit(form, api) and onDelete(form, api) return false to keep the dialog open
+ * (for example after api.showError(...) or fieldError(...)). Esc or Cancel closes it.
+ */
+export const dialog = ({ title, body, submitLabel = 'Save', onSubmit, deleteLabel = 'Delete', onDelete, mount }) => {
+  // Remember the button that opened it by id: the page may redraw while the dialog is open
+  const openerId = document.activeElement?.id;
+  const element = document.createElement('dialog');
+  const titleId = `dialog-title-${++dialogCount}`;
+  element.className = 'dialog';
+  element.setAttribute('aria-labelledby', titleId);
+  element.innerHTML = `
+    <form class="dialog-form" novalidate>
+      <h2 class="dialog-title" id="${titleId}">${esc(title)}</h2>
+      <div class="dialog-body">${body}</div>
+      <p class="dialog-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        ${onDelete ? `<button type="button" class="btn danger" data-dialog="delete">${esc(deleteLabel)}</button>` : ''}
+        <button type="button" class="btn" data-dialog="cancel">Cancel</button>
+        <button type="submit" class="btn primary" data-dialog="submit">${esc(submitLabel)}</button>
+      </div>
+    </form>`;
+  document.body.append(element);
+  const form = element.querySelector('form');
+  const errorBox = element.querySelector('.dialog-error');
+  const api = {
+    element,
+    form,
+    close: () => element.close(),
+    showError: message => {
+      errorBox.textContent = message;
+      errorBox.hidden = !message;
+    },
+  };
+  element.addEventListener('close', () => {
+    element.remove();
+    if (openerId) document.getElementById(openerId)?.focus();
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    api.showError('');
+    if (onSubmit(form, api) === false) form.querySelector('[aria-invalid="true"]')?.focus();
+    else api.close();
+  });
+  element.querySelector('[data-dialog=cancel]').addEventListener('click', api.close);
+  element.querySelector('[data-dialog=delete]')?.addEventListener('click', () => {
+    api.showError('');
+    if (onDelete(form, api) !== false) api.close();
+  });
+  mount?.(form, api);
+  element.showModal();
+  return api;
+};
+
+/**
+ * Show or clear the error under one field. The field needs an id, and an element with
+ * the id `<field id>-error`. Returns true when there is no error, so checks can be chained.
+ */
+export const fieldError = (form, name, message) => {
+  const field = form.elements[name];
+  const box = field && form.querySelector(`#${field.id}-error`);
+  if (!field || !box) return !message;
+  box.textContent = message;
+  box.hidden = !message;
+  if (message) {
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', box.id);
+  } else {
+    field.removeAttribute('aria-invalid');
+    field.removeAttribute('aria-describedby');
+  }
+  return !message;
+};
+
+/** A labelled text or number field with a place for its error. */
+export const field = ({ id, name, label, value = '', type = 'text', attrs = '' }) => `
+  <div class="field">
+    <label for="${esc(id)}">${esc(label)}</label>
+    <input id="${esc(id)}" name="${esc(name)}" type="${esc(type)}" value="${esc(value)}" autocomplete="off" ${attrs}>
+    <p class="field-error" id="${esc(id)}-error" hidden></p>
+  </div>`;
 
 /** A drawn empty-state picture in theme colours. */
 export const illustration = () => `

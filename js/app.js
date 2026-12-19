@@ -1,15 +1,18 @@
 /* ---------- app: start-up, hash router, page registry, keyboard shortcuts ---------- */
-import { KEY, S, load, subscribe } from './store.js';
+import { KEY, S, isFirstVisit, load, replace, subscribe } from './store.js';
 import { applyTheme, watchDeviceTheme } from './theme.js';
 import { renderShell, setCurrent, closeNav, LATER } from './shell.js';
 import { toast } from './ui.js';
 import { comingSoon, notFound } from './pages/coming.js';
 import settings from './pages/settings.js';
+import subjects from './pages/subjects.js';
+import { exampleState, exampleStrip, bindExampleStrip } from './features/example.js';
+import { initTermPicker, renderTermPicker } from './features/terms.js';
 
 // Every page, by its #hash. Placeholders are replaced by real pages phase by phase.
 export const PAGES = {
   home: comingSoon({ title: 'Home', iconName: 'home', phase: 1, help: 'Your day at a glance: tasks, deadlines and progress for each subject.', empty: "Your day will gather here: today's tasks, upcoming deadlines and progress for each subject." }),
-  subjects: comingSoon({ title: 'Subjects', iconName: 'subjects', phase: 1, help: 'Every subject in the selected term, with its syllabus progress and current percentage.', empty: 'Add your subjects once and see how far along each one is.' }),
+  subjects,
   exams: comingSoon({ title: 'Exams & Grades', iconName: 'exams', phase: 2, help: "Enter marks for each exam and see your grade under your college's scheme.", empty: 'Enter your ISE, IE and End sem marks and see exactly where you stand.' }),
   tasks: comingSoon({ title: 'Tasks', iconName: 'tasks', phase: 3, help: 'To-dos for today, this week and this month.', empty: "Jot down what's due and tick it off when it's done." }),
   goals: comingSoon({ title: 'Goals', iconName: 'goals', phase: 2, help: 'Set a target and see the marks you still need in each exam.', empty: 'Pick a target, like 8.5 GPA, and see what each subject needs.' }),
@@ -49,8 +52,9 @@ const render = ({ focusTitle = false } = {}) => {
   const view = document.createElement('div');
   view.className = 'page';
   view.dataset.page = page === notFound ? 'not-found' : name;
-  view.innerHTML = page.render(S, params);
+  view.innerHTML = exampleStrip(S) + page.render(S, params);
   main.replaceChildren(view);
+  bindExampleStrip(view);
   page.mount?.(view, params);
   document.title = name === 'home' && page !== notFound ? 'Padhai' : `${page.title} · Padhai`;
   setCurrent(page === notFound ? '' : name);
@@ -58,28 +62,33 @@ const render = ({ focusTitle = false } = {}) => {
   else if (focusedId) document.getElementById(focusedId)?.focus();
 };
 
+// Everything that depends on S: the theme, the term picker and the current page
+const refresh = () => {
+  applyTheme(S.prefs.theme);
+  renderTermPicker(S);
+  render();
+};
+
 const start = () => {
   load();
-  applyTheme(S.prefs.theme);
+  // A first visit gets example data, which is only saved once the student changes something
+  if (isFirstVisit) replace(exampleState());
   watchDeviceTheme();
   renderShell(PAGES);
-  render();
+  initTermPicker();
+  refresh();
 
   window.addEventListener('hashchange', () => {
     closeNav({ restoreFocus: false });
     window.scrollTo(0, 0);
     render({ focusTitle: true });
   });
-  subscribe(() => {
-    applyTheme(S.prefs.theme);
-    render();
-  });
+  subscribe(refresh);
   // Another tab saved: pick up its copy so this tab never overwrites newer data
   window.addEventListener('storage', event => {
     if (event.key !== KEY) return;
     load();
-    applyTheme(S.prefs.theme);
-    render();
+    refresh();
   });
   document.addEventListener('keydown', event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {

@@ -162,3 +162,13 @@ main { flex: 1; min-width: 0; }
   }
   .fab .icon { width: 24px; height: 24px; stroke-width: 2; }
 }
+
+/* ---------- sidebar term picker ---------- */
+.term-picker { padding: 0 4px 10px; }
+.term-label { display: block; margin: 0 6px 4px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--sidesoft); }
+.term-picker select {
+  width: 100%; min-height: 38px; padding: 6px 10px; font: inherit; font-size: 14px; font-weight: 500; color: var(--sideink);
+  background: color-mix(in srgb, var(--sideink) 8%, transparent); border: 1px solid color-mix(in srgb, var(--sideink) 20%, transparent); border-radius: 10px;
+}
+/* The open list uses the page's colours, so it stays readable on light themes with a dark sidebar */
+.term-picker option { color: var(--ink); background: var(--card); }

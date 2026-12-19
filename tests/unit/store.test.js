@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KEY, migrate, migrations, load } from '../../js/store.js';
+import { KEY, migrate, migrations, load, newId, isFirstVisit } from '../../js/store.js';
 
 // A stand-in for localStorage, so the store can be tested without a browser
 const memoryStorage = (initial = {}) => {
@@ -41,6 +41,42 @@ test('broken shapes are repaired instead of crashing', () => {
 
 test('a save from a newer Padhai keeps its higher version', () => {
   assert.equal(migrate({ version: 99, prefs: { theme: 'sage' } }).version, 99);
+});
+
+test('migration 2: a version-1 save gets terms, subjects and one default term', () => {
+  const state = migrate({ version: 1, prefs: { theme: 'plum' } });
+  assert.equal(state.version, 2);
+  assert.deepEqual(state.subjects, []);
+  assert.deepEqual(state.terms, [{ id: 'term-1', name: 'Semester 1', kind: 'pct', target: 75 }]);
+  assert.equal(state.prefs.termId, 'term-1');
+  assert.equal(state.prefs.theme, 'plum');
+  assert.equal(state.example, false);
+});
+
+test('migration 2 keeps existing terms and the chosen term', () => {
+  const terms = [{ id: 'a', name: 'Sem 2', kind: 'gpa', target: 9 }];
+  const state = migrate({ version: 1, prefs: { theme: 'dusk', termId: 'a' }, terms, subjects: [{ id: 's' }] });
+  assert.deepEqual(state.terms, terms);
+  assert.equal(state.prefs.termId, 'a');
+  assert.equal(state.subjects.length, 1);
+});
+
+test('migration 2 repairs terms and subjects that are not lists', () => {
+  const state = migrate({ version: 1, prefs: {}, terms: 'oops', subjects: { a: 1 } });
+  assert.equal(state.terms.length, 1);
+  assert.deepEqual(state.subjects, []);
+});
+
+test('newId gives different ids', () => {
+  const ids = new Set(Array.from({ length: 1000 }, newId));
+  assert.equal(ids.size, 1000);
+});
+
+test('load notices a first visit', () => {
+  load(memoryStorage());
+  assert.equal(isFirstVisit, true);
+  load(memoryStorage({ [KEY]: '{}' }));
+  assert.equal(isFirstVisit, false);
 });
 
 test('load reads the saved state', () => {

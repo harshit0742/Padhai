@@ -13,7 +13,18 @@ export const migrations = [
     if (!state.prefs || typeof state.prefs !== 'object' || Array.isArray(state.prefs)) state.prefs = {};
     state.prefs.theme ??= 'dusk';
   },
+  /* 2 */ state => {
+    if (!Array.isArray(state.terms)) state.terms = [];
+    if (!Array.isArray(state.subjects)) state.subjects = [];
+    // Every save has at least one term, so the term picker always has something to show
+    if (!state.terms.length) state.terms.push({ id: 'term-1', name: 'Semester 1', kind: 'pct', target: 75 });
+    state.prefs.termId ??= state.terms[0].id;
+    state.example ??= false;
+  },
 ];
+
+/** A short unique id for terms, subjects, chapters and topics. */
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 /** Bring any saved object up to the newest version. Safe to run more than once. */
 export const migrate = input => {
@@ -26,6 +37,8 @@ export const migrate = input => {
 };
 
 export let S = migrate({});
+/** True when this device had no save at all when load() last ran (a first visit). */
+export let isFirstVisit = false;
 
 const listeners = new Set();
 const saveListeners = new Set();
@@ -66,7 +79,15 @@ export const load = (storage = globalThis.localStorage) => {
       }
     }
   }
+  isFirstVisit = raw === null;
   S = migrate(data);
+  return S;
+};
+
+/** Swap in a whole new state without saving it (used for the example data on a first visit). */
+export const replace = state => {
+  S = migrate(state);
+  undoStack.length = 0;
   return S;
 };
 

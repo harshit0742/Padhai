@@ -1,14 +1,18 @@
 import { test, expect, seed } from './fixtures.js';
+import { exampleState } from '../../js/features/example.js';
+
+// The example data in a chosen theme, so layouts are checked with real-looking content
+const exampleIn = theme => ({ ...exampleState(), prefs: { ...exampleState().prefs, theme } });
 
 const WIDTHS = [360, 390, 720, 1280, 1920];
 const THEMES = { dusk: 'Dusk Copper', plum: 'Plum & Cream' };
-const PAGES = ['home', 'settings', 'timetable', 'nowhere'];
+const PAGES = ['home', 'subjects', 'settings', 'timetable', 'nowhere'];
 const PHONE = 680;
 
 for (const [theme, themeName] of Object.entries(THEMES)) {
   for (const width of WIDTHS) {
     test(`${themeName} at ${width} px: no sideways scrolling, right navigation`, async ({ page }) => {
-      await seed(page, { version: 1, prefs: { theme } });
+      await seed(page, exampleIn(theme));
       await page.setViewportSize({ width, height: 860 });
       for (const route of PAGES) {
         await page.goto(`/#${route}`);
@@ -28,10 +32,16 @@ for (const [theme, themeName] of Object.entries(THEMES)) {
         await expect(page.locator('#menu-btn')).toBeHidden();
       }
       if (width === 390 || width === 1280) {
-        for (const route of ['home', 'settings']) {
+        for (const route of ['home', 'subjects', 'settings']) {
           await page.goto(`/#${route}`);
           await page.screenshot({ path: `tests/out/${route}-${theme}-${width}.png`, fullPage: true });
         }
+        await page.goto('/#subjects');
+        await page.locator('[data-action=edit-subject]').first().click();
+        await page.screenshot({ path: `tests/out/subject-dialog-${theme}-${width}.png` });
+        const box = await page.locator('dialog[open]').boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
       }
     });
   }
