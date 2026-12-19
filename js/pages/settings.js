@@ -1,7 +1,7 @@
 /* ---------- settings: Settings page (Phase 0: theme) ---------- */
-import { edit } from '../store.js';
+import { S, edit } from '../store.js';
 import { THEMES, AUTO } from '../theme.js';
-import { esc, pageLayout } from '../ui.js';
+import { esc, field, pageLayout } from '../ui.js';
 import { icon } from '../icons.js';
 
 const GROUPS = [
@@ -54,6 +54,15 @@ const themePicker = chosen => {
     </section>`;
 };
 
+const profile = prefs => `
+  <section class="settings-section" aria-labelledby="profile-heading">
+    <h2 class="section-label" id="profile-heading">You</h2>
+    <form class="settings-form" id="profile-form" novalidate>
+      ${field({ id: 'profile-name', name: 'name', label: 'Your name', value: prefs.name ?? '', attrs: 'maxlength="40" autocomplete="given-name" placeholder="Harshit"' })}
+    </form>
+    <p class="section-note">Home greets you by this name. It stays on this device.</p>
+  </section>`;
+
 const privacy = prefs => `
   <section class="settings-section" aria-labelledby="privacy-heading">
     <h2 class="section-label" id="privacy-heading">Privacy</h2>
@@ -64,16 +73,33 @@ const privacy = prefs => `
     <p class="section-note">Blurs your marks, grades and SGPA until you point at them or move into them with the keyboard. Handy in class or on a shared screen.</p>
   </section>`;
 
+const saveName = value => {
+  const name = value.trim().slice(0, 40);
+  if (name === S.prefs.name) return;
+  edit(state => {
+    state.prefs.name = name;
+  }, 'Saved your name');
+};
+
 export default {
   title: 'Settings',
   iconName: 'settings',
   render: state =>
     pageLayout(
       { title: 'Settings', iconName: 'settings', help: 'Choose how Padhai looks and what it shows. More settings arrive as Padhai grows.' },
-      themePicker(state.prefs.theme) + privacy(state.prefs),
+      profile(state.prefs) + themePicker(state.prefs.theme) + privacy(state.prefs),
     ),
   mount: root => {
+    root.addEventListener('submit', event => {
+      if (event.target.id !== 'profile-form') return;
+      event.preventDefault();
+      saveName(event.target.elements.name.value);
+    });
     root.addEventListener('change', event => {
+      if (event.target.id === 'profile-name') {
+        saveName(event.target.value);
+        return;
+      }
       if (event.target.id === 'hide-scores') {
         const hide = event.target.checked;
         edit(state => {

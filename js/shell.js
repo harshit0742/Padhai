@@ -11,8 +11,7 @@ const PHONE = ['home', 'subjects', 'tasks', 'goals', 'friends'];
 // Top bar buttons whose features come later. Each says honestly when it arrives.
 export const LATER = {
   search: 'Search arrives in a later phase, once there are subjects and tasks to find.',
-  quickAdd: 'Quick add arrives with tasks in Phase 3.',
-  bell: 'Deadline reminders arrive in Phase 3.',
+  bell: 'The reminder list arrives in the next update of Phase 3. Coming up on Home shows what’s due this week.',
   signIn: 'Accounts and sync arrive in Phase 6. Everything is saved on this device for now.',
 };
 
@@ -42,8 +41,9 @@ export const renderShell = pages => {
   ).join('');
 
   $('search-btn').addEventListener('click', () => toast(LATER.search));
-  $('quick-add').addEventListener('click', () => toast(LATER.quickAdd));
-  $('fab').addEventListener('click', () => toast(LATER.quickAdd));
+  const quickAdd = () => window.dispatchEvent(new Event('padhai:quick-add'));
+  $('quick-add').addEventListener('click', quickAdd);
+  $('fab').addEventListener('click', quickAdd);
   $('bell').addEventListener('click', () => toast(LATER.bell));
   $('sign-in').addEventListener('click', () => toast(LATER.signIn));
 

@@ -27,7 +27,7 @@ test('marks typed on the subject page give the marks still needed (the worked ex
   await expect(page.getByTestId('marks-best')).toContainText('91%');
 
   const state = await saved(page);
-  expect(state.version).toBe(3);
+  expect(state.version).toBeGreaterThanOrEqual(3);
   expect(state.subjects[0].schemeId).toBe('eng-theory');
   expect(state.subjects[0].scores).toEqual({ ise: 16, ie: 15 });
   expect(state.subjects[0].scoreDates.ise).toMatch(/^\d{4}-\d{2}-\d{2}$/);

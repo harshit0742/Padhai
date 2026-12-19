@@ -5,6 +5,9 @@ import { evaluate, formatNumber, gradeFor, planGoal } from '../marks.js';
 import { currentTerm, switchTerm, termOptions } from '../features/terms.js';
 import { neededText, resultFor, schemeOf, standing } from '../features/marks-ui.js';
 import { bindTrend, trendCard } from '../features/trend-chart.js';
+import { bindTasks, openTaskDialog, taskList } from '../features/tasks-ui.js';
+import { inTab, sortTasks } from '../tasks.js';
+import { today } from '../dates.js';
 import { hueOf } from './subjects.js';
 
 const LIMITS = { gpa: { max: 10, step: 0.01, unit: 'GPA' }, pct: { max: 100, step: 1, unit: '%' } };
@@ -85,6 +88,20 @@ const goalCard = (state, term) => {
     </section>`;
 };
 
+/** Personal goals: this month's month-long tasks, from the Tasks page. */
+const monthGoals = state => {
+  const day = today();
+  const goals = sortTasks(state.tasks.filter(task => task.scope === 'month' && inTab(task, 'month', day)), day);
+  return `
+    <section class="card goal-card" aria-labelledby="month-goals-heading" data-testid="month-goals">
+      <div class="section-head">
+        <h2 class="section-label" id="month-goals-heading">This month’s goals</h2>
+        <button type="button" class="btn" id="add-month-goal" data-action="add-month-goal">Add a goal</button>
+      </div>
+      ${goals.length ? taskList(goals, state, day) : '<p class="empty-note home-empty">Goals for the whole month, like “Finish Matrices before the End sem”. They show on the Tasks page too.</p>'}
+    </section>`;
+};
+
 export default {
   title: 'Goals',
   iconName: 'goals',
@@ -99,7 +116,7 @@ export default {
         </div>
       </div>`;
     const body = subjects.length
-      ? goalCard(state, term) + trendCard(state, term)
+      ? goalCard(state, term) + monthGoals(state) + trendCard(state, term)
       : `<section class="card empty-state" data-testid="goals-empty">
           ${illustration()}
           <p class="empty-text">Pick a target, like 8.5 GPA, and see what each subject needs.</p>
@@ -122,6 +139,7 @@ export default {
   },
   mount: root => {
     bindTrend(root);
+    bindTasks(root);
     root.addEventListener('change', event => {
       if (event.target.id === 'goals-term') switchTerm(event.target.value);
       if (event.target.id === 'goal-target') saveGoal(event.target.form);
@@ -133,6 +151,7 @@ export default {
     });
     root.addEventListener('click', event => {
       if (event.target.closest('[data-action=apply-targets]')) applyTargets();
+      if (event.target.closest('[data-action=add-month-goal]')) openTaskDialog({ defaults: { scope: 'month' } });
     });
   },
 };

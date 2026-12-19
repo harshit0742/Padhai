@@ -12,7 +12,7 @@ Create these as the phases need them, and keep this table up to date when you ad
 | `shell.js` | Sidebar, top bar, phone bottom bar and menu drawer, drawn from `PAGES`; `setCurrent()`; `LATER` messages for buttons whose feature comes later | 0 ✓ |
 | `icons.js` | `icon(name)`: inline line icons in the current text colour | 0 ✓ |
 | `config.js` | Supabase URL and publishable key, Google Client ID (empty until Phases 4 and 6) | 0 ✓ |
-| `store.js` | State `S`, `load()`, `save()`, `edit(fn, undoLabel)`, `undo()`, `subscribe()`, `onSave()`, `replace()`, `newId()`, `isFirstVisit`, `migrations` list (2: terms, subjects, `prefs.termId`, `example`; 3: `schemes`, subject `schemeId`/`scoreDates`, `prefs.hideScores`). A damaged save is kept under `padhai-v2-broken` | 0 ✓, 1 ✓, 2 |
+| `store.js` | State `S`, `load()`, `save()`, `edit(fn, undoLabel)`, `undo()`, `subscribe()`, `onSave()`, `replace()`, `newId()`, `isFirstVisit`, `migrations` list (2: terms, subjects, `prefs.termId`, `example`; 3: `schemes`, subject `schemeId`/`scoreDates`, `prefs.hideScores`; 4: `tasks`, `prefs.name`, `prefs.reminders`). A damaged save is kept under `padhai-v2-broken` | 0 ✓, 1 ✓, 2 |
 | `ui.js` | `esc()`, `pageLayout()` (banner, icon, title, help strip, primary button), `illustration()`, `toast(text, { undo })`, `dialog({ title, body, onSubmit, onDelete, mount })`, `field()`, `fieldError()`, `progressBar()` | 0 ✓, 1 ✓ |
 | `chapters.js` | Pure: `STATUSES`, `DIFFICULTIES`, `progress()`, `parseChapters()` (one per line, `-` for topics, `General` for stray topics, capped), `parseTopics()`, `move()` | 1 ✓ |
 | `features/example.js` | `exampleState()` (TCET Semester 1 + IITM online degree, fixed ids), the example strip, Start with my own, Keep these as mine | 1 ✓ |
@@ -33,6 +33,10 @@ Create these as the phases need them, and keep this table up to date when you ad
 | `pages/exams.js` | Exams & Grades: every subject's marks in the term, SGPA (GPA terms) or credit-weighted average so far | 2 |
 | `pages/goals.js` | Goals: the term goal shared out as a % to aim for in each open subject (`planGoal()`), Set these as subject targets, and the trend chart | 2 |
 | `features/trend-chart.js` | `trendCard()`, `bindTrend()`: one series at a time (Overall or a subject), drawn at the real width in mount, crosshair and keyboard tooltip, target line, table view | 2 |
+| `tasks.js` | Pure: `taskRange()`, `dueDate()`, `isOverdue()`, `inTab()` (Today = day tasks, This week adds week tasks, This month adds month tasks; overdue shows everywhere), `sortTasks()`, `nextRepeat()`, `setDone()` (one next copy per series), `moveToTomorrow()`, `makeTask()`, `checkTask()`, `deadlines()`. No DOM; today is always passed in | 3 |
+| `features/tasks-ui.js` | `taskRow()`, `taskList()`, `bindTasks()` (tick, star 0–3, Move to tomorrow, edit), `openTaskDialog({ taskId, defaults })`, `quickAddDefaults()`. The + buttons fire `padhai:quick-add`, which `app.js` turns into this dialog | 3 |
+| `pages/tasks.js` | Tasks: Today / This week / This month chips with counts, subject filter, Overdue / To do / Done sections | 3 |
+| `pages/home.js` | Home: greeting with `prefs.name`, today's tasks, Coming up this week (`deadlines()`), a progress ring per subject | 3 |
 | `ics.js` | Pure .ics parse and write | 4 |
 | `pages/*.js` | One per page: `export default { title, render(state, params), mount(root, params) }`. `title` may be a function of `(state, params)`. To redraw only the view (no save), dispatch `padhai:redraw` on `window` | 0+ |
 | `features/*.js` | Cross-page features: `reminders.js`, `focus.js`, `sounds.js`, `cloud.js`, `sync.js`, `friends.js`, `gcal.js`, `onboarding.js` | 3+ |

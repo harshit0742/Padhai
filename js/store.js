@@ -33,6 +33,16 @@ export const migrations = [
     }
     state.prefs.hideScores ??= false;
   },
+  /* 4 */ state => {
+    state.tasks = Array.isArray(state.tasks) ? state.tasks.filter(task => task && typeof task === 'object' && typeof task.id === 'string') : [];
+    state.prefs.name ??= '';
+    const reminders = state.prefs.reminders && typeof state.prefs.reminders === 'object' ? state.prefs.reminders : {};
+    state.prefs.reminders = {
+      on: reminders.on ?? true,
+      days: [1, 3, 7, 14, 30].includes(reminders.days) ? reminders.days : 3,
+      kinds: { exams: true, tasks: true, topics: true, ...reminders.kinds },
+    };
+  },
 ];
 
 /** A short unique id for terms, subjects, chapters and topics. */

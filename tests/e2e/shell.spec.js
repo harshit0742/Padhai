@@ -10,17 +10,18 @@ const MAIN_PAGES = [
   ['groups', 'Groups'],
   ['settings', 'Settings'],
   ['help', 'Help'],
-  ['home', 'Home'],
+  // Home's heading is a greeting
+  ['home', /^Good (morning|afternoon|evening)$/],
 ];
 
 test('opens on Home with the sidebar and top bar', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('h1')).toHaveText('Home');
+  await expect(page.locator('.page')).toHaveAttribute('data-page', 'home');
   await expect(page).toHaveTitle('Padhai');
   await expect(page.locator('#sidebar')).toBeVisible();
   await expect(page.locator('#sidebar-nav [data-route=home]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#save-status')).toHaveText('Saved');
-  await expect(page.getByTestId('coming-soon')).toContainText('Phase 3');
+  await expect(page.locator('h1')).toHaveText(/^Good (morning|afternoon|evening)/);
   await expect(page.locator('.bottombar')).toBeHidden();
 });
 
@@ -57,7 +58,7 @@ test('back and forward buttons move between pages', async ({ page }) => {
   await page.goBack();
   await expect(page.locator('h1')).toHaveText('Tasks');
   await page.goBack();
-  await expect(page.locator('h1')).toHaveText('Home');
+  await expect(page.locator('.page')).toHaveAttribute('data-page', 'home');
   await page.goForward();
   await expect(page.locator('h1')).toHaveText('Tasks');
 });
@@ -73,7 +74,7 @@ test('an unknown address shows Page not found with a way home', async ({ page })
   await expect(page.locator('h1')).toHaveText('Page not found');
   await expect(page.locator('.sidebar [aria-current=page]')).toHaveCount(0);
   await page.locator('#go-home').click();
-  await expect(page.locator('h1')).toHaveText('Home');
+  await expect(page.locator('.page')).toHaveAttribute('data-page', 'home');
 });
 
 test('a malformed address does not break the app', async ({ page }) => {
@@ -98,7 +99,7 @@ test('buttons for later phases say when they arrive', async ({ page }) => {
 test('a damaged save does not stop the app, and is kept aside', async ({ page }) => {
   await seed(page, '{this is not json');
   await page.goto('/');
-  await expect(page.locator('h1')).toHaveText('Home');
+  await expect(page.locator('.page')).toHaveAttribute('data-page', 'home');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dusk');
   expect(await page.evaluate(() => localStorage.getItem('padhai-v2-broken'))).toBe('{this is not json');
 });

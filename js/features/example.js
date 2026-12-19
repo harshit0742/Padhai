@@ -3,6 +3,8 @@
 // so the app never looks empty. It isn't saved until the student changes something.
 // The ids are fixed, so a link to an example subject still works after a reload.
 import { edit, migrate, newId } from '../store.js';
+import { addDays, today, weekStart } from '../dates.js';
+import { makeTask } from '../tasks.js';
 
 const topicsOf = (prefix, list) =>
   list.map(([title, status], index) => ({ id: `${prefix}-t${index + 1}`, title, status, due: null, difficulty: null, notes: '' }));
@@ -19,9 +21,27 @@ const subject = (id, termId, schemeId, name, hue, credits, target, scores = {}, 
   scoreDates: Object.fromEntries(Object.keys(scores).map((part, index) => [part, DATES[index % DATES.length]])),
 });
 
-export const exampleState = () =>
-  migrate({
+// Example tasks are dated from today, so a first visit always has something due soon
+const exampleTasks = day => {
+  const task = (index, values) => makeTask(values, `ex-task-${index}`);
+  return [
+    task(1, { title: 'Solve 10 problems on maxima and minima', subjectId: 'ex-maths', date: day, star: 1 }),
+    task(2, { title: 'Revise De Moivre’s theorem', subjectId: 'ex-maths', date: day, done: true, doneAt: day }),
+    task(3, { title: 'Submit BEE assignment 2', subjectId: 'ex-bee', date: addDays(day, -1), star: 2 }),
+    task(4, { title: 'Practise Python for 30 minutes', subjectId: 'ex-ct', date: day, repeat: 'daily' }),
+    task(5, { title: 'Engineering Mechanics IE', subjectId: 'ex-mech', kind: 'exam', date: addDays(day, 3) }),
+    task(6, { title: 'Engineering Mathematics-I End sem', subjectId: 'ex-maths', kind: 'exam', date: addDays(day, 24) }),
+    task(7, { title: 'Finish the chemistry numericals sheet', subjectId: 'ex-chem', scope: 'week', date: weekStart(day) }),
+    task(8, { title: 'Finish Matrices before the End sem', subjectId: 'ex-maths', scope: 'month', date: day }),
+    task(9, { title: 'Sleep by 11 on weeknights', scope: 'month', date: day }),
+  ];
+};
+
+export const exampleState = (now = new Date()) => {
+  const day = today(now);
+  const state = migrate({
     example: true,
+    tasks: exampleTasks(day),
     prefs: { theme: 'dusk', termId: 'ex-sem1' },
     terms: [
       { id: 'ex-sem1', name: 'Semester 1', kind: 'gpa', target: 8.5 },
@@ -87,6 +107,13 @@ export const exampleState = () =>
       subject('ex-ct', 'ex-iitm', 'iitm-foundation', 'Computational Thinking', 2, 4, 80),
     ],
   });
+  // Two topics due soon, for Home's "Coming up"
+  const topicAt = (subjectId, chapterIndex, topicIndex) =>
+    state.subjects.find(item => item.id === subjectId).chapters[chapterIndex].topics[topicIndex];
+  topicAt('ex-maths', 2, 0).due = addDays(day, 2);
+  topicAt('ex-physics', 0, 2).due = addDays(day, 5);
+  return state;
+};
 
 /** The strip shown above every page while the example data is in use. */
 export const exampleStrip = state =>

@@ -66,3 +66,16 @@ test('example Maths shows the worked example: 49 of 60 needed in End sem', () =>
   assert.equal(result.needed.status, 'reachable');
   assert.deepEqual(result.needed.parts.map(({ part, marks }) => [part.name, marks, part.max]), [['End sem', 49, 60]]);
 });
+
+test('example tasks are dated from today, and use real subjects', () => {
+  const fixed = exampleState(new Date(2026, 11, 16, 10));
+  const byId = Object.fromEntries(fixed.tasks.map(task => [task.id, task]));
+  assert.equal(byId['ex-task-1'].date, '2026-12-16');
+  assert.equal(byId['ex-task-3'].date, '2026-12-15', 'one overdue task, to show Move to tomorrow');
+  assert.equal(byId['ex-task-5'].kind, 'exam');
+  assert.equal(byId['ex-task-7'].date, '2026-12-14', 'the week task is stored as its Monday');
+  assert.equal(byId['ex-task-8'].date, '2026-12-01');
+  const subjectIds = new Set(fixed.subjects.map(subject => subject.id));
+  for (const task of fixed.tasks) assert.ok(task.subjectId === null || subjectIds.has(task.subjectId), task.title);
+  assert.equal(fixed.subjects[0].chapters[2].topics[0].due, '2026-12-18');
+});

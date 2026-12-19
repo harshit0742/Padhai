@@ -115,7 +115,7 @@ test('migration 3: every save gets the preset schemes, and subjects get a scheme
     ],
     example: false,
   });
-  assert.equal(state.version, 3);
+  assert.equal(state.version, migrations.length);
   assert.deepEqual(state.schemes.map(scheme => scheme.id), ['eng-theory', 'eng-150', 'iitm-foundation', 'iitm-python', 'school', 'blank']);
   assert.equal(state.subjects[0].schemeId, 'eng-theory');
   assert.deepEqual(state.subjects[0].scores, { ise: 16 }, 'marks already entered are kept');
@@ -137,4 +137,26 @@ test('a version-1 save upgrades all the way to the newest version', () => {
   assert.equal(state.version, migrations.length);
   assert.equal(state.schemes.length, 6);
   assert.equal(state.prefs.theme, 'plum');
+});
+
+test('migration 4: tasks, a name and reminder settings, keeping what is there', () => {
+  const fresh = migrate({ version: 3, prefs: { theme: 'dusk' }, terms: [], subjects: [], schemes: [{ id: 's', parts: [], grades: [] }] });
+  assert.equal(fresh.version, 4);
+  assert.deepEqual(fresh.tasks, []);
+  assert.equal(fresh.prefs.name, '');
+  assert.deepEqual(fresh.prefs.reminders, { on: true, days: 3, kinds: { exams: true, tasks: true, topics: true } });
+
+  const kept = migrate({
+    version: 3,
+    prefs: { name: 'Harshit', reminders: { on: false, days: 14, kinds: { topics: false } } },
+    terms: [],
+    subjects: [],
+    schemes: [{ id: 's', parts: [], grades: [] }],
+    tasks: [{ id: 'a', title: 'Keep me' }, null, 'junk', { title: 'no id' }],
+  });
+  assert.deepEqual(kept.tasks, [{ id: 'a', title: 'Keep me' }]);
+  assert.equal(kept.prefs.name, 'Harshit');
+  assert.deepEqual(kept.prefs.reminders, { on: false, days: 14, kinds: { exams: true, tasks: true, topics: false } });
+  assert.equal(migrate({ version: 3, prefs: { reminders: { days: 5 } }, terms: [], subjects: [], schemes: [{ id: 's' }] }).prefs.reminders.days, 3, 'an unknown window goes back to 3 days');
+  assert.deepEqual(migrate(structuredClone(kept)), kept, 'running it again changes nothing');
 });

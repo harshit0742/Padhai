@@ -11,16 +11,19 @@ import topic from './pages/topic.js';
 import syllabus from './pages/syllabus.js';
 import exams from './pages/exams.js';
 import goals from './pages/goals.js';
+import home from './pages/home.js';
+import tasks from './pages/tasks.js';
+import { openTaskDialog, quickAddDefaults } from './features/tasks-ui.js';
 import { initLibrary, renderLibrary } from './features/library.js';
 import { exampleState, exampleStrip, bindExampleStrip } from './features/example.js';
 import { initTermPicker, renderTermPicker } from './features/terms.js';
 
 // Every page, by its #hash. Placeholders are replaced by real pages phase by phase.
 export const PAGES = {
-  home: comingSoon({ title: 'Home', iconName: 'home', phase: 3, help: 'Your day at a glance: tasks, deadlines and progress for each subject.', empty: "Your day will gather here: today's tasks, upcoming deadlines and progress for each subject." }),
+  home,
   subjects,
   exams,
-  tasks: comingSoon({ title: 'Tasks', iconName: 'tasks', phase: 3, help: 'To-dos for today, this week and this month.', empty: "Jot down what's due and tick it off when it's done." }),
+  tasks,
   goals,
   calendar: comingSoon({ title: 'Calendar', iconName: 'calendar', phase: 3, help: 'A month of tasks, exams and events, day by day.', empty: 'See every deadline and exam on one month grid.' }),
   friends: comingSoon({ title: 'Friends', iconName: 'friends', phase: 7, help: 'Friends who keep you on track, seeing only what you choose to share.', empty: 'Add friends by their handle and keep each other going.' }),
@@ -98,6 +101,8 @@ const start = () => {
     render({ focusTitle: true });
   });
   subscribe(refresh);
+  // The + buttons in the top bar and on phones add a task from any page
+  window.addEventListener('padhai:quick-add', () => openTaskDialog({ defaults: quickAddDefaults() }));
   // A page can ask to be drawn again when only its own view changed (like a filter)
   window.addEventListener('padhai:redraw', () => render());
   // Another tab saved: pick up its copy so this tab never overwrites newer data
