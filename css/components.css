@@ -1,0 +1,100 @@
+/* ---------- components: buttons, cards, help strip, empty states, toasts, theme picker ----------
+   Loaded after design/themes.css, so .btn.primary wins over the signature glass pill. */
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 7px 16px;
+  font: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; text-decoration: none; cursor: pointer;
+  color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+  transition: border-color .15s var(--ease), box-shadow .15s var(--ease), filter .15s var(--ease);
+}
+.btn:hover { border-color: var(--acc); }
+.btn.primary {
+  color: var(--penink); background: var(--acc); border-color: transparent;
+  box-shadow: 0 8px 24px -12px var(--acc);
+}
+.btn.primary:hover { filter: brightness(1.06); }
+.page-action { margin-top: 6px; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 38px; height: 38px; flex: none; padding: 0; cursor: pointer;
+  border: 0; border-radius: 50%; background: transparent; color: var(--soft);
+}
+.icon-btn:hover { background: var(--bar); color: var(--ink); }
+
+/* ---------- surfaces ---------- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.section-label {
+  margin: 0 0 6px; font-family: 'DM Sans', system-ui, sans-serif; font-size: 12px; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--soft);
+}
+.section-note { margin: 0 0 18px; max-width: 70ch; color: var(--soft); }
+
+.help-strip {
+  display: flex; align-items: flex-start; gap: 8px; max-width: 75ch; margin: 0 0 14px; padding: 9px 14px;
+  font-size: 14px; color: var(--soft); border: 1px solid var(--line); border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 65%, transparent);
+}
+.help-strip .icon { width: 18px; height: 18px; margin-top: 1px; color: var(--acc); }
+
+/* ---------- empty state ---------- */
+.empty-state { text-align: center; padding: 36px 20px 40px; }
+.illustration { width: min(180px, 60%); height: auto; }
+.ill-glow { fill: color-mix(in srgb, var(--acc) 14%, transparent); }
+.ill-page { fill: var(--bg); stroke: var(--soft); stroke-width: 1.5; stroke-linejoin: round; }
+.ill-line { fill: none; stroke: var(--line); stroke-width: 2; stroke-linecap: round; }
+.ill-moon { fill: var(--acc); }
+.empty-text { max-width: 46ch; margin: 14px auto 6px; font-family: Lora, Georgia, serif; font-size: 18px; color: var(--ink); }
+.empty-note { margin: 0; font-size: 14px; color: var(--soft); }
+
+/* ---------- toasts: above the bottom bar and + button on phones, so they never cover them ---------- */
+.toasts {
+  position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: max-content; max-width: calc(100vw - 32px); pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: 14px; max-width: 520px; padding: 10px 12px 10px 16px;
+  border-radius: 14px; background: var(--ink); color: var(--bg); font-size: 14px; pointer-events: auto;
+  box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--ink) 60%, transparent);
+  animation: toast-in .2s var(--ease);
+}
+.toast-undo {
+  flex: none; padding: 6px 12px; border: 0; border-radius: 999px; cursor: pointer; font-weight: 600;
+  background: color-mix(in srgb, var(--bg) 18%, transparent); color: var(--bg);
+}
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 680px) {
+  .toasts { bottom: calc(var(--bottombar-h) + var(--safe-bottom) + 84px); }
+}
+
+/* ---------- settings: theme picker ---------- */
+.theme-picker { margin: 0; padding: 0; border: 0; min-width: 0; }
+.theme-group { margin: 22px 0 10px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
+.theme-option {
+  position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 10px; cursor: pointer;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.theme-option:hover { border-color: color-mix(in srgb, var(--acc) 60%, var(--line)); }
+.theme-option:has(input:checked) { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
+.theme-option:has(input:focus-visible) { outline: 2px solid var(--pen); outline-offset: 2px; }
+.theme-meta { display: flex; flex-direction: column; min-width: 0; }
+.theme-name { font-weight: 600; color: var(--ink); }
+.theme-mode { font-size: 13px; color: var(--soft); }
+.theme-check {
+  position: absolute; top: 16px; right: 16px; display: none; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--acc); color: var(--penink);
+}
+.theme-check .icon { width: 15px; height: 15px; stroke-width: 2.4; }
+.theme-option:has(input:checked) .theme-check { display: grid; }
+
+/* Mini drawing of the app inside each option, in that option's own theme */
+.theme-preview { position: relative; display: block; height: 76px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.tp-face { position: absolute; inset: 0; display: flex; background: var(--bg); }
+.theme-preview.auto .tp-face + .tp-face { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.tp-side { width: 24%; background: var(--side); }
+.tp-main { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; }
+.tp-title { width: 58%; height: 8px; border-radius: 4px; background: var(--ink); opacity: .85; }
+.tp-card { height: 18px; border-radius: 5px; background: var(--card); border: 1px solid var(--line); }
+.tp-btn { width: 40%; height: 10px; margin-top: auto; border-radius: 99px; background: var(--acc); }

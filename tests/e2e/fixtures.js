@@ -1,0 +1,37 @@
+// Shared set-up for every browser test:
+// - fails the test if the page throws or logs a console error;
+// - blocks the real internet (Google Fonts get an empty stylesheet instead);
+// - skips onboarding, as tests/CLAUDE.md asks.
+import { test as base, expect } from '@playwright/test';
+
+export const APP = 'http://localhost:8300';
+
+export const test = base.extend({
+  page: async ({ page }, use) => {
+    const problems = [];
+    page.on('pageerror', error => problems.push(`pageerror: ${error.message}`));
+    page.on('console', message => {
+      if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+    });
+    // Later routes win, so the catch-all goes first
+    await page.route('**/*', route => (route.request().url().startsWith(APP) ? route.continue() : route.abort()));
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, route =>
+      route.fulfill({ status: 200, contentType: 'text/css', body: '' }),
+    );
+    await page.addInitScript(() => localStorage.setItem('padhai-v2-onboarded', '1'));
+    await use(page);
+    expect(problems, 'the page should run without errors').toEqual([]);
+  },
+});
+
+/** Put a save on the device before the app starts (only on the first load, so reloads keep real changes). */
+export const seed = (page, state) =>
+  page.addInitScript(saved => {
+    if (sessionStorage.getItem('padhai-test-seeded')) return;
+    localStorage.setItem('padhai-v2', typeof saved === 'string' ? saved : JSON.stringify(saved));
+    sessionStorage.setItem('padhai-test-seeded', '1');
+  }, state);
+
+export const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('padhai-v2')));
+
+export { expect };

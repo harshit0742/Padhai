@@ -1,0 +1,365 @@
+{
+  "default": "dusk",
+  "auto": {
+    "dark": "dusk",
+    "light": "plum"
+  },
+  "variables": {
+    "bg": "page background",
+    "card": "cards and dialogs",
+    "line": "borders",
+    "bar": "progress tracks, hovers",
+    "ink": "main text",
+    "soft": "secondary text",
+    "acc": "accent, primary buttons",
+    "pen": "links, highlights",
+    "sage": "success, done",
+    "penink": "text on accent buttons"
+  },
+  "fonts": {
+    "title": "Cormorant Garamond 500-700",
+    "heading": "Lora 500-600",
+    "body": "DM Sans 400-700"
+  },
+  "themes": {
+    "dusk": {
+      "name": "Dusk Copper",
+      "dark": true,
+      "colors": {
+        "bg": "#10232A",
+        "card": "#1A2B32",
+        "line": "#2F4048",
+        "bar": "#22343C",
+        "ink": "#EFE6DC",
+        "soft": "#B3AAA6",
+        "acc": "#B58863",
+        "pen": "#C99A72",
+        "sage": "#B58863",
+        "penink": "#161616"
+      },
+      "signature": true,
+      "subjectHues": [
+        "#B58863",
+        "#B07A84",
+        "#86A08F",
+        "#7F9BB0",
+        "#CDAA70",
+        "#9A88B4"
+      ],
+      "extras": {
+        "side": "#0C1B21",
+        "sideink": "#E8DED2",
+        "sidesoft": "#A79E9C",
+        "goldc": "#C99A72",
+        "gold": "linear-gradient(180deg,#F0D6A8 0%,#C99A72 48%,#8E6644 100%)",
+        "edge": "#6F7F87"
+      }
+    },
+    "plum": {
+      "name": "Plum & Cream",
+      "dark": false,
+      "colors": {
+        "bg": "#F1E9DD",
+        "card": "#FBF7F0",
+        "line": "#E2D6C5",
+        "bar": "#EAE0D1",
+        "ink": "#2B1A1F",
+        "soft": "#6B5D55",
+        "acc": "#9C7A55",
+        "pen": "#4A1F2A",
+        "sage": "#8A7B6B",
+        "penink": "#F5ECDD"
+      },
+      "signature": true,
+      "subjectHues": [
+        "#9C7A55",
+        "#7A3546",
+        "#7E8C6E",
+        "#5F7A8C",
+        "#B88E5A",
+        "#76638F"
+      ],
+      "extras": {
+        "side": "#3A1A22",
+        "sideink": "#F1E6D6",
+        "sidesoft": "#C9B7A5",
+        "goldc": "#B88E5A",
+        "head": "#4A1F2A"
+      }
+    },
+    "glass": {
+      "name": "Slate Glass",
+      "dark": true,
+      "colors": {
+        "bg": "#26303A",
+        "card": "#323D47",
+        "line": "#46525D",
+        "bar": "#3B4651",
+        "ink": "#EEF1F4",
+        "soft": "#B8C2CB",
+        "acc": "#C3CED8",
+        "pen": "#D9E1E8",
+        "sage": "#9FB4C2",
+        "penink": "#1E252C"
+      },
+      "signature": true,
+      "subjectHues": [
+        "#B58863",
+        "#B07A84",
+        "#86A08F",
+        "#7F9BB0",
+        "#CDAA70",
+        "#9A88B4"
+      ],
+      "extras": {
+        "side": "#1E262E",
+        "sideink": "#EEF1F4",
+        "sidesoft": "#AEB9C3",
+        "goldc": "#D9E1E8",
+        "gold": "linear-gradient(180deg,#FFFFFF,#C9D3DC 55%,#8D9AA6)",
+        "head": "#E3E9EE",
+        "edge": "#7C8995"
+      }
+    },
+    "light": {
+      "name": "Calm Cream",
+      "dark": false,
+      "colors": {
+        "bg": "#FAF7F2",
+        "card": "#FFFFFF",
+        "line": "#EDE6DC",
+        "bar": "#F3ECE2",
+        "ink": "#3B3631",
+        "soft": "#6E665D",
+        "acc": "#A47551",
+        "pen": "#87593A",
+        "sage": "#8FA68E",
+        "penink": "#FFFFFF"
+      },
+      "signature": false,
+      "subjectHues": [
+        "#B98A66",
+        "#C69A96",
+        "#8FA68E",
+        "#8FA6B5",
+        "#CDB17C",
+        "#A898B0"
+      ],
+      "extras": {
+        "side": "var(--card)",
+        "sideink": "var(--ink)",
+        "sidesoft": "var(--soft)"
+      }
+    },
+    "sage": {
+      "name": "Sage Garden",
+      "dark": false,
+      "colors": {
+        "bg": "#F3F7F1",
+        "card": "#FFFFFF",
+        "line": "#DDE7D9",
+        "bar": "#E3ECDF",
+        "ink": "#2C372D",
+        "soft": "#56645A",
+        "acc": "#6F9272",
+        "pen": "#3F6546",
+        "sage": "#C9A66B",
+        "penink": "#FFFFFF"
+      },
+      "signature": false,
+      "subjectHues": [
+        "#B98A66",
+        "#C69A96",
+        "#8FA68E",
+        "#8FA6B5",
+        "#CDB17C",
+        "#A898B0"
+      ],
+      "extras": {
+        "side": "var(--card)",
+        "sideink": "var(--ink)",
+        "sidesoft": "var(--soft)"
+      }
+    },
+    "ocean": {
+      "name": "Ocean Mist",
+      "dark": false,
+      "colors": {
+        "bg": "#F0F6F8",
+        "card": "#FFFFFF",
+        "line": "#D7E5EA",
+        "bar": "#DFECF0",
+        "ink": "#243740",
+        "soft": "#506670",
+        "acc": "#5C93A8",
+        "pen": "#28647A",
+        "sage": "#8FB3A5",
+        "penink": "#FFFFFF"
+      },
+      "signature": false,
+      "subjectHues": [
+        "#B98A66",
+        "#C69A96",
+        "#8FA68E",
+        "#8FA6B5",
+        "#CDB17C",
+        "#A898B0"
+      ],
+      "extras": {
+        "side": "var(--card)",
+        "sideink": "var(--ink)",
+        "sidesoft": "var(--soft)"
+      }
+    },
+    "lav": {
+      "name": "Lavender Morning",
+      "dark": false,
+      "colors": {
+        "bg": "#F7F5FA",
+        "card": "#FFFFFF",
+        "line": "#E5DFEE",
+        "bar": "#EBE6F2",
+        "ink": "#37313F",
+        "soft": "#655D70",
+        "acc": "#9483B3",
+        "pen": "#66528A",
+        "sage": "#9DB0A0",
+        "penink": "#FFFFFF"
+      },
+      "signature": false,
+      "subjectHues": [
+        "#B98A66",
+        "#C69A96",
+        "#8FA68E",
+        "#8FA6B5",
+        "#CDB17C",
+        "#A898B0"
+      ],
+      "extras": {
+        "side": "var(--card)",
+        "sideink": "var(--ink)",
+        "sidesoft": "var(--soft)"
+      }
+    },
+    "rose": {
+      "name": "Rose Tea",
+      "dark": false,
+      "colors": {
+        "bg": "#FBF5F4",
+        "card": "#FFFFFF",
+        "line": "#EFDFDC",
+        "bar": "#F4E5E2",
+        "ink": "#40302F",
+        "soft": "#715D5B",
+        "acc": "#BE827D",
+        "pen": "#914F4B",
+        "sage": "#A3AD8C",
+        "penink": "#FFFFFF"
+      },
+      "signature": false,
+      "subjectHues": [
+        "#B98A66",
+        "#C69A96",
+        "#8FA68E",
+        "#8FA6B5",
+        "#CDB17C",
+        "#A898B0"
+      ],
+      "extras": {
+        "side": "var(--card)",
+        "sideink": "var(--ink)",
+        "sidesoft": "var(--soft)"
+      }
+    },
+    "dark": {
+      "name": "Cocoa Night",
+      "dark": true,
+      "colors": {
+        "bg": "#1B1816",
+        "card": "#26211E",
+        "line": "#3A332E",
+        "bar": "#3A2D27",
+        "ink": "#EDE6DC",
+        "soft": "#B8AC9F",
+        "acc": "#C9A27E",
+        "pen": "#C9A27E",
+        "sage": "#8FA68E",
+        "penink": "#1B1816"
+      },
+      "signature": false,
+      "subjectHues": [
+        "#B98A66",
+        "#C69A96",
+        "#8FA68E",
+        "#8FA6B5",
+        "#CDB17C",
+        "#A898B0"
+      ],
+      "extras": {
+        "side": "var(--card)",
+        "sideink": "var(--ink)",
+        "sidesoft": "var(--soft)"
+      }
+    },
+    "slate": {
+      "name": "Slate Night",
+      "dark": true,
+      "colors": {
+        "bg": "#16191D",
+        "card": "#20252B",
+        "line": "#343B44",
+        "bar": "#2D343D",
+        "ink": "#E6EAEF",
+        "soft": "#A9B3BF",
+        "acc": "#9FB2C8",
+        "pen": "#9FB2C8",
+        "sage": "#8FB0A8",
+        "penink": "#16191D"
+      },
+      "signature": false,
+      "subjectHues": [
+        "#B98A66",
+        "#C69A96",
+        "#8FA68E",
+        "#8FA6B5",
+        "#CDB17C",
+        "#A898B0"
+      ],
+      "extras": {
+        "side": "var(--card)",
+        "sideink": "var(--ink)",
+        "sidesoft": "var(--soft)"
+      }
+    },
+    "forest": {
+      "name": "Forest Night",
+      "dark": true,
+      "colors": {
+        "bg": "#141A17",
+        "card": "#1D2521",
+        "line": "#313C36",
+        "bar": "#283630",
+        "ink": "#E4EBE5",
+        "soft": "#A8B7AD",
+        "acc": "#9CC2A5",
+        "pen": "#9CC2A5",
+        "sage": "#CDB27D",
+        "penink": "#141A17"
+      },
+      "signature": false,
+      "subjectHues": [
+        "#B98A66",
+        "#C69A96",
+        "#8FA68E",
+        "#8FA6B5",
+        "#CDB17C",
+        "#A898B0"
+      ],
+      "extras": {
+        "side": "var(--card)",
+        "sideink": "var(--ink)",
+        "sidesoft": "var(--soft)"
+      }
+    }
+  }
+}

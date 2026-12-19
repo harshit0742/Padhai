@@ -1,0 +1,9 @@
+/* ---------- config: public settings for outside services ---------- */
+// Only values that are safe in a browser belong here: the Supabase project URL,
+// its *publishable* key, and the Google OAuth *Client ID*.
+// Never put the Supabase secret key (sb_secret_...) or the database password here.
+// They are filled in by Phase 4 (Google Calendar) and Phase 6 (account and sync).
+
+export const SUPABASE_URL = '';
+export const SUPABASE_KEY = '';
+export const GOOGLE_CLIENT_ID = '';

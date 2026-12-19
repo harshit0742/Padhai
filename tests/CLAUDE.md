@@ -1,0 +1,22 @@
+# tests/
+
+`npm test` runs everything. Keep it green on every commit, because GitHub Actions runs it on each push.
+
+| Folder | What | Tool |
+| --- | --- | --- |
+| `unit/` | Pure logic: marks maths, dates, .ics parsing, migrations | `node --test` |
+| `e2e/` | The app in a real browser: pages, dialogs, saving, layout widths | Playwright (`@playwright/test`) |
+| `db/` | Supabase functions and privacy rules, run on PGlite (local Postgres) | `node --test` |
+| `mocks/` | Fake Supabase REST server and fake Google responses | — |
+
+`serve.mjs` is the tiny static server behind `npm run serve` and Playwright's `webServer`. `e2e/fixtures.js` gives every spec a `page` that fails on console errors, blocks the real internet (Google Fonts get an empty stylesheet) and skips onboarding, plus `seed(page, state)` and `saved(page)`. Import `test` and `expect` from there, not from `@playwright/test`.
+
+## Rules for tests
+
+- Open the app at `http://localhost:8300` (Playwright's `webServer` starts it). Never use `file://`.
+- Each spec starts clean: set `localStorage` in an init script to skip onboarding (`padhai-v2-onboarded`) and hide the reminder card, unless that's what the test is about.
+- Mock every network call with `page.route` (Supabase, `accounts.google.com`, `www.googleapis.com`). Tests never touch the real internet.
+- Don't depend on today's date or weekday: build dates from `today` in the test, or use the app's clock override if one exists.
+- Check for console errors in every e2e spec (fail if `pageerror` fires).
+- Layout specs: 360, 390, 720, 1280 and 1920 px, `document.documentElement.scrollWidth <= innerWidth`, in Dusk Copper and Plum & Cream. Save screenshots to `tests/out/` (gitignored) and look at them when changing layout.
+- Marks maths worked example that must always pass: ISE 16/20 + IE 15/20 + End sem out of 60, target 80% → **49 of 60 needed**.

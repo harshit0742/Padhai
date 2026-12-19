@@ -1,0 +1,81 @@
+import { test, expect, seed } from './fixtures.js';
+
+const WIDTHS = [360, 390, 720, 1280, 1920];
+const THEMES = { dusk: 'Dusk Copper', plum: 'Plum & Cream' };
+const PAGES = ['home', 'settings', 'timetable', 'nowhere'];
+const PHONE = 680;
+
+for (const [theme, themeName] of Object.entries(THEMES)) {
+  for (const width of WIDTHS) {
+    test(`${themeName} at ${width} px: no sideways scrolling, right navigation`, async ({ page }) => {
+      await seed(page, { version: 1, prefs: { theme } });
+      await page.setViewportSize({ width, height: 860 });
+      for (const route of PAGES) {
+        await page.goto(`/#${route}`);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(page.locator('h1')).toBeVisible();
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, `#${route} scrolls sideways`).toBeLessThanOrEqual(0);
+      }
+      if (width <= PHONE) {
+        await expect(page.locator('.bottombar')).toBeVisible();
+        await expect(page.locator('#fab')).toBeVisible();
+        await expect(page.locator('#sidebar')).toBeHidden();
+        await expect(page.locator('#menu-btn')).toBeVisible();
+      } else {
+        await expect(page.locator('.bottombar')).toBeHidden();
+        await expect(page.locator('#sidebar')).toBeVisible();
+        await expect(page.locator('#menu-btn')).toBeHidden();
+      }
+      if (width === 390 || width === 1280) {
+        for (const route of ['home', 'settings']) {
+          await page.goto(`/#${route}`);
+          await page.screenshot({ path: `tests/out/${route}-${theme}-${width}.png`, fullPage: true });
+        }
+      }
+    });
+  }
+}
+
+test('on a phone, the end of the page is never hidden under the bottom bar or + button', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/#settings');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const lastOption = await page.getByTestId('theme-forest').boundingBox();
+  const fab = await page.locator('#fab').boundingBox();
+  expect(lastOption.y + lastOption.height).toBeLessThanOrEqual(fab.y);
+});
+
+test('on a phone, toasts sit above the + button', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/');
+  await page.locator('#sign-in').click();
+  const toast = await page.locator('.toast').boundingBox();
+  const fab = await page.locator('#fab').boundingBox();
+  expect(toast.y + toast.height).toBeLessThanOrEqual(fab.y);
+});
+
+test('on a phone, the menu opens the sidebar and closes after picking a page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/');
+  await page.locator('#menu-btn').click();
+  await expect(page.locator('#sidebar')).toBeVisible();
+  await expect(page.locator('#menu-btn')).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('.sidebar [data-route=settings]').click();
+  await expect(page.locator('h1')).toHaveText('Settings');
+  await expect(page.locator('#sidebar')).toBeHidden();
+  // Esc closes it too, and focus goes back to the menu button
+  await page.locator('#menu-btn').click();
+  await expect(page.locator('#sidebar')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sidebar')).toBeHidden();
+  await expect(page.locator('#menu-btn')).toBeFocused();
+});
+
+test('on a phone, the bottom bar moves between pages', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.goto('/');
+  await page.locator('.bottombar [data-route=tasks]').click();
+  await expect(page.locator('h1')).toHaveText('Tasks');
+  await expect(page.locator('.bottombar [data-route=tasks]')).toHaveAttribute('aria-current', 'page');
+});

@@ -1,0 +1,38 @@
+/* Padhai themes (v1 colours, unchanged). Set <html data-theme="dusk">. Default: dusk. Auto: dusk at night, plum by day.
+ Every colour in the app must come from these variables. Signature themes (dusk, plum, glass) also set --side*, --gold, --goldc. */
+:root,[data-theme=dusk]{color-scheme:dark}
+/* Dusk Copper (dark) */
+[data-theme=dusk],:root{color-scheme:dark;--bg:#10232A;--card:#1A2B32;--line:#2F4048;--bar:#22343C;--ink:#EFE6DC;--soft:#B3AAA6;--acc:#B58863;--pen:#C99A72;--sage:#B58863;--penink:#161616;--side:#0C1B21;--sideink:#E8DED2;--sidesoft:#A79E9C;--goldc:#C99A72;--gold:linear-gradient(180deg,#F0D6A8 0%,#C99A72 48%,#8E6644 100%);--edge:#6F7F87;--h0:#B58863;--h1:#B07A84;--h2:#86A08F;--h3:#7F9BB0;--h4:#CDAA70;--h5:#9A88B4}
+/* Plum & Cream (light) */
+[data-theme=plum]{color-scheme:light;--bg:#F1E9DD;--card:#FBF7F0;--line:#E2D6C5;--bar:#EAE0D1;--ink:#2B1A1F;--soft:#6B5D55;--acc:#9C7A55;--pen:#4A1F2A;--sage:#8A7B6B;--penink:#F5ECDD;--side:#3A1A22;--sideink:#F1E6D6;--sidesoft:#C9B7A5;--goldc:#B88E5A;--head:#4A1F2A;--h0:#9C7A55;--h1:#7A3546;--h2:#7E8C6E;--h3:#5F7A8C;--h4:#B88E5A;--h5:#76638F}
+/* Slate Glass (dark) */
+[data-theme=glass]{color-scheme:dark;--bg:#26303A;--card:#323D47;--line:#46525D;--bar:#3B4651;--ink:#EEF1F4;--soft:#B8C2CB;--acc:#C3CED8;--pen:#D9E1E8;--sage:#9FB4C2;--penink:#1E252C;--side:#1E262E;--sideink:#EEF1F4;--sidesoft:#AEB9C3;--goldc:#D9E1E8;--gold:linear-gradient(180deg,#FFFFFF,#C9D3DC 55%,#8D9AA6);--head:#E3E9EE;--edge:#7C8995;--h0:#B58863;--h1:#B07A84;--h2:#86A08F;--h3:#7F9BB0;--h4:#CDAA70;--h5:#9A88B4}
+/* Calm Cream (light) */
+[data-theme=light]{color-scheme:light;--bg:#FAF7F2;--card:#FFFFFF;--line:#EDE6DC;--bar:#F3ECE2;--ink:#3B3631;--soft:#6E665D;--acc:#A47551;--pen:#87593A;--sage:#8FA68E;--penink:#FFFFFF;--h0:#B98A66;--h1:#C69A96;--h2:#8FA68E;--h3:#8FA6B5;--h4:#CDB17C;--h5:#A898B0;--side:var(--card);--sideink:var(--ink);--sidesoft:var(--soft)}
+/* Sage Garden (light) */
+[data-theme=sage]{color-scheme:light;--bg:#F3F7F1;--card:#FFFFFF;--line:#DDE7D9;--bar:#E3ECDF;--ink:#2C372D;--soft:#56645A;--acc:#6F9272;--pen:#3F6546;--sage:#C9A66B;--penink:#FFFFFF;--h0:#B98A66;--h1:#C69A96;--h2:#8FA68E;--h3:#8FA6B5;--h4:#CDB17C;--h5:#A898B0;--side:var(--card);--sideink:var(--ink);--sidesoft:var(--soft)}
+/* Ocean Mist (light) */
+[data-theme=ocean]{color-scheme:light;--bg:#F0F6F8;--card:#FFFFFF;--line:#D7E5EA;--bar:#DFECF0;--ink:#243740;--soft:#506670;--acc:#5C93A8;--pen:#28647A;--sage:#8FB3A5;--penink:#FFFFFF;--h0:#B98A66;--h1:#C69A96;--h2:#8FA68E;--h3:#8FA6B5;--h4:#CDB17C;--h5:#A898B0;--side:var(--card);--sideink:var(--ink);--sidesoft:var(--soft)}
+/* Lavender Morning (light) */
+[data-theme=lav]{color-scheme:light;--bg:#F7F5FA;--card:#FFFFFF;--line:#E5DFEE;--bar:#EBE6F2;--ink:#37313F;--soft:#655D70;--acc:#9483B3;--pen:#66528A;--sage:#9DB0A0;--penink:#FFFFFF;--h0:#B98A66;--h1:#C69A96;--h2:#8FA68E;--h3:#8FA6B5;--h4:#CDB17C;--h5:#A898B0;--side:var(--card);--sideink:var(--ink);--sidesoft:var(--soft)}
+/* Rose Tea (light) */
+[data-theme=rose]{color-scheme:light;--bg:#FBF5F4;--card:#FFFFFF;--line:#EFDFDC;--bar:#F4E5E2;--ink:#40302F;--soft:#715D5B;--acc:#BE827D;--pen:#914F4B;--sage:#A3AD8C;--penink:#FFFFFF;--h0:#B98A66;--h1:#C69A96;--h2:#8FA68E;--h3:#8FA6B5;--h4:#CDB17C;--h5:#A898B0;--side:var(--card);--sideink:var(--ink);--sidesoft:var(--soft)}
+/* Cocoa Night (dark) */
+[data-theme=dark]{color-scheme:dark;--bg:#1B1816;--card:#26211E;--line:#3A332E;--bar:#3A2D27;--ink:#EDE6DC;--soft:#B8AC9F;--acc:#C9A27E;--pen:#C9A27E;--sage:#8FA68E;--penink:#1B1816;--h0:#B98A66;--h1:#C69A96;--h2:#8FA68E;--h3:#8FA6B5;--h4:#CDB17C;--h5:#A898B0;--side:var(--card);--sideink:var(--ink);--sidesoft:var(--soft)}
+/* Slate Night (dark) */
+[data-theme=slate]{color-scheme:dark;--bg:#16191D;--card:#20252B;--line:#343B44;--bar:#2D343D;--ink:#E6EAEF;--soft:#A9B3BF;--acc:#9FB2C8;--pen:#9FB2C8;--sage:#8FB0A8;--penink:#16191D;--h0:#B98A66;--h1:#C69A96;--h2:#8FA68E;--h3:#8FA6B5;--h4:#CDB17C;--h5:#A898B0;--side:var(--card);--sideink:var(--ink);--sidesoft:var(--soft)}
+/* Forest Night (dark) */
+[data-theme=forest]{color-scheme:dark;--bg:#141A17;--card:#1D2521;--line:#313C36;--bar:#283630;--ink:#E4EBE5;--soft:#A8B7AD;--acc:#9CC2A5;--pen:#9CC2A5;--sage:#CDB27D;--penink:#141A17;--h0:#B98A66;--h1:#C69A96;--h2:#8FA68E;--h3:#8FA6B5;--h4:#CDB17C;--h5:#A898B0;--side:var(--card);--sideink:var(--ink);--sidesoft:var(--soft)}
+/* Signature look: dark sidebar, gold serif titles, glass pills, accent glow */
+[data-theme=dusk] body{background:radial-gradient(1100px 520px at 78% -8%,#B5886326,transparent 62%),var(--bg)}
+[data-theme=plum] body{background:radial-gradient(1000px 520px at 80% -10%,#9C7A5522,transparent 60%),var(--bg)}
+[data-theme=glass] body{background:radial-gradient(1000px 520px at 80% -10%,#C3CED81f,transparent 60%),var(--bg)}
+:is([data-theme=dusk],[data-theme=glass]) .page-title{background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-theme=plum] .page-title{color:var(--head)}
+:is([data-theme=dusk],[data-theme=plum],[data-theme=glass]) .sidebar{background:var(--side);color:var(--sideink)}
+:is([data-theme=dusk],[data-theme=glass]) .btn{background:linear-gradient(180deg,#ffffff24,#ffffff08);border:1px solid #ffffff2e;border-radius:999px}
+[data-theme=plum] .btn{background:linear-gradient(180deg,#fff,#F2EADD);border:1px solid #4A1F2A26;border-radius:999px}
+.page-title{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}
+h2,h3{font-family:Lora,Georgia,serif}
+body{font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
