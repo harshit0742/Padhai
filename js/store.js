@@ -3,6 +3,7 @@
 // localStorage['padhai-v2']. Change it only through edit(), which saves it,
 // tells the page to redraw and keeps a copy for Undo.
 import { toast } from './ui.js';
+import { presetSchemes } from './marks.js';
 
 export const KEY = 'padhai-v2';
 
@@ -20,6 +21,17 @@ export const migrations = [
     if (!state.terms.length) state.terms.push({ id: 'term-1', name: 'Semester 1', kind: 'pct', target: 75 });
     state.prefs.termId ??= state.terms[0].id;
     state.example ??= false;
+  },
+  /* 3 */ state => {
+    const isPlainObject = value => value && typeof value === 'object' && !Array.isArray(value);
+    if (!Array.isArray(state.schemes) || !state.schemes.length) state.schemes = presetSchemes();
+    const schemeIds = new Set(state.schemes.map(scheme => scheme.id));
+    for (const subject of state.subjects) {
+      if (!isPlainObject(subject.scores)) subject.scores = {};
+      if (!isPlainObject(subject.scoreDates)) subject.scoreDates = {};
+      if (!schemeIds.has(subject.schemeId)) subject.schemeId = schemeIds.has('eng-theory') ? 'eng-theory' : state.schemes[0].id;
+    }
+    state.prefs.hideScores ??= false;
   },
 ];
 

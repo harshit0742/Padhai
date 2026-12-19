@@ -45,7 +45,7 @@ test('a save from a newer Padhai keeps its higher version', () => {
 
 test('migration 2: a version-1 save gets terms, subjects and one default term', () => {
   const state = migrate({ version: 1, prefs: { theme: 'plum' } });
-  assert.equal(state.version, 2);
+  assert.equal(state.version, migrations.length);
   assert.deepEqual(state.subjects, []);
   assert.deepEqual(state.terms, [{ id: 'term-1', name: 'Semester 1', kind: 'pct', target: 75 }]);
   assert.equal(state.prefs.termId, 'term-1');
@@ -102,4 +102,39 @@ test('blocked storage still starts the app', () => {
     },
   };
   assert.equal(load(blocked).prefs.theme, 'dusk');
+});
+
+test('migration 3: every save gets the preset schemes, and subjects get a scheme and mark dates', () => {
+  const state = migrate({
+    version: 2,
+    prefs: { theme: 'dusk', termId: 't' },
+    terms: [{ id: 't', name: 'Sem 1', kind: 'pct', target: 75 }],
+    subjects: [
+      { id: 'a', termId: 't', schemeId: null, name: 'Maths', scores: { ise: 16 } },
+      { id: 'b', termId: 't', schemeId: 'gone', name: 'Physics', scores: 'oops' },
+    ],
+    example: false,
+  });
+  assert.equal(state.version, 3);
+  assert.deepEqual(state.schemes.map(scheme => scheme.id), ['eng-theory', 'eng-150', 'iitm-foundation', 'iitm-python', 'school', 'blank']);
+  assert.equal(state.subjects[0].schemeId, 'eng-theory');
+  assert.deepEqual(state.subjects[0].scores, { ise: 16 }, 'marks already entered are kept');
+  assert.deepEqual(state.subjects[0].scoreDates, {});
+  assert.equal(state.subjects[1].schemeId, 'eng-theory');
+  assert.deepEqual(state.subjects[1].scores, {});
+  assert.equal(state.prefs.hideScores, false);
+});
+
+test('migration 3 keeps schemes a save already has', () => {
+  const custom = [{ id: 'mine', name: 'Mine', mode: 'weighted', parts: [], grades: [] }];
+  const state = migrate({ version: 2, prefs: {}, terms: [], subjects: [{ id: 's', schemeId: 'mine', scores: {} }], schemes: custom });
+  assert.deepEqual(state.schemes, custom);
+  assert.equal(state.subjects[0].schemeId, 'mine');
+});
+
+test('a version-1 save upgrades all the way to the newest version', () => {
+  const state = migrate({ version: 1, prefs: { theme: 'plum' } });
+  assert.equal(state.version, migrations.length);
+  assert.equal(state.schemes.length, 6);
+  assert.equal(state.prefs.theme, 'plum');
 });

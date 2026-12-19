@@ -5,6 +5,7 @@ import { progress } from '../chapters.js';
 import { bindSyllabus, chapterCard, findSubject, openAddChapters } from '../features/syllabus.js';
 import { formatTarget } from '../features/terms.js';
 import { hueOf, openSubjectDialog } from './subjects.js';
+import { bindMarks, marksBlock } from '../features/marks-ui.js';
 
 const missing = () =>
   pageLayout(
@@ -27,7 +28,11 @@ export default {
         <p class="subject-meta"><span class="subject-dot" aria-hidden="true"></span>${esc(subject.credits)} credit${subject.credits === 1 ? '' : 's'} · Target ${esc(subject.target)}%${term ? ` · ${esc(term.name)} (target ${esc(formatTarget(term))})` : ''}</p>
         ${total ? `${progressBar(done, total, `${subject.name} syllabus`, hue)}<p class="subject-progress">${done} of ${total} done · ${percent}%</p>` : ''}
         <button type="button" class="btn" id="edit-subject" data-action="edit-subject">Edit subject</button>
-      </div>`;
+      </div>
+      <section class="card marks-card" aria-labelledby="marks-heading">
+        <h2 class="section-label" id="marks-heading">Marks</h2>
+        ${marksBlock(subject, state)}
+      </section>`;
     const chapters = subject.chapters.length
       ? `<div class="chapter-list">${subject.chapters.map((chapter, index) => chapterCard(subject, chapter, index)).join('')}</div>`
       : `<section class="card empty-state" data-testid="chapters-empty">
@@ -39,7 +44,7 @@ export default {
       {
         title: subject.name,
         iconName: 'subjects',
-        help: 'Chapters and topics for this subject. Set each topic’s status as you study, and open a topic for its due date and notes.',
+        help: 'Marks for each exam, and chapters and topics for this subject. Leave an exam blank until it has happened, and Padhai shows the marks you still need.',
         action: { label: 'Add chapters', id: 'add-chapters' },
       },
       summary + chapters,
@@ -47,6 +52,7 @@ export default {
   },
   mount: (root, [subjectId]) => {
     bindSyllabus(root);
+    bindMarks(root);
     root.addEventListener('click', event => {
       const action = event.target.closest('button[data-action]')?.dataset.action;
       if (action === 'add-chapters') openAddChapters(subjectId);

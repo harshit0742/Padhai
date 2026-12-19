@@ -4,6 +4,7 @@ import { dialog, esc, field, fieldError, illustration, pageLayout, progressBar }
 import { icon } from '../icons.js';
 import { progress } from '../chapters.js';
 import { currentTerm, formatTarget, openTermDialog, switchTerm, termOptions } from '../features/terms.js';
+import { schemeOptions, scoreLine } from '../features/marks-ui.js';
 
 // The six subject colours from design/themes.css (--h0 … --h5)
 export const HUES = ['Copper', 'Rose', 'Sage', 'Blue', 'Gold', 'Lilac'];
@@ -22,6 +23,7 @@ const subjectCard = subject => {
         <button type="button" class="icon-btn" id="edit-subject-${esc(subject.id)}" data-action="edit-subject" data-id="${esc(subject.id)}" aria-label="Edit ${esc(subject.name)}">${icon('edit')}</button>
       </div>
       <p class="subject-meta">${esc(plural(subject.credits, 'credit'))} · Target ${esc(subject.target)}%</p>
+      <p class="subject-score score-zone" data-testid="subject-score"><span class="score">${esc(scoreLine(subject))}</span></p>
       ${
         total
           ? `${progressBar(done, total, `${subject.name} syllabus`, hue)}
@@ -73,6 +75,11 @@ const subjectForm = (subject, state) => `
   <div class="field">
     <label for="subject-term">Term</label>
     <select id="subject-term" name="termId">${termOptions(state, subject.termId)}</select>
+  </div>
+  <div class="field">
+    <label for="subject-scheme">Marking scheme</label>
+    <select id="subject-scheme" name="schemeId" aria-describedby="subject-scheme-hint">${schemeOptions(state, subject.schemeId)}</select>
+    <p class="field-hint" id="subject-scheme-hint">How your college turns exam marks into a final %. Marks you've entered are kept if you switch.</p>
   </div>`;
 
 /** Read and check the form. Returns the values, or null after showing errors. */
@@ -89,7 +96,8 @@ const readSubjectForm = form => {
   ];
   if (checks.includes(false)) return null;
   const termId = S.terms.some(term => term.id === form.elements.termId.value) ? form.elements.termId.value : currentTerm().id;
-  return { name, credits, target, termId, hue: Number(form.elements.hue.value) || 0 };
+  const schemeId = S.schemes.some(scheme => scheme.id === form.elements.schemeId.value) ? form.elements.schemeId.value : S.schemes[0].id;
+  return { name, credits, target, termId, schemeId, hue: Number(form.elements.hue.value) || 0 };
 };
 
 /** Open the add subject dialog (no id) or the edit dialog for one subject. */
@@ -102,6 +110,8 @@ export const openSubjectDialog = (subjectId, { afterDelete } = {}) => {
     credits: 3,
     target: term.kind === 'pct' ? term.target : 75,
     termId: term.id,
+    // A new subject starts with the scheme of the last subject in this term
+    schemeId: S.subjects.filter(item => item.termId === term.id).at(-1)?.schemeId ?? 'eng-theory',
   };
   dialog({
     title: existing ? 'Edit subject' : 'Add subject',
@@ -113,7 +123,7 @@ export const openSubjectDialog = (subjectId, { afterDelete } = {}) => {
       if (!values) return false;
       if (!existing) {
         edit(state => {
-          state.subjects.push({ id: newId(), schemeId: null, scores: {}, chapters: [], ...values });
+          state.subjects.push({ id: newId(), scores: {}, scoreDates: {}, chapters: [], ...values });
         }, `Added ${values.name}`);
         return;
       }
@@ -146,7 +156,7 @@ export default {
       {
         title: 'Subjects',
         iconName: 'subjects',
-        help: 'Every subject in the selected term, with how much of its syllabus you have finished.',
+        help: 'Every subject in the selected term, with your marks so far and how much of its syllabus you have finished.',
         action: { label: 'Add subject', id: 'add-subject' },
       },
       `${termBar(state, term)}

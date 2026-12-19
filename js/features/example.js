@@ -12,8 +12,11 @@ const chapter = (subjectId, index, title, topics = [], done = false) => {
   return { id, title, done, topics: topicsOf(id, topics) };
 };
 
-const subject = (id, termId, name, hue, credits, target, chapters = []) => ({
-  id, termId, schemeId: null, name, hue, credits, target, scores: {}, chapters,
+// Marks were entered on these dates, for the trend chart in Phase 2 step C
+const DATES = ['2026-08-28', '2026-09-25', '2026-10-30', '2026-11-20'];
+const subject = (id, termId, schemeId, name, hue, credits, target, scores = {}, chapters = []) => ({
+  id, termId, schemeId, name, hue, credits, target, scores, chapters,
+  scoreDates: Object.fromEntries(Object.keys(scores).map((part, index) => [part, DATES[index % DATES.length]])),
 });
 
 export const exampleState = () =>
@@ -25,7 +28,7 @@ export const exampleState = () =>
       { id: 'ex-iitm', name: 'Online degree', kind: 'gpa', target: 8 },
     ],
     subjects: [
-      subject('ex-maths', 'ex-sem1', 'Engineering Mathematics-I', 0, 3, 80, [
+      subject('ex-maths', 'ex-sem1', 'eng-theory', 'Engineering Mathematics-I', 0, 3, 80, { ise: 16, ie: 15 }, [
         chapter('ex-maths', 1, 'Complex Numbers', [
           ["De Moivre's theorem and roots", 'done'],
           ['Circular and hyperbolic functions', 'done'],
@@ -45,7 +48,7 @@ export const exampleState = () =>
           ['Gauss-Seidel method', 'todo'],
         ]),
       ]),
-      subject('ex-physics', 'ex-sem1', 'Engineering Physics-I', 3, 2, 75, [
+      subject('ex-physics', 'ex-sem1', 'eng-theory', 'Engineering Physics-I', 3, 2, 75, { ise: 14 }, [
         chapter('ex-physics', 1, 'Quantum Physics', [
           ['de Broglie hypothesis', 'done'],
           ['Heisenberg uncertainty principle', 'done'],
@@ -60,28 +63,28 @@ export const exampleState = () =>
           ['Hall effect', 'todo'],
         ]),
       ]),
-      subject('ex-chem', 'ex-sem1', 'Engineering Chemistry-I', 2, 2, 75, [
+      subject('ex-chem', 'ex-sem1', 'eng-theory', 'Engineering Chemistry-I', 2, 2, 75, { ise: 17, ie: 16 }, [
         chapter('ex-chem', 1, 'Atomic and Molecular Structure', [], true),
         chapter('ex-chem', 2, 'Aromatic Systems', [], true),
         chapter('ex-chem', 3, 'Water Treatment'),
         chapter('ex-chem', 4, 'Phase Rule'),
       ]),
-      subject('ex-mech', 'ex-sem1', 'Engineering Mechanics', 1, 3, 70, [
+      subject('ex-mech', 'ex-sem1', 'eng-theory', 'Engineering Mechanics', 1, 3, 70, { ise: 9, ie: 11 }, [
         chapter('ex-mech', 1, 'System of Coplanar Forces', [], true),
         chapter('ex-mech', 2, 'Equilibrium'),
         chapter('ex-mech', 3, 'Friction'),
         chapter('ex-mech', 4, 'Kinematics of Particles'),
       ]),
-      subject('ex-bee', 'ex-sem1', 'Basic Electrical Engineering', 4, 3, 75, [
+      subject('ex-bee', 'ex-sem1', 'eng-150', 'Basic Electrical Engineering', 4, 3, 75, { ise: 18, ie: 17, prac: 21, tw: 22 }, [
         chapter('ex-bee', 1, 'DC Circuits', [], true),
         chapter('ex-bee', 2, 'AC Circuits', [], true),
         chapter('ex-bee', 3, 'Three-phase Circuits'),
         chapter('ex-bee', 4, 'Transformers'),
       ]),
-      subject('ex-mds', 'ex-iitm', 'Mathematics for Data Science I', 5, 4, 80),
-      subject('ex-sds', 'ex-iitm', 'Statistics for Data Science I', 3, 4, 80),
-      subject('ex-eng', 'ex-iitm', 'English I', 1, 4, 85),
-      subject('ex-ct', 'ex-iitm', 'Computational Thinking', 2, 4, 80),
+      subject('ex-mds', 'ex-iitm', 'iitm-foundation', 'Mathematics for Data Science I', 5, 4, 80, { gaa: 85, qz1: 72 }),
+      subject('ex-sds', 'ex-iitm', 'iitm-foundation', 'Statistics for Data Science I', 3, 4, 80, { gaa: 90, qz1: 64, qz2: 70 }),
+      subject('ex-eng', 'ex-iitm', 'iitm-foundation', 'English I', 1, 4, 85, { gaa: 95, qz1: 88 }),
+      subject('ex-ct', 'ex-iitm', 'iitm-foundation', 'Computational Thinking', 2, 4, 80),
     ],
   });
 

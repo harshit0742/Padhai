@@ -54,16 +54,33 @@ const themePicker = chosen => {
     </section>`;
 };
 
+const privacy = prefs => `
+  <section class="settings-section" aria-labelledby="privacy-heading">
+    <h2 class="section-label" id="privacy-heading">Privacy</h2>
+    <label class="choice">
+      <input type="checkbox" id="hide-scores" name="hideScores"${prefs.hideScores ? ' checked' : ''}>
+      Hide scores
+    </label>
+    <p class="section-note">Blurs your marks, grades and SGPA until you point at them or move into them with the keyboard. Handy in class or on a shared screen.</p>
+  </section>`;
+
 export default {
   title: 'Settings',
   iconName: 'settings',
   render: state =>
     pageLayout(
-      { title: 'Settings', iconName: 'settings', help: 'Choose how Padhai looks. More settings arrive as Padhai grows.' },
-      themePicker(state.prefs.theme),
+      { title: 'Settings', iconName: 'settings', help: 'Choose how Padhai looks and what it shows. More settings arrive as Padhai grows.' },
+      themePicker(state.prefs.theme) + privacy(state.prefs),
     ),
   mount: root => {
     root.addEventListener('change', event => {
+      if (event.target.id === 'hide-scores') {
+        const hide = event.target.checked;
+        edit(state => {
+          state.prefs.hideScores = hide;
+        }, hide ? 'Scores hidden' : 'Scores shown');
+        return;
+      }
       if (event.target.name !== 'theme') return;
       const choice = event.target.value;
       edit(state => {

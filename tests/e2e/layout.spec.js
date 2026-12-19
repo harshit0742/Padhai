@@ -6,7 +6,7 @@ const exampleIn = theme => ({ ...exampleState(), prefs: { ...exampleState().pref
 
 const WIDTHS = [360, 390, 720, 1280, 1920];
 const THEMES = { dusk: 'Dusk Copper', plum: 'Plum & Cream' };
-const PAGES = ['home', 'subjects', 'subject/ex-maths', 'topic/ex-maths/ex-maths-c1-t3', 'syllabus', 'settings', 'timetable', 'nowhere'];
+const PAGES = ['home', 'subjects', 'subject/ex-maths', 'topic/ex-maths/ex-maths-c1-t3', 'syllabus', 'exams', 'settings', 'timetable', 'nowhere'];
 const PHONE = 680;
 
 for (const [theme, themeName] of Object.entries(THEMES)) {
@@ -32,7 +32,7 @@ for (const [theme, themeName] of Object.entries(THEMES)) {
         await expect(page.locator('#menu-btn')).toBeHidden();
       }
       if (width === 390 || width === 1280) {
-        for (const route of ['home', 'subjects', 'subject/ex-maths', 'topic/ex-maths/ex-maths-c1-t3', 'syllabus', 'settings']) {
+        for (const route of ['home', 'subjects', 'subject/ex-maths', 'topic/ex-maths/ex-maths-c1-t3', 'syllabus', 'exams', 'settings']) {
           await page.goto(`/#${route}`);
           await page.screenshot({ path: `tests/out/${route.split('/')[0]}-${theme}-${width}.png`, fullPage: true });
         }

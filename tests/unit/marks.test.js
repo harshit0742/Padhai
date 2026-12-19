@@ -1,0 +1,147 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  presetSchemes, evaluate, gradeFor, gpa, averagePercent, compileFormula, FormulaError, formatNumber,
+  GRADES_MU, GRADES_IITM, GRADES_SCHOOL,
+} from '../../js/marks.js';
+
+const scheme = id => presetSchemes().find(item => item.id === id);
+const neededMarks = result => Object.fromEntries(result.needed.parts.map(({ part, marks }) => [part.id, marks]));
+
+test('THE worked example: ISE 16/20 + IE 15/20, target 80% → 49 of 60 in End sem', () => {
+  const result = evaluate(scheme('eng-theory'), { ise: 16, ie: 15 }, 80);
+  assert.equal(result.needed.status, 'reachable');
+  assert.deepEqual(neededMarks(result), { end: 49 });
+  assert.equal(result.secured, 31);
+  assert.equal(result.best, 91);
+  assert.equal(result.current, 77.5);
+  assert.equal(result.grade.letter, 'A+');
+  assert.equal(result.final, null);
+});
+
+test('49 really is enough and 48 is not', () => {
+  assert.ok(evaluate(scheme('eng-theory'), { ise: 16, ie: 15, end: 49 }).final >= 80);
+  assert.ok(evaluate(scheme('eng-theory'), { ise: 16, ie: 15, end: 48 }).final < 80);
+});
+
+test('target secured, out of reach, and no target', () => {
+  assert.equal(evaluate(scheme('eng-theory'), { ise: 20, ie: 20 }, 40).needed.status, 'secured');
+  const far = evaluate(scheme('eng-theory'), { ise: 5, ie: 5 }, 80);
+  assert.equal(far.needed.status, 'out-of-reach');
+  assert.equal(far.best, 70);
+  assert.equal(evaluate(scheme('eng-theory'), { ise: 16 }, null).needed.status, 'no-target');
+});
+
+test('nothing marked yet: everything is still possible', () => {
+  const result = evaluate(scheme('eng-theory'), {}, 75);
+  assert.equal(result.secured, 0);
+  assert.equal(result.best, 100);
+  assert.equal(result.current, null);
+  assert.equal(result.grade, null);
+  assert.deepEqual(neededMarks(result), { ise: 15, ie: 15, end: 45 });
+});
+
+test('everything marked: the final % and grade', () => {
+  const result = evaluate(scheme('eng-theory'), { ise: 18, ie: 17, end: 50 }, 80);
+  assert.equal(result.final, 85);
+  assert.equal(result.finalGrade.letter, 'O');
+  assert.equal(result.needed.status, 'secured');
+});
+
+test('a mark of 0 counts, and marks above the maximum are capped', () => {
+  assert.equal(evaluate(scheme('eng-theory'), { ise: 0 }).current, 0);
+  assert.equal(evaluate(scheme('eng-theory'), { ise: 25 }).current, 100);
+  assert.equal(evaluate(scheme('eng-theory'), { ise: null, ie: undefined }).entered.length, 0);
+});
+
+test('the 150-mark practicals scheme works out of 150', () => {
+  const result = evaluate(scheme('eng-150'), { ise: 18, ie: 17, prac: 21, tw: 22 }, 80);
+  assert.equal(result.secured, 52);
+  // Needs 120 of 150 in total: 78 so far, so 42 of 60 in End sem
+  assert.deepEqual(neededMarks(result), { end: 42 });
+});
+
+test('IIT Madras foundation formula: best of two quiz rules', () => {
+  const result = evaluate(scheme('iitm-foundation'), { gaa: 80, qz1: 70, qz2: 60, f: 75 });
+  // 0.1*80 + max(0.6*75 + 0.2*70, 0.4*75 + 0.2*70 + 0.3*60) = 8 + max(59, 62) = 70
+  assert.equal(result.final, 70);
+  assert.equal(result.finalGrade.letter, 'B');
+});
+
+test('formula mode: marks needed with two exams left, and a whole-mark check', () => {
+  const result = evaluate(scheme('iitm-foundation'), { gaa: 90, qz1: 70 }, 70);
+  assert.equal(result.needed.status, 'reachable');
+  const marks = neededMarks(result);
+  assert.deepEqual(Object.keys(marks), ['qz2', 'f']);
+  // The suggested marks reach the target, and one mark less in each does not
+  assert.ok(evaluate(scheme('iitm-foundation'), { gaa: 90, qz1: 70, ...marks }).final >= 70);
+  assert.ok(evaluate(scheme('iitm-foundation'), { gaa: 90, qz1: 70, qz2: marks.qz2 - 1, f: marks.f - 1 }).final < 70);
+  // Formula mode can't split the formula, so "so far" waits until all parts are in
+  assert.equal(result.current, null);
+});
+
+test('Python formula: the better OPPE counts', () => {
+  const low = evaluate(scheme('iitm-python'), { gaa: 100, qz1: 100, pe1: 40, pe2: 90, f: 100 });
+  const high = evaluate(scheme('iitm-python'), { gaa: 100, qz1: 100, pe1: 90, pe2: 40, f: 100 });
+  assert.equal(low.final, high.final);
+  assert.equal(low.final, 96.5);
+});
+
+test('grade boundaries are inclusive', () => {
+  assert.equal(gradeFor(80, GRADES_MU).letter, 'O');
+  assert.equal(gradeFor(79.99, GRADES_MU).letter, 'A+');
+  assert.equal(gradeFor(39.9, GRADES_MU).letter, 'F');
+  assert.equal(gradeFor(90, GRADES_IITM).letter, 'S');
+  assert.equal(gradeFor(33, GRADES_SCHOOL).letter, 'D');
+  assert.equal(gradeFor(null, GRADES_MU), null);
+  // Order in the table doesn't matter
+  assert.equal(gradeFor(72, [...GRADES_MU].reverse()).letter, 'A');
+});
+
+test('GPA is weighted by credits and skips subjects without a grade', () => {
+  assert.deepEqual(gpa([{ credits: 4, points: 10 }, { credits: 2, points: 7 }, { credits: 3, points: null }]), { gpa: 9, credits: 6, count: 2 });
+  assert.equal(gpa([{ credits: 0, points: 10 }]), null);
+  assert.equal(gpa([]), null);
+  assert.deepEqual(averagePercent([{ credits: 3, percent: 80 }, { credits: 1, percent: 60 }]), { percent: 75, credits: 4, count: 2 });
+});
+
+test('the calculator does maths, brackets, minus signs, max and min, any letter case', () => {
+  const run = compileFormula('-(a - 2*b)/4 + MAX(a, b, 3) + min(a,b)', ['A', 'b']);
+  assert.equal(run({ A: 10, b: 2 }), -1.5 + 10 + 2);
+});
+
+test('the calculator refuses anything that is not maths', () => {
+  const refuse = (text, pattern) => assert.throws(() => compileFormula(text, ['F', 'Qz1']), error => error instanceof FormulaError && pattern.test(error.message), text);
+  refuse('alert(1)', /only use max\(\) and min\(\)/);
+  refuse('F; fetch("x")', /can't use ";"/);
+  refuse('constructor', /isn't one of this scheme's parts/);
+  refuse('F +', /ends too early/);
+  refuse('(F', /ends too early/);
+  refuse('F F', /wrong place/);
+  refuse('', /Write a formula/);
+  refuse('F'.repeat(400), /under 300 characters/);
+});
+
+test('a broken formula or zero weights give a message instead of numbers', () => {
+  const broken = { ...scheme('iitm-foundation'), formula: '0.5*X' };
+  assert.match(evaluate(broken, {}).error, /"x"/);
+  const weightless = { ...scheme('blank'), parts: [{ id: 'exam', name: 'Exam', max: 100, weight: 0, key: 'Exam' }] };
+  assert.match(evaluate(weightless, {}).error, /weight above 0/);
+});
+
+test('every preset is sound: unique part ids and keys, grades from 0, formulas compile', () => {
+  for (const item of presetSchemes()) {
+    assert.equal(new Set(item.parts.map(part => part.id)).size, item.parts.length, item.id);
+    assert.equal(new Set(item.parts.map(part => part.key.toLowerCase())).size, item.parts.length, item.id);
+    assert.ok(item.grades.some(grade => grade.min === 0), item.id);
+    assert.equal(evaluate(item, {}).error, undefined, item.id);
+    assert.equal(evaluate(item, {}).best, 100, item.id);
+  }
+});
+
+test('numbers show at most one decimal place', () => {
+  assert.equal(formatNumber(77.5), '77.5');
+  assert.equal(formatNumber(80), '80');
+  assert.equal(formatNumber(66.666), '66.7');
+  assert.equal(formatNumber(null), '');
+});

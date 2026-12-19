@@ -9,6 +9,7 @@ import subjects from './pages/subjects.js';
 import subject from './pages/subject.js';
 import topic from './pages/topic.js';
 import syllabus from './pages/syllabus.js';
+import exams from './pages/exams.js';
 import { initLibrary, renderLibrary } from './features/library.js';
 import { exampleState, exampleStrip, bindExampleStrip } from './features/example.js';
 import { initTermPicker, renderTermPicker } from './features/terms.js';
@@ -17,7 +18,7 @@ import { initTermPicker, renderTermPicker } from './features/terms.js';
 export const PAGES = {
   home: comingSoon({ title: 'Home', iconName: 'home', phase: 3, help: 'Your day at a glance: tasks, deadlines and progress for each subject.', empty: "Your day will gather here: today's tasks, upcoming deadlines and progress for each subject." }),
   subjects,
-  exams: comingSoon({ title: 'Exams & Grades', iconName: 'exams', phase: 2, help: "Enter marks for each exam and see your grade under your college's scheme.", empty: 'Enter your ISE, IE and End sem marks and see exactly where you stand.' }),
+  exams,
   tasks: comingSoon({ title: 'Tasks', iconName: 'tasks', phase: 3, help: 'To-dos for today, this week and this month.', empty: "Jot down what's due and tick it off when it's done." }),
   goals: comingSoon({ title: 'Goals', iconName: 'goals', phase: 2, help: 'Set a target and see the marks you still need in each exam.', empty: 'Pick a target, like 8.5 GPA, and see what each subject needs.' }),
   calendar: comingSoon({ title: 'Calendar', iconName: 'calendar', phase: 3, help: 'A month of tasks, exams and events, day by day.', empty: 'See every deadline and exam on one month grid.' }),
@@ -74,6 +75,8 @@ const render = ({ focusTitle = false } = {}) => {
 // Everything that depends on S: the theme, the term picker and the current page
 const refresh = () => {
   applyTheme(S.prefs.theme);
+  // Hide scores blurs marks for when someone is looking over your shoulder
+  document.body.classList.toggle('hide-scores', S.prefs.hideScores === true);
   renderTermPicker(S);
   render();
 };

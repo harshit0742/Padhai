@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { exampleState } from '../../js/features/example.js';
 import { migrate, migrations } from '../../js/store.js';
 import { STATUSES } from '../../js/chapters.js';
+import { evaluate } from '../../js/marks.js';
 
 const state = exampleState();
 
@@ -42,4 +43,26 @@ test('the example data is fresh each time, so editing one copy never changes ano
   const copy = exampleState();
   copy.subjects[0].name = 'Changed';
   assert.notEqual(exampleState().subjects[0].name, 'Changed');
+});
+
+test('every example subject uses a real scheme, and every mark fits its part', () => {
+  for (const subject of state.subjects) {
+    const scheme = state.schemes.find(item => item.id === subject.schemeId);
+    assert.ok(scheme, `${subject.name} has a scheme`);
+    for (const [partId, value] of Object.entries(subject.scores)) {
+      const part = scheme.parts.find(item => item.id === partId);
+      assert.ok(part, `${subject.name}: ${partId} is a part of ${scheme.name}`);
+      assert.ok(value >= 0 && value <= part.max, `${subject.name}: ${partId} is within 0–${part.max}`);
+      assert.match(subject.scoreDates[partId], /^\d{4}-\d{2}-\d{2}$/);
+    }
+    assert.equal(evaluate(scheme, subject.scores, subject.target).error, undefined);
+  }
+});
+
+test('example Maths shows the worked example: 49 of 60 needed in End sem', () => {
+  const maths = state.subjects.find(subject => subject.id === 'ex-maths');
+  const scheme = state.schemes.find(item => item.id === maths.schemeId);
+  const result = evaluate(scheme, maths.scores, maths.target);
+  assert.equal(result.needed.status, 'reachable');
+  assert.deepEqual(result.needed.parts.map(({ part, marks }) => [part.name, marks, part.max]), [['End sem', 49, 60]]);
 });
