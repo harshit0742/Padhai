@@ -1,0 +1,45 @@
+name: Publish to GitHub Pages
+# Publishes the app to https://harshit0742.github.io/Padhai/ after the Test workflow
+# passes on main, so a failing commit never reaches friends. Only the files the browser
+# needs are published: not tests, docs or anything else in the repo.
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One publish at a time; a newer one replaces one still waiting
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The exact commit the tests passed on
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Collect the app's files
+        run: |
+          mkdir -p _site/design
+          cp index.html _site/
+          cp -r css js _site/
+          cp design/themes.css _site/design/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

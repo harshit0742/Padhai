@@ -4,6 +4,8 @@ A calm study tracker for college students: subjects and syllabus, marks under yo
 
 This is **v2**, rebuilt from scratch with Claude Code, one phase at a time.
 
+**Use it:** https://harshit0742.github.io/Padhai/ (published by `.github/workflows/pages.yml` after the tests pass on `main`). Until accounts arrive in Phase 6, everything you enter stays in your own browser.
+
 - Plan: `docs/PLAN.md`
 - Product spec: `docs/SPEC.md`
 - Themes: open `design/preview.html` in a browser to see all 11
