@@ -96,6 +96,17 @@ export const migrations = [
     state.res = list(state.res).filter(item => /^https?:\/\//i.test(String(item.url ?? '')));
     state.books = list(state.books).map(book => ({ ...book, title: String(book.title ?? ''), status: ['reading', 'want', 'done'].includes(book.status) ? book.status : 'want' }));
   },
+  /* 9 */ state => {
+    // When a topic was marked Completed, or a chapter ticked, for Reports. Topics finished
+    // before this version have no date: they count in the term, but in no particular week.
+    const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    for (const subject of state.subjects) {
+      for (const chapter of subject.chapters ?? []) {
+        chapter.doneAt = chapter.done && isDate(chapter.doneAt) ? chapter.doneAt : null;
+        for (const topic of chapter.topics ?? []) topic.doneAt = topic.status === 'done' && isDate(topic.doneAt) ? topic.doneAt : null;
+      }
+    }
+  },
 ];
 
 /** A short unique id for terms, subjects, chapters and topics. */

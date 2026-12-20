@@ -44,8 +44,20 @@ export const progress = subject => {
   return { done, total, percent: total ? Math.round((done / total) * 100) : 0 };
 };
 
-export const makeTopic = (id, title) => ({ id, title, status: 'todo', due: null, difficulty: null, notes: '' });
-export const makeChapter = (id, title) => ({ id, title, done: false, topics: [] });
+export const makeTopic = (id, title) => ({ id, title, status: 'todo', due: null, difficulty: null, notes: '', doneAt: null });
+export const makeChapter = (id, title) => ({ id, title, done: false, doneAt: null, topics: [] });
+
+/**
+ * The changes for a new status: Completed records today as `doneAt` (kept if it was already
+ * Completed), and any other status clears it.
+ */
+export const statusChanges = (topic, status, today) => ({
+  status,
+  doneAt: status !== 'done' ? null : topic.status === 'done' && topic.doneAt ? topic.doneAt : today,
+});
+
+/** Tick or untick a chapter with no topics, recording the day it was ticked. */
+export const chapterChanges = (done, today) => ({ done, doneAt: done ? today : null });
 
 // A bullet at the start of a line: - – • or *
 const BULLET = /^[-–•*]\s*/;

@@ -4,7 +4,7 @@
 import { S, edit, newId } from '../store.js';
 import { dialog, esc, field, fieldError } from '../ui.js';
 import { icon } from '../icons.js';
-import { DIFFICULTIES, MAX_TITLE, MAX_TOPICS, STATUSES, makeChapter, move, parseChapters, parseTopics, progress } from '../chapters.js';
+import { DIFFICULTIES, MAX_TITLE, MAX_TOPICS, STATUSES, chapterChanges, makeChapter, move, parseChapters, parseTopics, progress, statusChanges } from '../chapters.js';
 import { nice, today } from '../dates.js';
 
 // ---------- finding things (in a given state, so edit() callbacks can use their own copy) ----------
@@ -177,7 +177,9 @@ export const openEditTopic = (subjectId, topicId, { afterDelete } = {}) => {
 // ---------- changes ----------
 export const setTopic = (subjectId, topicId, changes) =>
   edit(state => {
-    Object.assign(findTopic(subjectId, topicId, state).topic, changes);
+    const { topic } = findTopic(subjectId, topicId, state);
+    // A new status also sets or clears the day it was finished, for Reports
+    Object.assign(topic, changes, 'status' in changes ? statusChanges(topic, changes.status, today()) : {});
   });
 
 /** Move a chapter or topic, keeping keyboard focus on an arrow that can still be pressed. */
@@ -219,7 +221,7 @@ export const bindSyllabus = root => {
     if (target.dataset.action === 'topic-status') setTopic(subject, topic, { status: target.value });
     if (target.dataset.action === 'chapter-done') {
       edit(state => {
-        findChapter(subject, chapter, state).done = target.checked;
+        Object.assign(findChapter(subject, chapter, state), chapterChanges(target.checked, today()));
       });
     }
   });

@@ -21,6 +21,7 @@ import note from './pages/note.js';
 import flashcards from './pages/flashcards.js';
 import resources from './pages/resources.js';
 import books from './pages/books.js';
+import reports from './pages/reports.js';
 import { initFocus } from './features/focus.js';
 import { initSounds } from './features/sounds.js';
 import { bindReminders, initReminders, openReminders, reminderCard, updateBell } from './features/reminders.js';
@@ -47,7 +48,7 @@ export const PAGES = {
   resources,
   books,
   journal,
-  reports: comingSoon({ title: 'Reports', iconName: 'reports', phase: 5, help: 'Weekly and term summaries you can print to PDF.', empty: 'See what you finished each week: topics, tasks and focus time.' }),
+  reports,
   settings,
   // Pages reached from links, not from the menu
   subject,

@@ -692,3 +692,48 @@ a.material-title:hover { text-decoration: underline; text-underline-offset: 3px;
 @media (max-width: 560px) {
   .note-head { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Reports ---------- */
+.report-head { margin-bottom: 14px; }
+.report-nav .btn:disabled, .report-nav .icon-btn:disabled { opacity: .4; cursor: default; }
+.report-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; margin-bottom: 12px; }
+.report-stat { padding: 14px 16px; }
+.report-stat .stat-value { font-family: Lora, Georgia, serif; font-size: 26px; line-height: 1.2; }
+.report-note { margin: 0 0 18px; max-width: 75ch; }
+.report-table-card { padding: 6px 16px; }
+.report-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.report-table th, .report-table td { padding: 11px 8px; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+.report-table thead th { border-top: 0; font-size: 12px; font-weight: 600; color: var(--soft); }
+.report-table tbody th { font-weight: 600; color: var(--ink); }
+.report-table td { color: var(--ink); }
+.report-table .task-subject { align-items: baseline; }
+.report-table .subject-dot { flex: none; }
+.report-soft { color: var(--soft); }
+/* Phones and narrow windows: each subject becomes a small card of labelled figures */
+@media screen and (max-width: 760px) {
+  .report-table, .report-table tbody, .report-table tr, .report-table th, .report-table td { display: block; }
+  .report-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .report-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .report-table tbody tr:first-child { border-top: 0; }
+  .report-table th, .report-table td { padding: 0; border: 0; }
+  .report-table tbody th { grid-column: 1 / -1; font-size: 15px; }
+  .report-table td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 600; color: var(--soft); }
+}
+
+/* ---------- Printing (Reports, and any page): just the page, on white ---------- */
+@media print {
+  :root, [data-theme] { --bg: #fff; --card: #fff; --bar: #f2f2f2; --line: #cfcfcf; --ink: #111; --soft: #555; --acc: #555; --pen: #111; --head: #111; --goldc: #111; --gold: linear-gradient(#111, #111); }
+  /* The themes paint a soft glow on [data-theme] body; paper gets plain white */
+  [data-theme] body, body { background: var(--bg); }
+  .shell { display: block; }
+  .sidebar, .topbar, .bottombar, .fab, .scrim, .toasts, .example-strip, .banner, .help-strip, .page-icon, .page-action,
+  .reminder-card, .report-toolbar, .report-nav, dialog { display: none !important; }
+  .page-body { max-width: none; padding: 0; }
+  .page-title { margin-top: 4px; font-size: 28px; line-height: 1.25; }
+  .page-content { margin-top: 8px; }
+  .card, .stat { box-shadow: none; break-inside: avoid; }
+  .material-row, .report-table tr { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+  /* Hidden scores stay hidden on paper too */
+  .hide-scores .score-zone .score { filter: blur(7px); }
+}

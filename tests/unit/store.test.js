@@ -247,3 +247,26 @@ test('migration 8: flashcards, notes, resources and books, repaired and kept saf
   assert.deepEqual(kept.res.map(item => item.id), ['r1'], 'a javascript: link never survives');
   assert.equal(kept.books[0].status, 'want');
 });
+
+test('migration 9: topics and chapters get a doneAt date, kept only when they are finished', () => {
+  const base = { prefs: {}, terms: [], schemes: [{ id: 's' }], tasks: [], slots: [], ev: [], focus: [], habits: [], journal: {}, cards: [], notes: [], res: [], books: [] };
+  const state = migrate({
+    version: 8,
+    ...base,
+    subjects: [{
+      id: 'm', chapters: [
+        { id: 'c1', title: 'Matrices', done: false, topics: [
+          { id: 't1', title: 'Rank', status: 'done' },
+          { id: 't2', title: 'Inverse', status: 'done', doneAt: '2026-12-10' },
+          { id: 't3', title: 'Eigen', status: 'doing', doneAt: '2026-12-10' },
+        ] },
+        { id: 'c2', title: 'Calculus', done: true, doneAt: 'yesterday', topics: [] },
+      ],
+    }],
+  });
+  const [c1, c2] = state.subjects[0].chapters;
+  assert.deepEqual(c1.topics.map(topic => topic.doneAt), [null, '2026-12-10', null]);
+  assert.equal(c1.doneAt, null);
+  assert.equal(c2.doneAt, null, 'a date that isn’t YYYY-MM-DD is dropped');
+  assert.equal(c2.done, true, 'the tick itself is kept');
+});

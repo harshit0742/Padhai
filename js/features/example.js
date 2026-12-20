@@ -199,6 +199,14 @@ export const exampleState = (now = new Date()) => {
     state.subjects.find(item => item.id === subjectId).chapters[chapterIndex].topics[topicIndex];
   topicAt('ex-maths', 2, 0).due = addDays(day, 2);
   topicAt('ex-physics', 0, 2).due = addDays(day, 5);
+  // Finished topics and ticked chapters get dates over the last two weeks, for Reports
+  const finished = state.subjects.flatMap(item =>
+    item.chapters.flatMap(chapter => (chapter.topics.length ? chapter.topics.filter(topic => topic.status === 'done') : chapter.done ? [chapter] : [])),
+  );
+  const DAYS_AGO = [0, 1, 2, 4, 6, 8, 9, 11, 13];
+  finished.forEach((item, index) => {
+    item.doneAt = addDays(day, -DAYS_AGO[index % DAYS_AGO.length]);
+  });
   return state;
 };
 
