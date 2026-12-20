@@ -86,8 +86,6 @@ test('buttons for later phases say when they arrive', async ({ page }) => {
   await page.goto('/');
   await page.locator('#sign-in').click();
   await expect(page.locator('.toast')).toContainText('Phase 6');
-  await page.locator('#bell').click();
-  await expect(page.locator('.toast').last()).toContainText('Phase 3');
   await page.keyboard.press('Control+k');
   await expect(page.locator('.toast').last()).toContainText('Search arrives');
   // Pressing the same button again doesn't stack a second copy

@@ -9,10 +9,10 @@ Create these as the phases need them, and keep this table up to date when you ad
 | Module | Job | Phase |
 | --- | --- | --- |
 | `app.js` | Start-up, hash router (`#home`, `#subject/<id>`), page registry `PAGES`, global keyboard shortcuts. Each render gets a fresh page container, so `mount()` listeners never pile up | 0 ✓ |
-| `shell.js` | Sidebar, top bar, phone bottom bar and menu drawer, drawn from `PAGES`; `setCurrent()`; `LATER` messages for buttons whose feature comes later | 0 ✓ |
+| `shell.js` | Sidebar, top bar, phone bottom bar and menu drawer, drawn from `PAGES`; `setCurrent()`; `LATER` messages for buttons whose feature comes later; the + buttons fire `padhai:quick-add` and the bell `padhai:reminders` | 0 ✓, 3 ✓ |
 | `icons.js` | `icon(name)`: inline line icons in the current text colour | 0 ✓ |
 | `config.js` | Supabase URL and publishable key, Google Client ID (empty until Phases 4 and 6) | 0 ✓ |
-| `store.js` | State `S`, `load()`, `save()`, `edit(fn, undoLabel)`, `undo()`, `subscribe()`, `onSave()`, `replace()`, `newId()`, `isFirstVisit`, `migrations` list (2: terms, subjects, `prefs.termId`, `example`; 3: `schemes`, subject `schemeId`/`scoreDates`, `prefs.hideScores`; 4: `tasks`, `prefs.name`, `prefs.reminders`). A damaged save is kept under `padhai-v2-broken` | 0 ✓, 1 ✓, 2 |
+| `store.js` | State `S`, `load()`, `save()`, `edit(fn, undoLabel)`, `undo()`, `subscribe()`, `onSave()`, `replace()`, `newId()`, `isFirstVisit`, `migrations` list (2: terms, subjects, `prefs.termId`, `example`; 3: `schemes`, subject `schemeId`/`scoreDates`, `prefs.hideScores`; 4: `tasks`, `prefs.name`, `prefs.reminders`). A damaged save is kept under `padhai-v2-broken` | 0 ✓, 1 ✓, 2 ✓, 3 ✓ |
 | `ui.js` | `esc()`, `pageLayout()` (banner, icon, title, help strip, primary button), `illustration()`, `toast(text, { undo })`, `dialog({ title, body, onSubmit, onDelete, mount })`, `field()`, `fieldError()`, `progressBar()` | 0 ✓, 1 ✓ |
 | `chapters.js` | Pure: `STATUSES`, `DIFFICULTIES`, `progress()`, `parseChapters()` (one per line, `-` for topics, `General` for stray topics, capped), `parseTopics()`, `move()` | 1 ✓ |
 | `features/example.js` | `exampleState()` (TCET Semester 1 + IITM online degree, fixed ids), the example strip, Start with my own, Keep these as mine | 1 ✓ |
@@ -26,18 +26,22 @@ Create these as the phases need them, and keep this table up to date when you ad
 | `theme.js` | `THEMES` (checked against `design/themes.json` by a unit test), `resolveTheme()`, `applyTheme()`, Automatic mode. Colours stay in `design/themes.css`; an inline script in `index.html` applies the saved theme before first paint | 0 ✓ |
 | `dates.js` | `today()`, `ymd()`, `parseYmd()`, `addDays()`, `weekStart()`, `nice()`, `shortDate()`. All local dates are `YYYY-MM-DD` strings | 0 ✓ |
 | `pages/coming.js` | `comingSoon()` placeholder pages and `notFound` | 0 ✓ |
-| `pages/settings.js` | Settings page: theme picker (Automatic + 11 themes), Hide scores (`body.hide-scores` blurs `.score` inside `.score-zone`) | 0 ✓, 2 |
+| `pages/settings.js` | Settings page: theme picker (Automatic + 11 themes), Hide scores (`body.hide-scores` blurs `.score` inside `.score-zone`), Your name, Reminders (on, look-ahead window, kinds) | 0 ✓, 2 ✓, 3 ✓ |
 | `marks.js` | Pure maths: grade tables, `presetSchemes()`, `evaluate()` (secured, best, so far, grade, marks needed), safe formula calculator `compileFormula()` (no eval), `gpa()`, `averagePercent()`, `neededForGrades()`, `checkScheme()` (editor errors by field), `keyFor()`, `GRADE_TABLES`, `trendPoints()`, `overallTrend()`, `planGoal()`. No DOM | 2 ✓ |
-| `features/marks-ui.js` | Mark inputs (`score-<subject>-<part>`) and results shared by the subject and Exams pages: `marksBlock()`, `bindMarks()` (blank clears, above max is capped), `scoreLine()`, `neededText()`, `schemeOptions()`, `planBlock()` (what-if sliders, nothing saved; marks for each grade) | 2 |
-| `features/scheme-editor.js` | `openSchemeDialog({ schemeId, subjectId })`: name, add-up or formula mode with a live formula check, exams, grade table; a shared scheme changes only the subject it was opened from unless unticked. `schemeList()` and `bindSchemes()` for the Exams page | 2 |
-| `pages/exams.js` | Exams & Grades: every subject's marks in the term, SGPA (GPA terms) or credit-weighted average so far | 2 |
-| `pages/goals.js` | Goals: the term goal shared out as a % to aim for in each open subject (`planGoal()`), Set these as subject targets, and the trend chart | 2 |
-| `features/trend-chart.js` | `trendCard()`, `bindTrend()`: one series at a time (Overall or a subject), drawn at the real width in mount, crosshair and keyboard tooltip, target line, table view | 2 |
-| `tasks.js` | Pure: `taskRange()`, `dueDate()`, `isOverdue()`, `inTab()` (Today = day tasks, This week adds week tasks, This month adds month tasks; overdue shows everywhere), `sortTasks()`, `nextRepeat()`, `setDone()` (one next copy per series), `moveToTomorrow()`, `makeTask()`, `checkTask()`, `deadlines()`. No DOM; today is always passed in | 3 |
-| `features/tasks-ui.js` | `taskRow()`, `taskList()`, `bindTasks()` (tick, star 0–3, Move to tomorrow, edit), `openTaskDialog({ taskId, defaults })`, `quickAddDefaults()`. The + buttons fire `padhai:quick-add`, which `app.js` turns into this dialog | 3 |
-| `pages/tasks.js` | Tasks: Today / This week / This month chips with counts, subject filter, Overdue / To do / Done sections | 3 |
-| `pages/home.js` | Home: greeting with `prefs.name`, today's tasks, Coming up this week (`deadlines()`), a progress ring per subject | 3 |
-| `ics.js` | Pure .ics parse and write | 4 |
+| `features/marks-ui.js` | Mark inputs (`score-<subject>-<part>`) and results shared by the subject and Exams pages: `marksBlock()`, `bindMarks()` (blank clears, above max is capped), `scoreLine()`, `neededText()`, `schemeOptions()`, `planBlock()` (what-if sliders, nothing saved; marks for each grade) | 2 ✓ |
+| `features/scheme-editor.js` | `openSchemeDialog({ schemeId, subjectId })`: name, add-up or formula mode with a live formula check, exams, grade table; a shared scheme changes only the subject it was opened from unless unticked. `schemeList()` and `bindSchemes()` for the Exams page | 2 ✓ |
+| `pages/exams.js` | Exams & Grades: every subject's marks in the term, SGPA (GPA terms) or credit-weighted average so far | 2 ✓ |
+| `pages/goals.js` | Goals: the term goal shared out as a % to aim for in each open subject (`planGoal()`), Set these as subject targets, and the trend chart | 2 ✓ |
+| `features/trend-chart.js` | `trendCard()`, `bindTrend()`: one series at a time (Overall or a subject), drawn at the real width in mount, crosshair and keyboard tooltip, target line, table view | 2 ✓ |
+| `tasks.js` | Pure: `taskRange()`, `dueDate()`, `isOverdue()`, `inTab()` (Today = day tasks, This week adds week tasks, This month adds month tasks; overdue shows everywhere), `sortTasks()`, `nextRepeat()`, `setDone()` (one next copy per series), `moveToTomorrow()`, `makeTask()`, `checkTask()`, `deadlines()`. No DOM; today is always passed in | 3 ✓ |
+| `features/tasks-ui.js` | `taskRow()`, `taskList()`, `bindTasks()` (tick, star 0–3, Move to tomorrow, edit), `openTaskDialog({ taskId, defaults })`, `quickAddDefaults()`. The + buttons fire `padhai:quick-add`, which `app.js` turns into this dialog | 3 ✓ |
+| `pages/tasks.js` | Tasks: Today / This week / This month chips with counts, subject filter, Overdue / To do / Done sections | 3 ✓ |
+| `pages/home.js` | Home: greeting with `prefs.name`, today's tasks, Coming up this week (`deadlines()`), a progress ring per subject | 3 ✓ |
+| `calendar.js` | Pure: `monthGrid()` (Monday-first weeks), `shiftMonth()`, `itemsByDay()` (day tasks and exams on their date, topics on their due date) | 3 ✓ |
+| `pages/calendar.js` | Calendar: month grid with dots (filled for exams), Previous / This month / Next, arrow keys and Page Up/Down move a roving focus, the picked day's list, Add task for this day, Download calendar file | 3 ✓ |
+| `reminders.js` | Pure: `reminderItems()` (exams, starred, overdue and due-by-tomorrow tasks, topics, within the window, minus muted), `shouldOpen()`, `readLocal()`, `SNOOZE_MS` | 3 ✓ |
+| `features/reminders.js` | The "Coming up soon" card, put inside `.page-content` by `app.js`; tick, open, mute (with Undo), Remind me later, Got it; the bell's count. Device-only state in `padhai-v2-reminders` | 3 ✓ |
+| `ics.js` | Pure .ics writing: `writeIcs()` (escaped, folded at 75 bytes, all-day events with alarms), `examEvents()`. Reading .ics comes in Phase 4 | 3 ✓, 4 |
 | `pages/*.js` | One per page: `export default { title, render(state, params), mount(root, params) }`. `title` may be a function of `(state, params)`. To redraw only the view (no save), dispatch `padhai:redraw` on `window` | 0+ |
 | `features/*.js` | Cross-page features: `reminders.js`, `focus.js`, `sounds.js`, `cloud.js`, `sync.js`, `friends.js`, `gcal.js`, `onboarding.js` | 3+ |
 

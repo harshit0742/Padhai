@@ -13,6 +13,8 @@ import exams from './pages/exams.js';
 import goals from './pages/goals.js';
 import home from './pages/home.js';
 import tasks from './pages/tasks.js';
+import calendar from './pages/calendar.js';
+import { bindReminders, initReminders, openReminders, reminderCard, updateBell } from './features/reminders.js';
 import { openTaskDialog, quickAddDefaults } from './features/tasks-ui.js';
 import { initLibrary, renderLibrary } from './features/library.js';
 import { exampleState, exampleStrip, bindExampleStrip } from './features/example.js';
@@ -25,7 +27,7 @@ export const PAGES = {
   exams,
   tasks,
   goals,
-  calendar: comingSoon({ title: 'Calendar', iconName: 'calendar', phase: 3, help: 'A month of tasks, exams and events, day by day.', empty: 'See every deadline and exam on one month grid.' }),
+  calendar,
   friends: comingSoon({ title: 'Friends', iconName: 'friends', phase: 7, help: 'Friends who keep you on track, seeing only what you choose to share.', empty: 'Add friends by their handle and keep each other going.' }),
   groups: comingSoon({ title: 'Groups', iconName: 'groups', phase: 7, help: 'Study groups with shared goals, daily check-ins and gentle nudges.', empty: 'Start a group for exam prep and check in together each day.' }),
   timetable: comingSoon({ title: 'Timetable', iconName: 'timetable', phase: 4, help: "Your weekly classes, plus this week's tasks and calendar events.", empty: 'Add your classes once and see your week at a glance.' }),
@@ -65,8 +67,12 @@ const render = ({ focusTitle = false } = {}) => {
   view.className = 'page';
   view.dataset.page = page === notFound ? 'not-found' : name;
   view.innerHTML = exampleStrip(S) + page.render(S, params);
+  // The reminder card goes inside the page, under its main button, so it never covers anything
+  const card = page === notFound ? '' : reminderCard(S);
+  if (card) view.querySelector('.page-content')?.insertAdjacentHTML('afterbegin', card);
   main.replaceChildren(view);
   bindExampleStrip(view);
+  bindReminders(view);
   page.mount?.(view, params);
   const title = typeof page.title === 'function' ? page.title(S, params) : page.title;
   document.title = name === 'home' && page !== notFound ? 'Padhai' : `${title} · Padhai`;
@@ -82,6 +88,7 @@ const refresh = () => {
   // Hide scores blurs marks for when someone is looking over your shoulder
   document.body.classList.toggle('hide-scores', S.prefs.hideScores === true);
   renderTermPicker(S);
+  updateBell(S);
   render();
 };
 
@@ -89,6 +96,7 @@ const start = () => {
   load();
   // A first visit gets example data, which is only saved once the student changes something
   if (isFirstVisit) replace(exampleState());
+  initReminders();
   watchDeviceTheme();
   renderShell(PAGES);
   initTermPicker();
@@ -102,6 +110,7 @@ const start = () => {
   });
   subscribe(refresh);
   // The + buttons in the top bar and on phones add a task from any page
+  window.addEventListener('padhai:reminders', openReminders);
   window.addEventListener('padhai:quick-add', () => openTaskDialog({ defaults: quickAddDefaults() }));
   // A page can ask to be drawn again when only its own view changed (like a filter)
   window.addEventListener('padhai:redraw', () => render());

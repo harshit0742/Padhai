@@ -1,6 +1,7 @@
 /* ---------- settings: Settings page (Phase 0: theme) ---------- */
 import { S, edit } from '../store.js';
 import { THEMES, AUTO } from '../theme.js';
+import { WINDOWS } from '../reminders.js';
 import { esc, field, pageLayout } from '../ui.js';
 import { icon } from '../icons.js';
 
@@ -81,13 +82,41 @@ const saveName = value => {
   }, 'Saved your name');
 };
 
+const reminderSettings = prefs => {
+  const settings = prefs.reminders ?? { on: true, days: 3, kinds: {} };
+  const kind = (id, label) => `
+    <label class="choice"><input type="checkbox" id="remind-${id}" data-remind-kind="${id}"${settings.kinds?.[id] !== false ? ' checked' : ''}${settings.on ? '' : ' disabled'}> ${label}</label>`;
+  return `
+  <section class="settings-section" aria-labelledby="reminders-heading">
+    <h2 class="section-label" id="reminders-heading">Reminders</h2>
+    <label class="choice"><input type="checkbox" id="reminders-on"${settings.on ? ' checked' : ''}> Remind me about what's coming up when I open Padhai</label>
+    <div class="field settings-form">
+      <label for="reminder-days">Look ahead</label>
+      <select id="reminder-days"${settings.on ? '' : ' disabled'}>
+        ${WINDOWS.map(days => `<option value="${days}"${days === settings.days ? ' selected' : ''}>${days === 1 ? 'Until tomorrow' : `${days} days`}</option>`).join('')}
+      </select>
+    </div>
+    <fieldset class="field">
+      <legend>Include</legend>
+      <div class="choice-row">${kind('exams', 'Exams')}${kind('tasks', 'Tasks')}${kind('topics', 'Topic due dates')}</div>
+    </fieldset>
+    <p class="section-note">Tasks are included when they're starred, overdue, or due today or tomorrow. The bell in the top bar opens the list any time.</p>
+  </section>`;
+};
+
+const saveReminders = change => {
+  edit(state => {
+    change(state.prefs.reminders);
+  }, 'Saved');
+};
+
 export default {
   title: 'Settings',
   iconName: 'settings',
   render: state =>
     pageLayout(
       { title: 'Settings', iconName: 'settings', help: 'Choose how Padhai looks and what it shows. More settings arrive as Padhai grows.' },
-      profile(state.prefs) + themePicker(state.prefs.theme) + privacy(state.prefs),
+      profile(state.prefs) + themePicker(state.prefs.theme) + reminderSettings(state.prefs) + privacy(state.prefs),
     ),
   mount: root => {
     root.addEventListener('submit', event => {
@@ -96,6 +125,30 @@ export default {
       saveName(event.target.elements.name.value);
     });
     root.addEventListener('change', event => {
+      if (event.target.id === 'reminders-on') {
+        const on = event.target.checked;
+        saveReminders(settings => {
+          settings.on = on;
+        });
+        return;
+      }
+      if (event.target.id === 'reminder-days') {
+        const days = Number(event.target.value);
+        if (WINDOWS.includes(days)) {
+          saveReminders(settings => {
+            settings.days = days;
+          });
+        }
+        return;
+      }
+      if (event.target.dataset.remindKind) {
+        const { remindKind } = event.target.dataset;
+        const checked = event.target.checked;
+        saveReminders(settings => {
+          settings.kinds = { ...settings.kinds, [remindKind]: checked };
+        });
+        return;
+      }
       if (event.target.id === 'profile-name') {
         saveName(event.target.value);
         return;

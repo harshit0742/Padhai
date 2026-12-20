@@ -38,7 +38,7 @@ export const taskRow = (task, state = S, day = today()) => {
       <input type="checkbox" class="task-check" id="${esc(id)}" data-task-action="done" data-id="${esc(task.id)}"${task.done ? ' checked' : ''}>
       <div class="task-main">
         <label class="task-title" for="${esc(id)}">${esc(task.title)}</label>
-        ${details.length ? `<span class="task-meta">${details.join('<span aria-hidden="true">·</span>')}</span>` : ''}
+        ${details.length ? `<span class="task-meta">${details.join('')}</span>` : ''}
         ${
           late
             ? `<span class="task-late"><span class="badge overdue">Overdue</span> Was due ${esc(nice(dueDate(task)).replace(/^(Today|Tomorrow|Yesterday)$/, word => word.toLowerCase()))}

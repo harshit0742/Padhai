@@ -1,7 +1,8 @@
 // Shared set-up for every browser test:
 // - fails the test if the page throws or logs a console error;
 // - blocks the real internet (Google Fonts get an empty stylesheet instead);
-// - skips onboarding, as tests/CLAUDE.md asks.
+// - skips onboarding and keeps the reminder card closed, as tests/CLAUDE.md asks
+//   (a reminder spec calls showReminders(page) to see it).
 import { test as base, expect } from '@playwright/test';
 
 export const APP = 'http://localhost:8300';
@@ -18,7 +19,11 @@ export const test = base.extend({
     await page.route(/fonts\.(googleapis|gstatic)\.com/, route =>
       route.fulfill({ status: 200, contentType: 'text/css', body: '' }),
     );
-    await page.addInitScript(() => localStorage.setItem('padhai-v2-onboarded', '1'));
+    await page.addInitScript(() => {
+      localStorage.setItem('padhai-v2-onboarded', '1');
+      // Snoozed far into the future, unless a test already chose reminder state
+      if (!localStorage.getItem('padhai-v2-reminders')) localStorage.setItem('padhai-v2-reminders', JSON.stringify({ snoozedUntil: 8.64e15 }));
+    });
     await use(page);
     expect(problems, 'the page should run without errors').toEqual([]);
   },
@@ -31,6 +36,14 @@ export const seed = (page, state) =>
     localStorage.setItem('padhai-v2', typeof saved === 'string' ? saved : JSON.stringify(saved));
     sessionStorage.setItem('padhai-test-seeded', '1');
   }, state);
+
+/** Let the reminder card open by itself on the first load (later reloads keep what the test did). */
+export const showReminders = page =>
+  page.addInitScript(() => {
+    if (sessionStorage.getItem('padhai-test-reminders')) return;
+    localStorage.setItem('padhai-v2-reminders', '{}');
+    sessionStorage.setItem('padhai-test-reminders', '1');
+  });
 
 export const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('padhai-v2')));
 
