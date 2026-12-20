@@ -15,6 +15,9 @@ import home from './pages/home.js';
 import tasks from './pages/tasks.js';
 import calendar from './pages/calendar.js';
 import timetable from './pages/timetable.js';
+import journal from './pages/journal.js';
+import { initFocus } from './features/focus.js';
+import { initSounds } from './features/sounds.js';
 import { bindReminders, initReminders, openReminders, reminderCard, updateBell } from './features/reminders.js';
 import { openTaskDialog, quickAddDefaults } from './features/tasks-ui.js';
 import { initLibrary, renderLibrary } from './features/library.js';
@@ -37,7 +40,7 @@ export const PAGES = {
   flashcards: comingSoon({ title: 'Flashcards', iconName: 'flashcards', phase: 5, help: 'Cards to review, with flip-to-reveal and spaced practice.', empty: 'Make cards for formulas and definitions, then review them a few minutes a day.' }),
   resources: comingSoon({ title: 'Resources', iconName: 'resources', phase: 5, help: 'Links to videos, PDFs and sites, tagged by subject.', empty: 'Save the links you keep coming back to.' }),
   books: comingSoon({ title: 'Books', iconName: 'books', phase: 5, help: "Books you're reading or planning to read.", empty: 'Keep track of textbooks and what you are reading.' }),
-  journal: comingSoon({ title: 'Journal', iconName: 'journal', phase: 5, help: 'A daily intention and a line of gratitude.', empty: 'Start each day with one thing to give your attention to.' }),
+  journal,
   reports: comingSoon({ title: 'Reports', iconName: 'reports', phase: 5, help: 'Weekly and term summaries you can print to PDF.', empty: 'See what you finished each week: topics, tasks and focus time.' }),
   settings,
   // Pages reached from links, not from the menu
@@ -81,6 +84,8 @@ const render = ({ focusTitle = false } = {}) => {
   renderLibrary(S, { name, params });
   if (focusTitle) view.querySelector('h1')?.focus({ preventScroll: true });
   else if (focusedId) document.getElementById(focusedId)?.focus();
+  // Live parts (the focus timer) fill themselves in on the fresh page
+  window.dispatchEvent(new Event('padhai:painted'));
 };
 
 // Everything that depends on S: the theme, the term picker and the current page
@@ -98,6 +103,8 @@ const start = () => {
   // A first visit gets example data, which is only saved once the student changes something
   if (isFirstVisit) replace(exampleState());
   initReminders();
+  initSounds();
+  initFocus();
   watchDeviceTheme();
   renderShell(PAGES);
   initTermPicker();

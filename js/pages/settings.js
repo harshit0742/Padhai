@@ -4,6 +4,8 @@ import { THEMES, AUTO } from '../theme.js';
 import { WINDOWS } from '../reminders.js';
 import { esc, field, pageLayout } from '../ui.js';
 import { icon } from '../icons.js';
+import { BREAK_LIMITS, STUDY_LIMITS, focusSettings } from '../focus.js';
+import { applyFocusSettings } from '../features/focus.js';
 
 const GROUPS = [
   { id: 'signature', label: 'Signature' },
@@ -104,6 +106,30 @@ const reminderSettings = prefs => {
   </section>`;
 };
 
+const focusSection = prefs => {
+  const settings = focusSettings(prefs);
+  return `
+  <section class="settings-section" aria-labelledby="focus-heading">
+    <h2 class="section-label" id="focus-heading">Focus timer</h2>
+    <div class="field-row settings-form">
+      ${field({ id: 'focus-study', name: 'study', label: 'Focus (minutes)', type: 'number', value: settings.study, attrs: `min="${STUDY_LIMITS[0]}" max="${STUDY_LIMITS[1]}" inputmode="numeric"` })}
+      ${field({ id: 'focus-break', name: 'break', label: 'Break (minutes)', type: 'number', value: settings.break, attrs: `min="${BREAK_LIMITS[0]}" max="${BREAK_LIMITS[1]}" inputmode="numeric"` })}
+    </div>
+    <label class="choice"><input type="checkbox" id="focus-chime"${settings.chime ? ' checked' : ''}> Play a soft chime when a session or break ends</label>
+    <p class="section-note">The classic is 25 minutes of focus and a 5-minute break. Focus can be ${STUDY_LIMITS[0]} to ${STUDY_LIMITS[1]} minutes, a break ${BREAK_LIMITS[0]} to ${BREAK_LIMITS[1]}.</p>
+  </section>`;
+};
+
+const saveFocus = (key, value) => {
+  const next = focusSettings({ focus: { ...S.prefs.focus, [key]: value } });
+  // Nothing changed (say 500 typed when it's already 120): redraw so the box shows the real value
+  if (next[key] === S.prefs.focus?.[key]) return window.dispatchEvent(new Event('padhai:redraw'));
+  edit(state => {
+    state.prefs.focus = next;
+  }, 'Saved');
+  applyFocusSettings();
+};
+
 const saveReminders = change => {
   edit(state => {
     change(state.prefs.reminders);
@@ -116,7 +142,7 @@ export default {
   render: state =>
     pageLayout(
       { title: 'Settings', iconName: 'settings', help: 'Choose how Padhai looks and what it shows. More settings arrive as Padhai grows.' },
-      profile(state.prefs) + themePicker(state.prefs.theme) + reminderSettings(state.prefs) + privacy(state.prefs),
+      profile(state.prefs) + themePicker(state.prefs.theme) + reminderSettings(state.prefs) + focusSection(state.prefs) + privacy(state.prefs),
     ),
   mount: root => {
     root.addEventListener('submit', event => {
@@ -151,6 +177,15 @@ export default {
       }
       if (event.target.id === 'profile-name') {
         saveName(event.target.value);
+        return;
+      }
+      if (event.target.id === 'focus-study' || event.target.id === 'focus-break') {
+        // A number outside the limits is saved as the nearest allowed one, and the redraw shows it
+        saveFocus(event.target.name, event.target.value);
+        return;
+      }
+      if (event.target.id === 'focus-chime') {
+        saveFocus('chime', event.target.checked);
         return;
       }
       if (event.target.id === 'hide-scores') {

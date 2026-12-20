@@ -209,3 +209,23 @@ test('new saves get formulas that match the presets', async () => {
     assert.equal(fresh.schemes.find(scheme => scheme.id === id).formula, presetSchemes().find(scheme => scheme.id === id).formula);
   }
 });
+
+test('migration 7: focus log, habits, journal and timer lengths, keeping good data', () => {
+  const base = { prefs: { theme: 'dusk' }, terms: [], subjects: [], schemes: [{ id: 's', parts: [], grades: [] }], tasks: [], slots: [], ev: [] };
+  const fresh = migrate({ version: 6, ...base });
+  assert.deepEqual([fresh.focus, fresh.habits, fresh.journal], [[], [], {}]);
+  assert.deepEqual(fresh.prefs.focus, { study: 25, break: 5, chime: true });
+  const kept = migrate({
+    version: 6,
+    ...base,
+    prefs: { focus: { study: 50 } },
+    focus: [{ id: 'f1', date: '2026-12-16', minutes: 25, taskId: null, subjectId: null }, { id: 'bad', date: 'yesterday', minutes: 5 }, null],
+    habits: [{ id: 'h1', name: 'Revise', done: ['2026-12-15', 'oops'] }, { name: 'no id' }],
+    journal: { '2026-12-15': { intent: 'Maths', grateful: 'Friends' }, nonsense: { intent: 'x' }, '2026-12-14': 'text' },
+  });
+  assert.equal(kept.focus.length, 1);
+  assert.deepEqual(kept.habits, [{ id: 'h1', name: 'Revise', done: ['2026-12-15'] }]);
+  assert.deepEqual(kept.journal, { '2026-12-15': { intent: 'Maths', grateful: 'Friends' } });
+  assert.deepEqual(kept.prefs.focus, { study: 50, break: 5, chime: true });
+  assert.deepEqual(migrate({ version: 6, ...base, journal: ['x'], habits: 'x', focus: {} }).journal, {});
+});

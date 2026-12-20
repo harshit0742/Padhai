@@ -55,6 +55,24 @@ const exampleEvents = day => [
   { uid: 'ex-ev-2', title: 'Sports day', date: addDays(day, 6), start: '', end: '', allDay: true, location: 'College ground' },
 ];
 
+// Habits with a few days ticked, two journal entries, and a week of focus sessions
+const exampleHabits = day => [
+  { id: 'ex-habit-1', name: 'Revise 30 min', done: [-4, -3, -2, -1].map(offset => addDays(day, offset)) },
+  { id: 'ex-habit-2', name: 'No phone for the first hour', done: [-6, -5, -2, -1, 0].map(offset => addDays(day, offset)) },
+  { id: 'ex-habit-3', name: 'Sleep by 11', done: [-3, -1].map(offset => addDays(day, offset)) },
+];
+
+const exampleJournal = day => ({
+  [addDays(day, -1)]: { intent: 'Finish the partial differentiation problems', grateful: 'A friend explained Euler’s theorem in the canteen', example: true },
+  [addDays(day, -2)]: { intent: 'Start the BEE assignment early', grateful: 'A quiet library seat by the window', example: true },
+});
+
+const exampleFocus = day =>
+  [
+    [-6, 50, 'ex-maths'], [-5, 25, 'ex-physics'], [-4, 75, 'ex-maths'], [-3, 25, 'ex-bee'],
+    [-2, 50, 'ex-chem'], [-1, 25, 'ex-maths'], [-1, 25, 'ex-ct'], [0, 25, 'ex-maths'],
+  ].map(([offset, minutes, subjectId], index) => ({ id: `ex-focus-${index + 1}`, date: addDays(day, offset), minutes, taskId: null, subjectId }));
+
 export const exampleState = (now = new Date()) => {
   const day = today(now);
   const state = migrate({
@@ -62,6 +80,9 @@ export const exampleState = (now = new Date()) => {
     tasks: exampleTasks(day),
     slots: exampleSlots(),
     ev: exampleEvents(day),
+    habits: exampleHabits(day),
+    journal: exampleJournal(day),
+    focus: exampleFocus(day),
     prefs: { theme: 'dusk', termId: 'ex-sem1' },
     terms: [
       { id: 'ex-sem1', name: 'Semester 1', kind: 'gpa', target: 8.5 },
@@ -156,6 +177,9 @@ export const startWithMyOwn = () =>
     state.tasks = state.tasks.filter(own).map(task => (String(task.subjectId).startsWith('ex-') ? { ...task, subjectId: null } : task));
     state.slots = state.slots.filter(own);
     state.ev = state.ev.filter(own);
+    state.habits = state.habits.filter(own);
+    state.focus = state.focus.filter(own);
+    state.journal = Object.fromEntries(Object.entries(state.journal).filter(([, entry]) => !entry.example));
     state.prefs.termId = termId;
     state.example = false;
   }, 'Cleared the example data');

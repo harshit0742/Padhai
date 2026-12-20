@@ -6,7 +6,7 @@ const exampleIn = theme => ({ ...exampleState(), prefs: { ...exampleState().pref
 
 const WIDTHS = [360, 390, 720, 1280, 1920];
 const THEMES = { dusk: 'Dusk Copper', plum: 'Plum & Cream' };
-const PAGES = ['home', 'subjects', 'subject/ex-maths', 'topic/ex-maths/ex-maths-c1-t3', 'syllabus', 'exams', 'goals', 'tasks', 'calendar', 'settings', 'timetable', 'nowhere'];
+const PAGES = ['home', 'subjects', 'subject/ex-maths', 'topic/ex-maths/ex-maths-c1-t3', 'syllabus', 'exams', 'goals', 'tasks', 'calendar', 'settings', 'timetable', 'journal', 'nowhere'];
 const PHONE = 680;
 
 for (const [theme, themeName] of Object.entries(THEMES)) {
@@ -21,6 +21,13 @@ for (const [theme, themeName] of Object.entries(THEMES)) {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `#${route} scrolls sideways`).toBeLessThanOrEqual(0);
       }
+      // Focus mode fills the screen, and must fit every width too
+      await page.goto('/#home');
+      await page.locator('#focus-mode-open').click();
+      await expect(page.locator('#focus-mode')).toBeVisible();
+      expect(await page.locator('#focus-mode').evaluate(element => element.scrollWidth - element.clientWidth), 'focus mode scrolls sideways').toBeLessThanOrEqual(0);
+      if (width === 390 || width === 1280) await page.screenshot({ path: `tests/out/focus-mode-${theme}-${width}.png` });
+      await page.keyboard.press('Escape');
       // The weekly timetable is a second view of the Timetable page
       await page.goto('/#timetable');
       await page.locator('#tab-grid').click();
@@ -36,7 +43,7 @@ for (const [theme, themeName] of Object.entries(THEMES)) {
         await expect(page.locator('#menu-btn')).toBeHidden();
       }
       if (width === 390 || width === 1280) {
-        for (const route of ['home', 'subjects', 'subject/ex-maths', 'topic/ex-maths/ex-maths-c1-t3', 'syllabus', 'exams', 'goals', 'tasks', 'calendar', 'settings', 'timetable']) {
+        for (const route of ['home', 'subjects', 'subject/ex-maths', 'topic/ex-maths/ex-maths-c1-t3', 'syllabus', 'exams', 'goals', 'tasks', 'calendar', 'settings', 'timetable', 'journal']) {
           await page.goto(`/#${route}`);
           if (route === 'timetable') await page.locator('#tab-week').click();
           await page.screenshot({ path: `tests/out/${route.split('/')[0]}-${theme}-${width}.png`, fullPage: true });

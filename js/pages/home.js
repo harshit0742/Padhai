@@ -7,6 +7,8 @@ import { currentTerm } from '../features/terms.js';
 import { bindTasks, openTaskDialog, quickAddDefaults, taskList } from '../features/tasks-ui.js';
 import { scoreLine } from '../features/marks-ui.js';
 import { hueOf } from './subjects.js';
+import { focusCard } from '../features/focus.js';
+import { bindHabits, habitsCard } from '../features/habits-ui.js';
 
 const TODAY_LIMIT = 8;
 
@@ -116,14 +118,17 @@ export default {
       {
         title: greeting(state.prefs.name),
         iconName: 'home',
-        help: `${longDate()}. Your day at a glance: today's tasks, what's due this week, and how far along each subject is.`,
+        help: `${longDate()}. Your day at a glance: today's tasks, what's due this week, a focus timer, your habits, and how far along each subject is.`,
         action: { label: 'Add task', id: 'add-task' },
       },
-      `<div class="home-grid">${todayCard(state, day)}${comingCard(state, day)}</div>${subjectsCard(state, term)}`,
+      `<div class="home-grid">${todayCard(state, day)}${comingCard(state, day)}</div>
+       <div class="home-grid">${focusCard(state)}${habitsCard(state)}</div>
+       ${subjectsCard(state, term)}`,
     );
   },
   mount: root => {
     bindTasks(root);
+    bindHabits(root);
     root.addEventListener('click', event => {
       if (event.target.closest('[data-action=add-task]')) openTaskDialog({ defaults: quickAddDefaults() });
     });

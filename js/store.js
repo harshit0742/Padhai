@@ -66,6 +66,20 @@ export const migrations = [
       if (scheme.note === oldNote) scheme.note = presetSchemes().find(preset => preset.id === scheme.id)?.note ?? oldNote;
     }
   },
+  /* 7 */ state => {
+    // Study tools: the focus log (newest 3000 sessions), habits with the dates they were done,
+    // the journal by date (the student's own writing, never trimmed) and timer lengths.
+    const isRecord = item => item && typeof item === 'object' && typeof item.id === 'string';
+    const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    state.focus = Array.isArray(state.focus) ? state.focus.filter(entry => isRecord(entry) && isDate(entry.date) && Number.isFinite(entry.minutes)).slice(-3000) : [];
+    state.habits = Array.isArray(state.habits)
+      ? state.habits.filter(isRecord).map(habit => ({ ...habit, name: String(habit.name ?? ''), done: Array.isArray(habit.done) ? habit.done.filter(isDate) : [] }))
+      : [];
+    const journal = state.journal && typeof state.journal === 'object' && !Array.isArray(state.journal) ? state.journal : {};
+    state.journal = Object.fromEntries(Object.entries(journal).filter(([date, entry]) => isDate(date) && entry && typeof entry === 'object'));
+    const focus = state.prefs.focus && typeof state.prefs.focus === 'object' ? state.prefs.focus : {};
+    state.prefs.focus = { study: 25, break: 5, chime: true, ...focus };
+  },
 ];
 
 /** A short unique id for terms, subjects, chapters and topics. */

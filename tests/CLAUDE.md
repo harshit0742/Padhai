@@ -16,7 +16,7 @@
 - Open the app at `http://localhost:8300` (Playwright's `webServer` starts it). Never use `file://`.
 - Each spec starts clean: set `localStorage` in an init script to skip onboarding (`padhai-v2-onboarded`) and hide the reminder card, unless that's what the test is about.
 - Mock every network call with `page.route` (Supabase, `accounts.google.com`, `www.googleapis.com`). Tests never touch the real internet.
-- Don't depend on today's date or weekday: build dates from `today` in the test, or use the app's clock override if one exists.
+- Don't depend on today's date or weekday: build dates from `today` in the test, or use the app's clock override if one exists. Timer tests use `page.clock.install()` then `page.clock.pauseAt()`, so time moves only with `runFor()` (see `focus.spec.js`).
 - Check for console errors in every e2e spec (fail if `pageerror` fires). A spec that tests failed network calls may allow only the browser's own `Failed to load resource` lines with `test.use({ allowedConsoleErrors: [/^Failed to load resource/] })`, as `gcal.spec.js` does.
 - Layout specs: 360, 390, 720, 1280 and 1920 px, `document.documentElement.scrollWidth <= innerWidth`, in Dusk Copper and Plum & Cream. Save screenshots to `tests/out/` (gitignored) and look at them when changing layout.
 - Marks maths worked example that must always pass: ISE 16/20 + IE 15/20 + End sem out of 60, target 80% → **49 of 60 needed**.
