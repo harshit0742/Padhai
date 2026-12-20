@@ -16,6 +16,11 @@ import tasks from './pages/tasks.js';
 import calendar from './pages/calendar.js';
 import timetable from './pages/timetable.js';
 import journal from './pages/journal.js';
+import notes from './pages/notes.js';
+import note from './pages/note.js';
+import flashcards from './pages/flashcards.js';
+import resources from './pages/resources.js';
+import books from './pages/books.js';
 import { initFocus } from './features/focus.js';
 import { initSounds } from './features/sounds.js';
 import { bindReminders, initReminders, openReminders, reminderCard, updateBell } from './features/reminders.js';
@@ -36,10 +41,11 @@ export const PAGES = {
   groups: comingSoon({ title: 'Groups', iconName: 'groups', phase: 7, help: 'Study groups with shared goals, daily check-ins and gentle nudges.', empty: 'Start a group for exam prep and check in together each day.' }),
   timetable,
   syllabus,
-  notes: comingSoon({ title: 'Notes', iconName: 'notes', phase: 5, help: 'Notes for each subject and topic.', empty: 'Keep notes next to the subject they belong to.' }),
-  flashcards: comingSoon({ title: 'Flashcards', iconName: 'flashcards', phase: 5, help: 'Cards to review, with flip-to-reveal and spaced practice.', empty: 'Make cards for formulas and definitions, then review them a few minutes a day.' }),
-  resources: comingSoon({ title: 'Resources', iconName: 'resources', phase: 5, help: 'Links to videos, PDFs and sites, tagged by subject.', empty: 'Save the links you keep coming back to.' }),
-  books: comingSoon({ title: 'Books', iconName: 'books', phase: 5, help: "Books you're reading or planning to read.", empty: 'Keep track of textbooks and what you are reading.' }),
+  notes,
+  note,
+  flashcards,
+  resources,
+  books,
   journal,
   reports: comingSoon({ title: 'Reports', iconName: 'reports', phase: 5, help: 'Weekly and term summaries you can print to PDF.', empty: 'See what you finished each week: topics, tasks and focus time.' }),
   settings,

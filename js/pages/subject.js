@@ -7,6 +7,24 @@ import { formatTarget } from '../features/terms.js';
 import { hueOf, openSubjectDialog } from './subjects.js';
 import { bindMarks, marksBlock, planBlock } from '../features/marks-ui.js';
 import { bindSchemes } from '../features/scheme-editor.js';
+import { bindResources, noteRow, openNoteDialog, openResourceDialog, resourceRow } from '../features/materials-ui.js';
+
+/** This subject's notes and links, with buttons to add more. */
+const materials = (state, subject) => {
+  const notes = state.notes.filter(note => note.subjectId === subject.id).sort((a, b) => b.updated.localeCompare(a.updated));
+  const links = state.res.filter(item => item.subjectId === subject.id);
+  return `
+    <section class="card material-card" aria-labelledby="materials-heading" data-testid="subject-materials">
+      <h2 class="section-label" id="materials-heading">Notes and links</h2>
+      ${notes.length ? `<ul class="material-list">${notes.map(note => noteRow(state, note)).join('')}</ul>` : ''}
+      ${links.length ? `<ul class="material-list">${links.map(item => resourceRow(state, item)).join('')}</ul>` : ''}
+      ${notes.length || links.length ? '' : '<p class="empty-note">Notes and links for this subject show up here.</p>'}
+      <div class="tt-actions">
+        <button type="button" class="btn" id="subject-add-note" data-action="subject-add-note">Add note</button>
+        <button type="button" class="btn" id="subject-add-link" data-action="subject-add-link">Add link</button>
+      </div>
+    </section>`;
+};
 
 const missing = () =>
   pageLayout(
@@ -49,16 +67,19 @@ export default {
         help: 'Marks for each exam, and chapters and topics for this subject. Leave an exam blank until it has happened, and Padhai shows the marks you still need.',
         action: { label: 'Add chapters', id: 'add-chapters' },
       },
-      summary + chapters,
+      summary + chapters + materials(state, subject),
     );
   },
   mount: (root, [subjectId]) => {
     bindSyllabus(root);
     bindMarks(root);
     bindSchemes(root);
+    bindResources(root);
     root.addEventListener('click', event => {
       const action = event.target.closest('button[data-action]')?.dataset.action;
       if (action === 'add-chapters') openAddChapters(subjectId);
+      if (action === 'subject-add-note') openNoteDialog({ subjectId });
+      if (action === 'subject-add-link') openResourceDialog({ subjectId });
       if (action === 'edit-subject') {
         openSubjectDialog(subjectId, {
           afterDelete: () => {

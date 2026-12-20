@@ -94,3 +94,21 @@ test('example classes are valid, linked to real subjects and never clash', async
   assert.deepEqual(state.ev.map(event => event.date), ['2026-12-17', '2026-12-22']);
   assert.ok(state.ev.every(event => event.uid.startsWith('ex-')));
 });
+
+test('example cards, notes, links and books are valid and linked to real subjects', async () => {
+  const { checkCard, dueCards } = await import('../../js/cards.js');
+  const { checkResource, checkBook, safeUrl } = await import('../../js/materials.js');
+  const state = exampleState(new Date(2026, 11, 16, 10));
+  const ids = new Set(state.subjects.map(subject => subject.id));
+  const items = [...state.cards, ...state.notes, ...state.res, ...state.books];
+  assert.ok(items.every(item => item.id.startsWith('ex-')));
+  assert.ok(items.every(item => !item.subjectId || ids.has(item.subjectId)));
+  for (const card of state.cards) assert.deepEqual(checkCard(card), [], card.id);
+  for (const resource of state.res) {
+    assert.deepEqual(checkResource(resource), [], resource.id);
+    assert.equal(safeUrl(resource.url), resource.url);
+  }
+  for (const book of state.books) assert.deepEqual(checkBook(book), [], book.id);
+  assert.equal(dueCards(state.cards, '2026-12-16').length, 3);
+  assert.equal(state.notes.length, 2);
+});

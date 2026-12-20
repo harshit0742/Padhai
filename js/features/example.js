@@ -73,6 +73,48 @@ const exampleFocus = day =>
     [-2, 50, 'ex-chem'], [-1, 25, 'ex-maths'], [-1, 25, 'ex-ct'], [0, 25, 'ex-maths'],
   ].map(([offset, minutes, subjectId], index) => ({ id: `ex-focus-${index + 1}`, date: addDays(day, offset), minutes, taskId: null, subjectId }));
 
+// Flashcards (three due today), two notes, three links and three books
+const exampleCards = day =>
+  [
+    ['ex-maths', 'De Moivre’s theorem', '(cos θ + i sin θ)ⁿ = cos nθ + i sin nθ', 0, 0],
+    ['ex-maths', 'When is a square matrix singular?', 'When its determinant is 0, so it has no inverse.', 1, 0],
+    ['ex-maths', 'Euler’s theorem for a homogeneous function of degree n', 'x ∂u/∂x + y ∂u/∂y = n·u', 2, 3],
+    ['ex-physics', 'de Broglie wavelength', 'λ = h / p = h / mv', 0, 0],
+    ['ex-physics', 'Packing fraction of a BCC lattice', 'About 68% (√3π / 8)', 2, 5],
+    ['ex-chem', 'Hardness of water is caused by…', 'Dissolved calcium and magnesium salts.', 1, 2],
+    ['ex-bee', 'Ohm’s law', 'V = I × R', 3, 9],
+    ['ex-ct', 'What does a flowchart diamond mean?', 'A decision: one way out for yes, one for no.', 1, 1],
+  ].map(([subjectId, front, back, box, inDays], index) => ({ id: `ex-card-${index + 1}`, subjectId, front, back, box, due: addDays(day, inDays) }));
+
+const exampleNotes = day => [
+  {
+    id: 'ex-note-1',
+    subjectId: 'ex-maths',
+    title: 'Rank of a matrix: quick method',
+    body: 'Reduce to echelon form with row operations.\nRank = number of non-zero rows.\n\nFor AX = B: consistent when rank(A) = rank([A|B]). Unique solution when that rank equals the number of unknowns.',
+    updated: addDays(day, -1),
+  },
+  {
+    id: 'ex-note-2',
+    subjectId: 'ex-physics',
+    title: 'Crystallography formulas',
+    body: 'Number of atoms per unit cell: SC 1, BCC 2, FCC 4.\nCoordination number: SC 6, BCC 8, FCC 12.\nd = a / √(h² + k² + l²)',
+    updated: addDays(day, -3),
+  },
+];
+
+const exampleResources = () => [
+  { id: 'ex-res-1', subjectId: 'ex-maths', url: 'https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/', title: 'MIT 18.06 Linear Algebra lectures', kind: 'video' },
+  { id: 'ex-res-2', subjectId: 'ex-physics', url: 'https://en.wikipedia.org/wiki/Crystal_structure', title: 'Crystal structure overview', kind: 'site' },
+  { id: 'ex-res-3', subjectId: 'ex-ct', url: 'https://study.iitm.ac.in/ds/', title: 'IIT Madras BS course page', kind: 'site' },
+];
+
+const exampleBooks = () => [
+  { id: 'ex-book-1', subjectId: 'ex-maths', title: 'Higher Engineering Mathematics', author: 'B. S. Grewal', status: 'reading' },
+  { id: 'ex-book-2', subjectId: 'ex-bee', title: 'Basic Electrical Engineering', author: 'V. K. Mehta', status: 'want' },
+  { id: 'ex-book-3', subjectId: null, title: 'Atomic Habits', author: 'James Clear', status: 'done' },
+];
+
 export const exampleState = (now = new Date()) => {
   const day = today(now);
   const state = migrate({
@@ -83,6 +125,10 @@ export const exampleState = (now = new Date()) => {
     habits: exampleHabits(day),
     journal: exampleJournal(day),
     focus: exampleFocus(day),
+    cards: exampleCards(day),
+    notes: exampleNotes(day),
+    res: exampleResources(),
+    books: exampleBooks(),
     prefs: { theme: 'dusk', termId: 'ex-sem1' },
     terms: [
       { id: 'ex-sem1', name: 'Semester 1', kind: 'gpa', target: 8.5 },
@@ -174,7 +220,10 @@ export const startWithMyOwn = () =>
     state.subjects = [];
     // Example items have ids starting 'ex-'; anything the student added stays
     const own = item => !String(item.id ?? item.uid ?? '').startsWith('ex-');
-    state.tasks = state.tasks.filter(own).map(task => (String(task.subjectId).startsWith('ex-') ? { ...task, subjectId: null } : task));
+    // The student's own items lose a link to an example subject, but are kept
+    const unlink = item => (String(item.subjectId).startsWith('ex-') ? { ...item, subjectId: null } : item);
+    state.tasks = state.tasks.filter(own).map(unlink);
+    for (const key of ['cards', 'notes', 'res', 'books']) state[key] = state[key].filter(own).map(unlink);
     state.slots = state.slots.filter(own);
     state.ev = state.ev.filter(own);
     state.habits = state.habits.filter(own);

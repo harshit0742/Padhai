@@ -12,13 +12,13 @@ Create these as the phases need them, and keep this table up to date when you ad
 | `shell.js` | Sidebar, top bar, phone bottom bar and menu drawer, drawn from `PAGES`; `setCurrent()`; `LATER` messages for buttons whose feature comes later; the + buttons fire `padhai:quick-add` and the bell `padhai:reminders` | 0 ✓, 3 ✓ |
 | `icons.js` | `icon(name)`: inline line icons in the current text colour | 0 ✓ |
 | `config.js` | Supabase URL and publishable key, Google Client ID (empty until Phases 4 and 6) | 0 ✓ |
-| `store.js` | State `S`, `load()`, `save()`, `edit(fn, undoLabel)`, `undo()`, `subscribe()`, `onSave()`, `replace()`, `newId()`, `isFirstVisit`, `migrations` list (2: terms, subjects, `prefs.termId`, `example`; 3: `schemes`, subject `schemeId`/`scoreDates`, `prefs.hideScores`; 4: `tasks`, `prefs.name`, `prefs.reminders`; 5: `slots` (weekly classes), `ev` (imported events, newest 1500); 6: new IIT Madras formulas where the old preset was untouched; 7: `focus` log (newest 3000), `habits`, `journal` by date (never trimmed), `prefs.focus`). A damaged save is kept under `padhai-v2-broken` | 0 ✓, 1 ✓, 2 ✓, 3 ✓, 4 ✓ |
+| `store.js` | State `S`, `load()`, `save()`, `edit(fn, undoLabel)`, `undo()`, `subscribe()`, `onSave()`, `replace()`, `newId()`, `isFirstVisit`, `migrations` list (2: terms, subjects, `prefs.termId`, `example`; 3: `schemes`, subject `schemeId`/`scoreDates`, `prefs.hideScores`; 4: `tasks`, `prefs.name`, `prefs.reminders`; 5: `slots` (weekly classes), `ev` (imported events, newest 1500); 6: new IIT Madras formulas where the old preset was untouched; 7: `focus` log (newest 3000), `habits`, `journal` by date (never trimmed), `prefs.focus`; 8: `cards`, `notes`, `res` (http and https links only), `books`). A damaged save is kept under `padhai-v2-broken` | 0 ✓, 1 ✓, 2 ✓, 3 ✓, 4 ✓ |
 | `ui.js` | `esc()`, `pageLayout()` (banner, icon, title, help strip, primary button), `illustration()`, `toast(text, { undo })`, `dialog({ title, body, onSubmit, onDelete, mount })`, `field()`, `fieldError()`, `progressBar()` | 0 ✓, 1 ✓ |
 | `chapters.js` | Pure: `STATUSES`, `DIFFICULTIES`, `progress()`, `parseChapters()` (one per line, `-` for topics, `General` for stray topics, capped), `parseTopics()`, `move()` | 1 ✓ |
-| `features/example.js` | `exampleState()` (TCET Semester 1 + IITM online degree, a weekly timetable and two events, habits, two journal entries and a week of focus sessions, fixed `ex-` ids), the example strip, Start with my own (removes every `ex-` item, keeps the student's own), Keep these as mine | 1 ✓, 4 ✓ |
+| `features/example.js` | `exampleState()` (TCET Semester 1 + IITM online degree, a weekly timetable and two events, habits, two journal entries and a week of focus sessions, flashcards, notes, links and books, fixed `ex-` ids), the example strip, Start with my own (removes every `ex-` item, keeps the student's own and unlinks them from example subjects), Keep these as mine | 1 ✓, 4 ✓ |
 | `features/terms.js` | `currentTerm()`, `formatTarget()`, sidebar term picker, add and edit term dialog (refuses deleting the last term or one with subjects) | 1 ✓ |
 | `pages/subjects.js` | Subjects page: term bar, subject cards with progress, add and edit subject dialog, `HUES`, `hueOf()` | 1 ✓ |
-| `pages/subject.js` | `#subject/<id>`: summary, chapter cards, Add chapters | 1 ✓ |
+| `pages/subject.js` | `#subject/<id>`: summary, chapter cards, Add chapters, Notes and links for the subject | 1 ✓, 5 |
 | `pages/topic.js` | `#topic/<subject>/<topic>`: status, due date, difficulty, notes (saved on change, and when the tab is hidden) | 1 ✓ |
 | `pages/syllabus.js` | Every chapter and topic in the current term, with status filter chips | 1 ✓ |
 | `features/syllabus.js` | Shared by the subject and syllabus pages: `find*()`, `chapterCard()`, `topicRow()`, add, rename and delete dialogs, moves, `bindSyllabus(root)` | 1 ✓ |
@@ -54,6 +54,14 @@ Create these as the phases need them, and keep this table up to date when you ad
 | `features/breathe.js` | `openBreathe()`: four rounds of box breathing; words only with reduced motion | 5 |
 | `features/habits-ui.js` | `habitsCard()` (Home and Journal), `openHabitDialog()`, `bindHabits()` | 5 |
 | `pages/journal.js` | Journal: today's two questions (saved on change, and when the tab is hidden), habits, the last 14 days | 5 |
+| `cards.js` | Pure flashcards: `makeCard()`, `checkCard()`, `review()` (Again → due today in box 0; Knew it → next box, due in 1, 3, 7, 14 or 30 days), `dueCards()`, `dueText()`, `startQueue()`, `answer()` (Again goes to the back of the session queue), `boxCounts()` | 5 |
+| `materials.js` | Pure notes, links and books: `makeNote()`, `noteTitle()`, `excerpt()`; `safeUrl()` (http and https only, adds https:// to a bare address), `hostOf()`, `guessKind()`, `makeResource()`, `checkResource()`; `makeBook()`, `checkBook()`, `bookCounts()`; limits | 5 |
+| `features/materials-ui.js` | Shared by the four study pages and the subject page: subject filter and tag, card, note, link and book dialogs, `noteRow()`, `resourceRow()` (opens in a new tab with `rel="noopener noreferrer"`), `bindResources()` | 5 |
+| `pages/flashcards.js` | Flashcards: subject filter, Today's review (Show answer, Again, Knew it; Space, 1 and 2 keys), the card list | 5 |
+| `pages/notes.js` | Notes: note cards by last edit, subject filter, and every topic in the term that has notes | 5 |
+| `pages/note.js` | `#note/<id>`: title, subject and body saved on change (and when the tab is hidden), Delete note with Undo | 5 |
+| `pages/resources.js` | Resources: kind chips, subject filter, links | 5 |
+| `pages/books.js` | Books: Reading / Want to read / Finished chips, a status select on each row, edit dialog | 5 |
 | `pages/*.js` | One per page: `export default { title, render(state, params), mount(root, params) }`. `title` may be a function of `(state, params)`. To redraw only the view (no save), dispatch `padhai:redraw` on `window` | 0+ |
 | `features/*.js` | Cross-page features: `reminders.js`, `focus.js`, `sounds.js`, `cloud.js`, `sync.js`, `friends.js`, `gcal.js`, `onboarding.js` | 3+ |
 

@@ -80,6 +80,22 @@ export const migrations = [
     const focus = state.prefs.focus && typeof state.prefs.focus === 'object' ? state.prefs.focus : {};
     state.prefs.focus = { study: 25, break: 5, chime: true, ...focus };
   },
+  /* 8 */ state => {
+    // Study material: flashcards, notes, resources (links) and books. Only records with an id
+    // are kept; cards get a box and due date if missing, and a link that isn't http(s) is dropped.
+    const isRecord = item => item && typeof item === 'object' && typeof item.id === 'string';
+    const list = value => (Array.isArray(value) ? value.filter(isRecord) : []);
+    state.cards = list(state.cards).map(card => ({
+      ...card,
+      front: String(card.front ?? ''),
+      back: String(card.back ?? ''),
+      box: Number.isInteger(card.box) && card.box >= 0 && card.box <= 5 ? card.box : 0,
+      due: typeof card.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(card.due) ? card.due : '2000-01-01',
+    }));
+    state.notes = list(state.notes).map(note => ({ ...note, title: String(note.title ?? ''), body: String(note.body ?? '') }));
+    state.res = list(state.res).filter(item => /^https?:\/\//i.test(String(item.url ?? '')));
+    state.books = list(state.books).map(book => ({ ...book, title: String(book.title ?? ''), status: ['reading', 'want', 'done'].includes(book.status) ? book.status : 'want' }));
+  },
 ];
 
 /** A short unique id for terms, subjects, chapters and topics. */

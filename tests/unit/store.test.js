@@ -229,3 +229,21 @@ test('migration 7: focus log, habits, journal and timer lengths, keeping good da
   assert.deepEqual(kept.prefs.focus, { study: 50, break: 5, chime: true });
   assert.deepEqual(migrate({ version: 6, ...base, journal: ['x'], habits: 'x', focus: {} }).journal, {});
 });
+
+test('migration 8: flashcards, notes, resources and books, repaired and kept safe', () => {
+  const base = { prefs: {}, terms: [], subjects: [], schemes: [{ id: 's' }], tasks: [], slots: [], ev: [], focus: [], habits: [], journal: {} };
+  const fresh = migrate({ version: 7, ...base });
+  assert.deepEqual([fresh.cards, fresh.notes, fresh.res, fresh.books], [[], [], [], []]);
+  const kept = migrate({
+    version: 7,
+    ...base,
+    cards: [{ id: 'c1', front: 'Rank', back: 'Number of independent rows', box: 9 }, { front: 'no id' }],
+    notes: [{ id: 'n1', title: 'Matrices', body: 'Rank…' }, 'junk'],
+    res: [{ id: 'r1', url: 'https://nptel.ac.in', title: 'NPTEL' }, { id: 'r2', url: 'javascript:alert(1)', title: 'Bad' }],
+    books: [{ id: 'b1', title: 'Grewal', status: 'lost' }],
+  });
+  assert.deepEqual(kept.cards, [{ id: 'c1', front: 'Rank', back: 'Number of independent rows', box: 0, due: '2000-01-01' }]);
+  assert.equal(kept.notes.length, 1);
+  assert.deepEqual(kept.res.map(item => item.id), ['r1'], 'a javascript: link never survives');
+  assert.equal(kept.books[0].status, 'want');
+});
