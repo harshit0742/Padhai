@@ -43,6 +43,14 @@ export const migrations = [
       kinds: { exams: true, tasks: true, topics: true, ...reminders.kinds },
     };
   },
+  /* 5 */ state => {
+    // Weekly classes (slots) and events read from calendar files (ev). Events are capped
+    // at the newest 1500 so a big imported calendar can't fill up the browser's storage.
+    const isRecord = item => item && typeof item === 'object' && typeof item.id === 'string';
+    state.slots = Array.isArray(state.slots) ? state.slots.filter(isRecord) : [];
+    const events = Array.isArray(state.ev) ? state.ev.filter(event => event && typeof event === 'object' && typeof event.uid === 'string' && typeof event.date === 'string') : [];
+    state.ev = events.length > 1500 ? events.sort((a, b) => a.date.localeCompare(b.date)).slice(-1500) : events;
+  },
 ];
 
 /** A short unique id for terms, subjects, chapters and topics. */

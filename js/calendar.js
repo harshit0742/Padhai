@@ -21,13 +21,14 @@ export const shiftMonth = (date, months) => {
 };
 
 /**
- * What's on each day between start and end: day tasks and exams on their date, and topics on
- * their due date. Returns { 'YYYY-MM-DD': { tasks: [task], topics: [{ subject, topic }] } }.
+ * What's on each day between start and end: day tasks and exams on their date, topics on
+ * their due date, and calendar events (imported ones in state.ev, plus any passed in).
+ * Returns { 'YYYY-MM-DD': { tasks: [task], topics: [{ subject, topic }], events: [event] } }.
  * Week and month tasks don't belong to one day, so they stay on the Tasks page.
  */
-export const itemsByDay = (state, start, end) => {
+export const itemsByDay = (state, start, end, extraEvents = []) => {
   const days = {};
-  const dayOf = date => (days[date] ??= { tasks: [], topics: [] });
+  const dayOf = date => (days[date] ??= { tasks: [], topics: [], events: [] });
   for (const task of state.tasks ?? []) {
     if (task.scope === 'day' && task.date >= start && task.date <= end) dayOf(task.date).tasks.push(task);
   }
@@ -38,5 +39,10 @@ export const itemsByDay = (state, start, end) => {
       }
     }
   }
+  for (const event of [...(state.ev ?? []), ...extraEvents]) {
+    if (event.date >= start && event.date <= end) dayOf(event.date).events.push(event);
+  }
+  // Events in time order, all-day ones first
+  for (const day of Object.values(days)) day.events.sort((a, b) => (a.start || '').localeCompare(b.start || ''));
   return days;
 };

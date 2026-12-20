@@ -141,7 +141,7 @@ test('a version-1 save upgrades all the way to the newest version', () => {
 
 test('migration 4: tasks, a name and reminder settings, keeping what is there', () => {
   const fresh = migrate({ version: 3, prefs: { theme: 'dusk' }, terms: [], subjects: [], schemes: [{ id: 's', parts: [], grades: [] }] });
-  assert.equal(fresh.version, 4);
+  assert.equal(fresh.version, migrations.length);
   assert.deepEqual(fresh.tasks, []);
   assert.equal(fresh.prefs.name, '');
   assert.deepEqual(fresh.prefs.reminders, { on: true, days: 3, kinds: { exams: true, tasks: true, topics: true } });
@@ -159,4 +159,29 @@ test('migration 4: tasks, a name and reminder settings, keeping what is there', 
   assert.deepEqual(kept.prefs.reminders, { on: false, days: 14, kinds: { exams: true, tasks: true, topics: false } });
   assert.equal(migrate({ version: 3, prefs: { reminders: { days: 5 } }, terms: [], subjects: [], schemes: [{ id: 's' }] }).prefs.reminders.days, 3, 'an unknown window goes back to 3 days');
   assert.deepEqual(migrate(structuredClone(kept)), kept, 'running it again changes nothing');
+});
+
+test('migration 5: classes and calendar events, keeping good ones and dropping broken ones', () => {
+  const base = { prefs: { theme: 'dusk' }, terms: [], subjects: [], schemes: [{ id: 's', parts: [], grades: [] }], tasks: [] };
+  const fresh = migrate({ version: 4, ...base });
+  assert.deepEqual(fresh.slots, []);
+  assert.deepEqual(fresh.ev, []);
+  const slot = { id: 'c1', day: 0, start: '09:00', end: '10:00', subjectId: null, name: 'Maths', room: '', uid: null };
+  const event = { uid: 'e1', title: 'Fest', date: '2026-12-20', start: '', end: '', allDay: true, location: '' };
+  const kept = migrate({ version: 4, ...base, slots: [slot, null, { day: 1 }], ev: [event, 'junk', { uid: 'x' }] });
+  assert.deepEqual(kept.slots, [slot]);
+  assert.deepEqual(kept.ev, [event]);
+  assert.deepEqual(migrate({ version: 4, ...base, slots: 'oops', ev: {} }).slots, []);
+});
+
+test('migration 5 keeps only the newest 1500 events', () => {
+  const ev = Array.from({ length: 1600 }, (_, index) => ({ uid: `e${index}`, title: 'x', date: `2026-01-01`.replace('01-01', `${String(1 + (index % 12)).padStart(2, '0')}-${String(1 + (index % 28)).padStart(2, '0')}`) }));
+  const state = migrate({ version: 4, prefs: {}, terms: [], subjects: [], schemes: [{ id: 's' }], tasks: [], ev });
+  assert.equal(state.ev.length, 1500);
+});
+
+test('running the migrations twice changes nothing', () => {
+  const once = migrate({ version: 1, prefs: { theme: 'plum' } });
+  const twice = migrate(structuredClone(once));
+  assert.deepEqual(twice, once);
 });

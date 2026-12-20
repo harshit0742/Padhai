@@ -37,11 +37,31 @@ const exampleTasks = day => {
   ];
 };
 
+// A first-year week: 9 am lectures, a short break at 11, labs after lunch
+const exampleSlots = () => {
+  const rows = [
+    [0, '09:00', '10:00', 'ex-maths', 'Room 402'], [0, '10:00', '11:00', 'ex-physics', 'Room 402'], [0, '11:15', '12:15', 'ex-mech', 'Room 402'], [0, '13:45', '15:45', null, 'Workshop', 'Workshop'],
+    [1, '09:00', '10:00', 'ex-chem', 'Room 402'], [1, '10:00', '11:00', 'ex-maths', 'Room 402'], [1, '11:15', '12:15', 'ex-bee', 'Room 402'], [1, '13:45', '15:45', 'ex-bee', 'BEE lab'],
+    [2, '09:00', '10:00', 'ex-mech', 'Room 402'], [2, '10:00', '11:00', 'ex-physics', 'Room 402'], [2, '11:15', '12:15', 'ex-maths', 'Room 402'],
+    [3, '09:00', '10:00', 'ex-bee', 'Room 402'], [3, '10:00', '11:00', 'ex-chem', 'Room 402'], [3, '13:45', '15:45', 'ex-physics', 'Physics lab'],
+    [4, '09:00', '10:00', 'ex-maths', 'Room 402'], [4, '10:00', '11:00', 'ex-mech', 'Room 402'], [4, '11:15', '13:15', 'ex-chem', 'Chemistry lab'],
+    [5, '10:00', '11:30', null, 'Online', 'IITM live session'],
+  ];
+  return rows.map(([day, start, end, subjectId, room, name = ''], index) => ({ id: `ex-slot-${index + 1}`, day, start, end, subjectId, name, room, uid: null }));
+};
+
+const exampleEvents = day => [
+  { uid: 'ex-ev-1', title: 'Department orientation talk', date: addDays(day, 1), start: '15:00', end: '16:00', allDay: false, location: 'Seminar hall' },
+  { uid: 'ex-ev-2', title: 'Sports day', date: addDays(day, 6), start: '', end: '', allDay: true, location: 'College ground' },
+];
+
 export const exampleState = (now = new Date()) => {
   const day = today(now);
   const state = migrate({
     example: true,
     tasks: exampleTasks(day),
+    slots: exampleSlots(),
+    ev: exampleEvents(day),
     prefs: { theme: 'dusk', termId: 'ex-sem1' },
     terms: [
       { id: 'ex-sem1', name: 'Semester 1', kind: 'gpa', target: 8.5 },
@@ -131,6 +151,11 @@ export const startWithMyOwn = () =>
     const termId = newId();
     state.terms = [{ id: termId, name: 'Semester 1', kind: 'pct', target: 75 }];
     state.subjects = [];
+    // Example items have ids starting 'ex-'; anything the student added stays
+    const own = item => !String(item.id ?? item.uid ?? '').startsWith('ex-');
+    state.tasks = state.tasks.filter(own).map(task => (String(task.subjectId).startsWith('ex-') ? { ...task, subjectId: null } : task));
+    state.slots = state.slots.filter(own);
+    state.ev = state.ev.filter(own);
     state.prefs.termId = termId;
     state.example = false;
   }, 'Cleared the example data');

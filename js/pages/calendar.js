@@ -9,6 +9,7 @@ import { bindTasks, openTaskDialog, taskList } from '../features/tasks-ui.js';
 import { sortTasks } from '../tasks.js';
 import { statusLabel } from '../chapters.js';
 import { hueOf } from './subjects.js';
+import { niceTime } from '../timetable.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -34,7 +35,8 @@ const describe = items => {
   if (!items) return 'nothing on';
   const exams = items.tasks.filter(task => task.kind === 'exam').length;
   const tasks = items.tasks.length - exams;
-  return [exams && plural(exams, 'exam'), tasks && plural(tasks, 'task'), items.topics.length && plural(items.topics.length, 'topic due')].filter(Boolean).join(', ');
+  const events = items.events?.length ?? 0;
+  return [exams && plural(exams, 'exam'), tasks && plural(tasks, 'task'), items.topics.length && plural(items.topics.length, 'topic due'), events && plural(events, 'event')].filter(Boolean).join(', ');
 };
 
 const dayCell = (date, items, day) => {
@@ -54,6 +56,17 @@ const dayCell = (date, items, day) => {
 const dayList = (state, items, day) => {
   const tasks = sortTasks(items?.tasks ?? [], day);
   const topics = items?.topics ?? [];
+  const events = items?.events ?? [];
+  const eventRows = events
+    .map(
+      event => `
+      <li class="coming-row">
+        <span class="coming-date">${esc(event.start ? `${niceTime(event.start)}${event.end ? `–${niceTime(event.end)}` : ''}` : 'All day')}</span>
+        <span class="coming-title">${esc(event.title)}</span>
+        ${event.location ? `<span class="coming-meta">${esc(event.location)}</span>` : ''}
+      </li>`,
+    )
+    .join('');
   const topicRows = topics
     .map(
       ({ subject, topic }) => `
@@ -70,7 +83,7 @@ const dayList = (state, items, day) => {
         <h2 class="section-label" id="cal-day-heading">${esc(longDay(picked))}${picked === day ? ' · Today' : ''}</h2>
         <button type="button" class="btn" id="add-on-day" data-action="add-on-day">Add task for this day</button>
       </div>
-      ${tasks.length || topics.length ? `${taskList(tasks, state, day)}${topicRows ? `<ul class="coming-list">${topicRows}</ul>` : ''}` : '<p class="empty-note home-empty" data-testid="day-empty">Nothing on this day.</p>'}
+      ${tasks.length || topics.length || events.length ? `${eventRows ? `<ul class="coming-list cal-events" data-testid="day-events">${eventRows}</ul>` : ''}${tasks.length ? taskList(tasks, state, day) : ''}${topicRows ? `<ul class="coming-list">${topicRows}</ul>` : ''}` : '<p class="empty-note home-empty" data-testid="day-empty">Nothing on this day.</p>'}
     </section>`;
 };
 
@@ -103,7 +116,7 @@ export default {
       {
         title: 'Calendar',
         iconName: 'calendar',
-        help: 'Your month at a glance: tasks, exams and topic due dates. Pick a day to see what’s on.',
+        help: 'Your month at a glance: tasks, exams, topic due dates and imported events. Pick a day to see what’s on.',
         action: { label: 'Add task', id: 'add-task' },
       },
       `<div class="cal-layout">${grid}${dayList(state, items[picked], day)}</div>

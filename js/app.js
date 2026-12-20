@@ -14,6 +14,7 @@ import goals from './pages/goals.js';
 import home from './pages/home.js';
 import tasks from './pages/tasks.js';
 import calendar from './pages/calendar.js';
+import timetable from './pages/timetable.js';
 import { bindReminders, initReminders, openReminders, reminderCard, updateBell } from './features/reminders.js';
 import { openTaskDialog, quickAddDefaults } from './features/tasks-ui.js';
 import { initLibrary, renderLibrary } from './features/library.js';
@@ -30,7 +31,7 @@ export const PAGES = {
   calendar,
   friends: comingSoon({ title: 'Friends', iconName: 'friends', phase: 7, help: 'Friends who keep you on track, seeing only what you choose to share.', empty: 'Add friends by their handle and keep each other going.' }),
   groups: comingSoon({ title: 'Groups', iconName: 'groups', phase: 7, help: 'Study groups with shared goals, daily check-ins and gentle nudges.', empty: 'Start a group for exam prep and check in together each day.' }),
-  timetable: comingSoon({ title: 'Timetable', iconName: 'timetable', phase: 4, help: "Your weekly classes, plus this week's tasks and calendar events.", empty: 'Add your classes once and see your week at a glance.' }),
+  timetable,
   syllabus,
   notes: comingSoon({ title: 'Notes', iconName: 'notes', phase: 5, help: 'Notes for each subject and topic.', empty: 'Keep notes next to the subject they belong to.' }),
   flashcards: comingSoon({ title: 'Flashcards', iconName: 'flashcards', phase: 5, help: 'Cards to review, with flip-to-reveal and spaced practice.', empty: 'Make cards for formulas and definitions, then review them a few minutes a day.' }),

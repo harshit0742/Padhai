@@ -79,3 +79,18 @@ test('example tasks are dated from today, and use real subjects', () => {
   for (const task of fixed.tasks) assert.ok(task.subjectId === null || subjectIds.has(task.subjectId), task.title);
   assert.equal(fixed.subjects[0].chapters[2].topics[0].due, '2026-12-18');
 });
+
+test('example classes are valid, linked to real subjects and never clash', async () => {
+  const { checkSlot, clashes } = await import('../../js/timetable.js');
+  const state = exampleState(new Date(2026, 11, 16, 10));
+  assert.ok(state.slots.length >= 15);
+  const ids = new Set(state.subjects.map(subject => subject.id));
+  for (const slot of state.slots) {
+    assert.deepEqual(checkSlot(slot), [], slot.id);
+    assert.ok(slot.id.startsWith('ex-'));
+    if (slot.subjectId) assert.ok(ids.has(slot.subjectId), slot.subjectId);
+    assert.deepEqual(clashes(state.slots, slot), [], slot.id);
+  }
+  assert.deepEqual(state.ev.map(event => event.date), ['2026-12-17', '2026-12-22']);
+  assert.ok(state.ev.every(event => event.uid.startsWith('ex-')));
+});

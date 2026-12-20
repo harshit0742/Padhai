@@ -21,6 +21,10 @@ for (const [theme, themeName] of Object.entries(THEMES)) {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `#${route} scrolls sideways`).toBeLessThanOrEqual(0);
       }
+      // The weekly timetable is a second view of the Timetable page
+      await page.goto('/#timetable');
+      await page.locator('#tab-grid').click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 'the weekly timetable scrolls sideways').toBeLessThanOrEqual(0);
       if (width <= PHONE) {
         await expect(page.locator('.bottombar')).toBeVisible();
         await expect(page.locator('#fab')).toBeVisible();
@@ -32,8 +36,9 @@ for (const [theme, themeName] of Object.entries(THEMES)) {
         await expect(page.locator('#menu-btn')).toBeHidden();
       }
       if (width === 390 || width === 1280) {
-        for (const route of ['home', 'subjects', 'subject/ex-maths', 'topic/ex-maths/ex-maths-c1-t3', 'syllabus', 'exams', 'goals', 'tasks', 'calendar', 'settings']) {
+        for (const route of ['home', 'subjects', 'subject/ex-maths', 'topic/ex-maths/ex-maths-c1-t3', 'syllabus', 'exams', 'goals', 'tasks', 'calendar', 'settings', 'timetable']) {
           await page.goto(`/#${route}`);
+          if (route === 'timetable') await page.locator('#tab-week').click();
           await page.screenshot({ path: `tests/out/${route.split('/')[0]}-${theme}-${width}.png`, fullPage: true });
         }
         await page.goto('/#subjects');
@@ -51,6 +56,14 @@ for (const [theme, themeName] of Object.entries(THEMES)) {
         const editorBox = await editor.boundingBox();
         expect(editorBox.x + editorBox.width).toBeLessThanOrEqual(width);
         expect(await editor.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+        await page.keyboard.press('Escape');
+        await page.goto('/#timetable');
+        await page.locator('#tab-grid').click();
+        await page.screenshot({ path: `tests/out/timetable-grid-${theme}-${width}.png`, fullPage: true });
+        await page.locator('#add-class').click();
+        await page.screenshot({ path: `tests/out/class-dialog-${theme}-${width}.png` });
+        const classBox = await page.locator('dialog[open]').boundingBox();
+        expect(classBox.x + classBox.width).toBeLessThanOrEqual(width);
       }
     });
   }
