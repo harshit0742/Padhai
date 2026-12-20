@@ -60,7 +60,7 @@ There are nine phases, each ending with a working, tested app you could use that
 | 1 ✓ 2026-12-19 | Subjects and syllabus | Terms, subjects, chapters and topics (bulk paste), topic status, progress bars | 4 days |
 | 2 ✓ 2026-12-19 | Marks and targets | Marking schemes and presets, marks entry, grades, “marks needed for target”, what-if sliders, Goals page | 1 week |
 | 3 ✓ 2026-12-20 | Tasks, calendar, reminders | Day, week and month tasks, repeats, Calendar page, reminder card and bell | 1 week |
-| 4 (step A ✓ 2026-12-20) | Timetable | Week view, class grid, .ics import and export, Google Calendar connection | 5 days |
+| 4 ✓ 2026-12-20 | Timetable | Week view, class grid, .ics import and export, Google Calendar connection | 5 days |
 | 5 | Study tools | Focus timer and focus mode, ambient sounds, habits, journal, flashcards, notes, resources, reports | 1 week |
 | 6 | Account and sync | Sign in, sync across devices, copy conflict choice, sign out options | 1 week |
 | 7 | Friends and groups | Profiles, friend requests, sharing choices, groups, check-ins, nudges | 1.5 weeks |
@@ -71,6 +71,8 @@ Phase 0 deferred: the animated glassy brand mark and drawn banner scenes (Phase 
 Phase 1 deferred: drag-to-reorder (up and down buttons work now, drag comes in Phase 8), Home's progress rings (Phase 3, when Home is built), and each subject's current percentage (Phase 2, with marks). Example data arrived here rather than in Phase 8, so first visits never look empty.
 
 Phase 2 deferred: personal goals (a list of your own goals, Phase 3 with Tasks), typing your own grade rows (waiting on TCET's official table; the three preset tables and any custom table already saved are kept), and a per-subject trend chart on the subject page (the Goals chart can show one subject). The formula calculator moved into step A because the IIT Madras presets need it.
+
+Phase 4 deferred: a Google Client ID in `js/config.js` (Harshit's Google Cloud setup, see the README; until then the panel explains the calendar-file route), and writing classes into Google Calendar directly (Padhai only reads; the timetable file covers adding classes). Google's sign-in script loads only when Connect is pressed. The week view became a row per day instead of seven columns, which were too narrow in the page width.
 
 Phase 3 deferred: browser notifications and a reminder time on each task (Phase 8, with the service worker), Google and .ics calendar events on the Calendar (Phase 4), and Ctrl K search (Phase 8). Home got its progress rings here, and personal goals became this month's goals on the Goals page.
 

@@ -7,6 +7,7 @@ import { MAX_FILE_BYTES, readIcs, writeIcs } from '../ics.js';
 import { openClassDialog } from '../features/class-dialog.js';
 import { openTaskDialog } from '../features/tasks-ui.js';
 import { hueOf } from './subjects.js';
+import { bindGcal, gcalSection, googleEvents } from '../features/gcal.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -72,7 +73,7 @@ const dayCard = (state, day, current) => {
 };
 
 const weekView = (state, current) => {
-  const days = weekDays(state, monday);
+  const days = weekDays(state, monday, googleEvents());
   return `
     <section class="tt-week" aria-labelledby="tt-week-label">
       <div class="cal-head">
@@ -131,6 +132,7 @@ const gridView = state => {
 };
 
 const filesSection = (state, current) => `
+  ${gcalSection()}
   <section class="settings-section tt-files" aria-labelledby="import-heading">
     <h2 class="section-label" id="import-heading">Import a calendar file</h2>
     <p class="section-note">Bring in your college timetable or any calendar as an .ics file. Weekly events become classes; everything else shows on your week and on the Calendar page. Nothing is added twice.</p>
@@ -182,6 +184,7 @@ export default {
     );
   },
   mount: root => {
+    bindGcal(root);
     root.addEventListener('click', event => {
       const target = event.target;
       const slotButton = target.closest('[data-slot]');

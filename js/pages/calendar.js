@@ -10,6 +10,7 @@ import { sortTasks } from '../tasks.js';
 import { statusLabel } from '../chapters.js';
 import { hueOf } from './subjects.js';
 import { niceTime } from '../timetable.js';
+import { googleEvents } from '../features/gcal.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -95,7 +96,7 @@ export default {
     shown ??= monthStart(day);
     picked ??= day;
     const weeks = monthGrid(shown);
-    const items = itemsByDay(state, weeks[0][0], weeks.at(-1)[6]);
+    const items = itemsByDay(state, weeks[0][0], weeks.at(-1)[6], googleEvents());
     const grid = `
       <section class="card cal-card" aria-labelledby="cal-month">
         <div class="cal-head">
@@ -116,7 +117,7 @@ export default {
       {
         title: 'Calendar',
         iconName: 'calendar',
-        help: 'Your month at a glance: tasks, exams, topic due dates and imported events. Pick a day to see what’s on.',
+        help: 'Your month at a glance: tasks, exams, topic due dates and calendar events. Pick a day to see what’s on.',
         action: { label: 'Add task', id: 'add-task' },
       },
       `<div class="cal-layout">${grid}${dayList(state, items[picked], day)}</div>

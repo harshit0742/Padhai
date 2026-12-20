@@ -20,3 +20,12 @@ This is **v2**, rebuilt from scratch with Claude Code, one phase at a time.
 ## Skills
 
 `/padhai-phase`, `/padhai-new-feature`, `/padhai-fix-bug`, `/padhai-design-system`, `/padhai-data-migration`, `/padhai-supabase-change`, `/padhai-release` (in `.claude/skills/`).
+
+## Connect Google Calendar (one-time setup)
+
+Padhai reads Google Calendar with the read-only `calendar.readonly` permission. Until a Client ID is set, the Timetable page explains how to import a calendar file instead.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API** (APIs & Services → Library).
+2. Set up the **OAuth consent screen**: External, in Testing mode, and add yourself and your friends as test users (up to 100).
+3. Create an **OAuth client ID** of type *Web application*, with Authorised JavaScript origins `http://localhost:8300` and `https://harshit0742.github.io`. No redirect URI is needed.
+4. Paste the Client ID (it ends in `.apps.googleusercontent.com`) into `GOOGLE_CLIENT_ID` in `js/config.js`. It is public by design; there is no client secret to keep.

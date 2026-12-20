@@ -8,11 +8,14 @@ import { test as base, expect } from '@playwright/test';
 export const APP = 'http://localhost:8300';
 
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  // A spec that tests failing network calls can allow the browser's own
+  // "Failed to load resource" lines with test.use({ allowedConsoleErrors: [/.../] })
+  allowedConsoleErrors: [[], { option: true }],
+  page: async ({ page, allowedConsoleErrors }, use) => {
     const problems = [];
     page.on('pageerror', error => problems.push(`pageerror: ${error.message}`));
     page.on('console', message => {
-      if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+      if (message.type() === 'error' && !allowedConsoleErrors.some(pattern => pattern.test(message.text()))) problems.push(`console: ${message.text()}`);
     });
     // Later routes win, so the catch-all goes first
     await page.route('**/*', route => (route.request().url().startsWith(APP) ? route.continue() : route.abort()));

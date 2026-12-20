@@ -529,3 +529,6 @@
   .tt-table-wrap { display: block; }
   .tt-day-lists { display: none; }
 }
+.gcal-calendars { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
+.gcal-calendars .choice { overflow-wrap: anywhere; }
+#gcal-error { max-width: 70ch; margin: 0 0 14px; }
