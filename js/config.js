@@ -2,7 +2,8 @@
 // Only values that are safe in a browser belong here: the Supabase project URL,
 // its *publishable* key, and the Google OAuth *Client ID*.
 // Never put the Supabase secret key (sb_secret_...) or the database password here.
-// They are filled in by Phase 4 (Google Calendar) and Phase 6 (account and sync).
+// Empty Supabase values mean accounts are off: Padhai says so and keeps everything on the device.
+// The steps to fill them in are in README.md.
 
 export const SUPABASE_URL = '';
 export const SUPABASE_KEY = '';

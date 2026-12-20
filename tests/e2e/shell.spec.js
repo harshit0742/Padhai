@@ -82,16 +82,16 @@ test('a malformed address does not break the app', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('Page not found');
 });
 
-test('buttons for later phases say when they arrive', async ({ page }) => {
+test('buttons for later phases say when they arrive, and Sign in explains when accounts aren’t set up', async ({ page }) => {
   await page.goto('/');
   await page.locator('#sign-in').click();
-  await expect(page.locator('.toast')).toContainText('Phase 6');
+  await expect(page.locator('.toast')).toContainText('Accounts aren’t set up on this copy of Padhai yet.');
   await page.keyboard.press('Control+k');
   await expect(page.locator('.toast').last()).toContainText('Search arrives');
   // Pressing the same button again doesn't stack a second copy
   await page.locator('#sign-in').click();
   await page.locator('#sign-in').click();
-  await expect(page.locator('.toast', { hasText: 'Phase 6' })).toHaveCount(1);
+  await expect(page.locator('.toast', { hasText: 'Accounts aren’t set up' })).toHaveCount(1);
 });
 
 test('a damaged save does not stop the app, and is kept aside', async ({ page }) => {

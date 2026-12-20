@@ -64,8 +64,11 @@ Create these as the phases need them, and keep this table up to date when you ad
 | `pages/books.js` | Books: Reading / Want to read / Finished chips, a status select on each row, edit dialog | 5 |
 | `reports.js` | Pure: `weekOf()` (Monday to Sunday), `weekTitle()`, `standingOf()`, `buildReport(state, termId, range)` (topics finished by `doneAt`, tasks done, focus minutes, marks entered, syllabus and marks per subject, SGPA or average; `range` null = the whole term) | 5 |
 | `pages/reports.js` | Reports: This week (Previous / This week / Next, no future weeks) and Whole term, stat tiles, a table by subject (cards of labelled figures under 760 px on screen), finished topics and marks this week, Print or save as PDF. Print CSS at the end of `components.css` | 5 |
+| `auth.js` | Pure: `sessionFrom()`, `readSession()`, `needsRefresh()` (a minute early), `readAuthHash()` (tokens or an error from a Supabase email link), `checkCredentials()`, `errorMessage()` (every Supabase refusal as one plain sentence), `MIN_PASSWORD` | 6 |
+| `features/cloud.js` | The only module that talks to Supabase, with plain `fetch`: `signUp()` (email confirmation on), `signIn()`, `signOut()`, `changePassword()`, `rpc(name, args)` (refreshes the token, retries once after a 401), `takeAuthFromAddress()`, `cloudReady()`, `currentUser()`. Session on this device only (`padhai-v2-session`); `padhai:auth` fires when the user changes. Failures are `CloudError`s with a friendly `message` and `offline` | 6 |
+| `features/account-ui.js` | Sign in / Create account dialog, Change password, `doSignOut()`, the top-bar `#sign-in` button (the student's name once signed in), Settings → Your account (`accountSection()`, `bindAccount()`), `initAccount()` (runs before the first render) | 6 |
 | `pages/*.js` | One per page: `export default { title, render(state, params), mount(root, params) }`. `title` may be a function of `(state, params)`. To redraw only the view (no save), dispatch `padhai:redraw` on `window` | 0+ |
-| `features/*.js` | Cross-page features: `reminders.js`, `focus.js`, `sounds.js`, `cloud.js`, `sync.js`, `friends.js`, `gcal.js`, `onboarding.js` | 3+ |
+| `features/*.js` | Cross-page features: `reminders.js`, `focus.js`, `sounds.js`, `cloud.js`, `account-ui.js`, `sync.js`, `friends.js`, `gcal.js`, `onboarding.js` | 3+ |
 
 ## Code style
 

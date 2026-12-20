@@ -5,6 +5,7 @@ import { WINDOWS } from '../reminders.js';
 import { esc, field, pageLayout } from '../ui.js';
 import { icon } from '../icons.js';
 import { BREAK_LIMITS, STUDY_LIMITS, focusSettings } from '../focus.js';
+import { accountSection, bindAccount } from '../features/account-ui.js';
 import { applyFocusSettings } from '../features/focus.js';
 
 const GROUPS = [
@@ -142,9 +143,10 @@ export default {
   render: state =>
     pageLayout(
       { title: 'Settings', iconName: 'settings', help: 'Choose how Padhai looks and what it shows. More settings arrive as Padhai grows.' },
-      profile(state.prefs) + themePicker(state.prefs.theme) + reminderSettings(state.prefs) + focusSection(state.prefs) + privacy(state.prefs),
+      accountSection() + profile(state.prefs) + themePicker(state.prefs.theme) + reminderSettings(state.prefs) + focusSection(state.prefs) + privacy(state.prefs),
     ),
   mount: root => {
+    bindAccount(root);
     root.addEventListener('submit', event => {
       if (event.target.id !== 'profile-form') return;
       event.preventDefault();

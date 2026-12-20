@@ -29,3 +29,17 @@ Padhai reads Google Calendar with the read-only `calendar.readonly` permission. 
 2. Set up the **OAuth consent screen**: External, in Testing mode, and add yourself and your friends as test users (up to 100).
 3. Create an **OAuth client ID** of type *Web application*, with Authorised JavaScript origins `http://localhost:8300` and `https://harshit0742.github.io`. No redirect URI is needed.
 4. Paste the Client ID (it ends in `.apps.googleusercontent.com`) into `GOOGLE_CLIENT_ID` in `js/config.js`. It is public by design; there is no client secret to keep.
+
+## Set up accounts and sync (Supabase, one-time setup)
+
+Until the Supabase details are in `js/config.js`, Padhai says accounts aren't set up and keeps everything on the device.
+
+1. Go to [supabase.com](https://supabase.com), sign in, and create a **new project** (not v1's). Pick the Mumbai (ap-south-1) region. Supabase asks you for a database password: save it in your password manager and **never put it in this repo or in a chat**.
+2. Open **SQL Editor**, paste all of `supabase/schema.sql`, and press **Run**. It's safe to run again whenever the file changes, and it always goes **before** pushing app code that needs it.
+3. **Authentication → Sign In / Providers → Email**: leave **Confirm email** on.
+4. **Authentication → URL Configuration**: set **Site URL** to `https://harshit0742.github.io/Padhai/`, and add `http://localhost:8300/` under **Redirect URLs** so links from emails also work while testing.
+5. **Project Settings → API Keys** (or the **Connect** button): copy the **Project URL** and the **publishable** key (it starts with `sb_publishable_`). Paste them into `SUPABASE_URL` and `SUPABASE_KEY` in `js/config.js`. The publishable key is safe in a browser; the database rules decide what it can do.
+
+Never copy the **secret** key (`sb_secret_…`) or the database password anywhere in this project.
+
+Supabase's built-in email sender allows only a few emails an hour, which is fine for you and a few friends. For more, add your own email provider later under Authentication → Emails.

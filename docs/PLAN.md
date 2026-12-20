@@ -62,7 +62,7 @@ There are nine phases, each ending with a working, tested app you could use that
 | 3 ✓ 2026-12-20 | Tasks, calendar, reminders | Day, week and month tasks, repeats, Calendar page, reminder card and bell | 1 week |
 | 4 ✓ 2026-12-20 | Timetable | Week view, class grid, .ics import and export, Google Calendar connection | 5 days |
 | 5 ✓ 2026-12-20 | Study tools | Focus timer and focus mode, ambient sounds, habits, journal, flashcards, notes, resources, reports | 1 week |
-| 6 | Account and sync | Sign in, sync across devices, copy conflict choice, sign out options | 1 week |
+| 6 (step A ✓ 2026-12-20) | Account and sync | Sign in, sync across devices, copy conflict choice, sign out options | 1 week |
 | 7 | Friends and groups | Profiles, friend requests, sharing choices, groups, check-ins, nudges | 1.5 weeks |
 | 8 | Launch polish | Onboarding, tour, help manual, undo everywhere, install as app, accessibility pass, invite friends | 5 days |
 

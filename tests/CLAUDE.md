@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | `unit/` | Pure logic: marks maths, dates, .ics parsing, migrations | `node --test` |
 | `e2e/` | The app in a real browser: pages, dialogs, saving, layout widths | Playwright (`@playwright/test`) |
-| `db/` | Supabase functions and privacy rules, run on PGlite (local Postgres) | `node --test` |
-| `mocks/` | Fake Supabase REST server and fake Google responses | — |
+| `db/` | Supabase functions and privacy rules: `db.js` starts PGlite (local Postgres) with stand-ins for Supabase's roles, `auth.users` and `auth.uid()`, then loads the real `supabase/schema.sql`; `as()` and `call()` run SQL as a chosen user or as anon | `node --test` (`npm run test:db`) |
+| `mocks/` | `supabase.js`: a fake Supabase (accounts with email confirmation, the `padhai_` functions) that several pages can share, so one test can play two devices. `server.attach(page)` also points `config.js` at it | — |
 
 `serve.mjs` is the tiny static server behind `npm run serve` and Playwright's `webServer`. `e2e/fixtures.js` gives every spec a `page` that fails on console errors, blocks the real internet (Google Fonts get an empty stylesheet) and skips onboarding, plus `seed(page, state)` and `saved(page)`. Import `test` and `expect` from there, not from `@playwright/test`.
 

@@ -720,6 +720,17 @@ a.material-title:hover { text-decoration: underline; text-underline-offset: 3px;
   .report-table td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 600; color: var(--soft); }
 }
 
+/* ---------- Account: sign in and Settings → Your account ---------- */
+.dialog-note { margin: 0; }
+.dialog-switch { margin: 0; font-size: 14px; color: var(--soft); }
+.dialog-switch .link-btn { font-size: 14px; }
+.dialog-done { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.dialog-done:focus { outline: none; }
+.account-who strong { color: var(--ink); overflow-wrap: anywhere; }
+#account .tt-actions { gap: 8px; margin-bottom: 28px; }
+#sign-in { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.dialog-form[aria-busy=true] [data-dialog=submit] { opacity: .7; cursor: progress; }
+
 /* ---------- Printing (Reports, and any page): just the page, on white ---------- */
 @media print {
   :root, [data-theme] { --bg: #fff; --card: #fff; --bar: #f2f2f2; --line: #cfcfcf; --ink: #111; --soft: #555; --acc: #555; --pen: #111; --head: #111; --goldc: #111; --gold: linear-gradient(#111, #111); }

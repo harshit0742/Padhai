@@ -24,6 +24,7 @@ import books from './pages/books.js';
 import reports from './pages/reports.js';
 import { initFocus } from './features/focus.js';
 import { initSounds } from './features/sounds.js';
+import { initAccount, updateAccountButton } from './features/account-ui.js';
 import { bindReminders, initReminders, openReminders, reminderCard, updateBell } from './features/reminders.js';
 import { openTaskDialog, quickAddDefaults } from './features/tasks-ui.js';
 import { initLibrary, renderLibrary } from './features/library.js';
@@ -102,6 +103,7 @@ const refresh = () => {
   document.body.classList.toggle('hide-scores', S.prefs.hideScores === true);
   renderTermPicker(S);
   updateBell(S);
+  updateAccountButton();
   render();
 };
 
@@ -114,6 +116,8 @@ const start = () => {
   initFocus();
   watchDeviceTheme();
   renderShell(PAGES);
+  // Before the first render: a link from a confirmation email carries tokens in the address
+  initAccount();
   initTermPicker();
   initLibrary();
   refresh();

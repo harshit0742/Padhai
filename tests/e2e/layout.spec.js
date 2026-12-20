@@ -12,6 +12,8 @@ const PHONE = 680;
 for (const [theme, themeName] of Object.entries(THEMES)) {
   for (const width of WIDTHS) {
     test(`${themeName} at ${width} px: no sideways scrolling, right navigation`, async ({ page }) => {
+      // 390 and 1280 px also take a full-page screenshot of every page, so they get longer
+      test.slow(width === 390 || width === 1280);
       await seed(page, exampleIn(theme));
       await page.setViewportSize({ width, height: 860 });
       for (const route of PAGES) {
