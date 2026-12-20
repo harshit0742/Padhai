@@ -66,6 +66,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('without a Client ID the page explains the other way in, and never loads Google', async ({ page }) => {
+  await page.route('**/js/config.js', route =>
+    route.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL = '';\nexport const SUPABASE_KEY = '';\nexport const GOOGLE_CLIENT_ID = '';\n" }),
+  );
   const google = [];
   page.on('request', request => request.url().includes('google.com/gsi') && google.push(request.url()));
   await page.goto('/#timetable');

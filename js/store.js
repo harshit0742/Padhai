@@ -51,6 +51,21 @@ export const migrations = [
     const events = Array.isArray(state.ev) ? state.ev.filter(event => event && typeof event === 'object' && typeof event.uid === 'string' && typeof event.date === 'string') : [];
     state.ev = events.length > 1500 ? events.sort((a, b) => a.date.localeCompare(b.date)).slice(-1500) : events;
   },
+  /* 6 */ state => {
+    // IIT Madras changed its grading formulas. Update the two preset schemes only where the
+    // formula is still exactly the old preset, so a formula the student edited is never touched.
+    const updates = {
+      'iitm-foundation': ['0.1*GAA + max(0.6*F + 0.2*max(Qz1, Qz2), 0.4*F + 0.2*Qz1 + 0.3*Qz2)', 'max(0.6*F + 0.3*max(Qz1, Qz2), 0.45*F + 0.25*Qz1 + 0.3*Qz2)'],
+      'iitm-python': ['0.1*GAA + 0.15*Qz1 + 0.4*F + 0.35*max(PE1, PE2)', '0.15*Qz1 + 0.4*F + 0.25*max(PE1, PE2) + 0.2*min(PE1, PE2)'],
+    };
+    const oldNote = "Check this formula against your course's grading document: IIT Madras changes them between terms.";
+    for (const scheme of state.schemes ?? []) {
+      const update = updates[scheme?.id];
+      if (!update || scheme.formula !== update[0]) continue;
+      scheme.formula = update[1];
+      if (scheme.note === oldNote) scheme.note = presetSchemes().find(preset => preset.id === scheme.id)?.note ?? oldNote;
+    }
+  },
 ];
 
 /** A short unique id for terms, subjects, chapters and topics. */

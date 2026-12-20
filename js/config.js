@@ -6,4 +6,4 @@
 
 export const SUPABASE_URL = '';
 export const SUPABASE_KEY = '';
-export const GOOGLE_CLIENT_ID = '';
+export const GOOGLE_CLIENT_ID = '376809281197-hsslutb0jjkrdhgr5irqmrool1khjg7q.apps.googleusercontent.com';

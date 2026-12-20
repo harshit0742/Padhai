@@ -63,9 +63,10 @@ test('the 150-mark practicals scheme works out of 150', () => {
 
 test('IIT Madras foundation formula: best of two quiz rules', () => {
   const result = evaluate(scheme('iitm-foundation'), { gaa: 80, qz1: 70, qz2: 60, f: 75 });
-  // 0.1*80 + max(0.6*75 + 0.2*70, 0.4*75 + 0.2*70 + 0.3*60) = 8 + max(59, 62) = 70
-  assert.equal(result.final, 70);
-  assert.equal(result.finalGrade.letter, 'B');
+  // max(0.6*75 + 0.3*max(70, 60), 0.45*75 + 0.25*70 + 0.3*60) = max(66, 69.25); assignments don't count
+  assert.equal(result.final, 69.3);
+  assert.equal(result.finalGrade.letter, 'C');
+  assert.equal(evaluate(scheme('iitm-foundation'), { gaa: 20, qz1: 70, qz2: 60, f: 75 }).final, 69.3);
 });
 
 test('formula mode: marks needed with two exams left, and a whole-mark check', () => {
@@ -80,11 +81,23 @@ test('formula mode: marks needed with two exams left, and a whole-mark check', (
   assert.equal(result.current, null);
 });
 
-test('Python formula: the better OPPE counts', () => {
+test('Python formula: the better OPPE counts 25%, the other 20%', () => {
   const low = evaluate(scheme('iitm-python'), { gaa: 100, qz1: 100, pe1: 40, pe2: 90, f: 100 });
   const high = evaluate(scheme('iitm-python'), { gaa: 100, qz1: 100, pe1: 90, pe2: 40, f: 100 });
   assert.equal(low.final, high.final);
-  assert.equal(low.final, 96.5);
+  // 15 + 40 + 0.25*90 + 0.2*40 = 85.5
+  assert.equal(low.final, 85.5);
+});
+
+test('a formula total never goes past 100%, even when its weights add up to more', () => {
+  const generous = { ...scheme('iitm-python'), formula: '0.1*GAA + 0.15*Qz1 + 0.4*F + 0.25*max(PE1, PE2) + 0.2*min(PE1, PE2)' };
+  const full = evaluate(generous, { gaa: 100, qz1: 100, pe1: 100, pe2: 100, f: 100 });
+  assert.equal(full.final, 100);
+  assert.equal(full.finalGrade.letter, 'S');
+  assert.equal(evaluate(scheme('iitm-python'), { gaa: 0, qz1: 100, pe1: 100, pe2: 100, f: 100 }).final, 100, 'the presets add up to exactly 100');
+  const pending = evaluate(scheme('iitm-foundation'), { gaa: 100 }, 95);
+  assert.equal(pending.best, 100);
+  assert.equal(pending.needed.status, 'reachable');
 });
 
 test('grade boundaries are inclusive', () => {

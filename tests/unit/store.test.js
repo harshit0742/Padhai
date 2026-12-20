@@ -185,3 +185,27 @@ test('running the migrations twice changes nothing', () => {
   const twice = migrate(structuredClone(once));
   assert.deepEqual(twice, once);
 });
+
+test('migration 6: new IIT Madras formulas, but only where the old preset was untouched', () => {
+  const oldFoundation = '0.1*GAA + max(0.6*F + 0.2*max(Qz1, Qz2), 0.4*F + 0.2*Qz1 + 0.3*Qz2)';
+  const oldPython = '0.1*GAA + 0.15*Qz1 + 0.4*F + 0.35*max(PE1, PE2)';
+  const mine = '0.2*GAA + 0.8*F';
+  const state = migrate({
+    version: 5, prefs: {}, terms: [], subjects: [], tasks: [], slots: [], ev: [],
+    schemes: [{ id: 'iitm-foundation', formula: oldFoundation, note: "Check this formula against your course's grading document: IIT Madras changes them between terms.", parts: [] }, { id: 'iitm-python', formula: mine, parts: [] }, { id: 'other', formula: oldPython, parts: [] }],
+  });
+  assert.equal(state.schemes[0].formula, 'max(0.6*F + 0.3*max(Qz1, Qz2), 0.45*F + 0.25*Qz1 + 0.3*Qz2)');
+  assert.match(state.schemes[0].note, /Assignments \(GAA\) don't count/);
+  assert.equal(state.schemes[1].formula, mine, 'an edited formula is kept');
+  assert.equal(state.schemes[2].formula, oldPython, 'only the preset ids change');
+  const python = migrate({ version: 5, prefs: {}, terms: [], subjects: [], schemes: [{ id: 'iitm-python', formula: oldPython, parts: [] }] });
+  assert.equal(python.schemes[0].formula, '0.15*Qz1 + 0.4*F + 0.25*max(PE1, PE2) + 0.2*min(PE1, PE2)');
+});
+
+test('new saves get formulas that match the presets', async () => {
+  const { presetSchemes } = await import('../../js/marks.js');
+  const fresh = migrate({});
+  for (const id of ['iitm-foundation', 'iitm-python']) {
+    assert.equal(fresh.schemes.find(scheme => scheme.id === id).formula, presetSchemes().find(scheme => scheme.id === id).formula);
+  }
+});

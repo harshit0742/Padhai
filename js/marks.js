@@ -36,7 +36,7 @@ export const GRADES_SCHOOL = [
 ];
 
 const part = (id, name, max, weight, key = name) => ({ id, name, max, weight, key });
-const CHECK_IITM = "Check this formula against your course's grading document: IIT Madras changes them between terms.";
+const CHECK_IITM = "Assignments (GAA) don't count toward the total here; IIT Madras uses them to decide who can sit the end term. Check this formula against your course's grading document: IIT Madras changes them between terms.";
 
 /**
  * The preset marking schemes, as fresh copies. Migration 3 copies these into every save,
@@ -60,14 +60,14 @@ export const presetSchemes = () => [
   },
   {
     id: 'iitm-foundation', name: 'IIT Madras BS: maths, stats, English', mode: 'formula', note: CHECK_IITM,
-    formula: '0.1*GAA + max(0.6*F + 0.2*max(Qz1, Qz2), 0.4*F + 0.2*Qz1 + 0.3*Qz2)',
+    formula: 'max(0.6*F + 0.3*max(Qz1, Qz2), 0.45*F + 0.25*Qz1 + 0.3*Qz2)',
     parts: [part('gaa', 'Assignments', 100, 10, 'GAA'), part('qz1', 'Quiz 1', 100, 20, 'Qz1'), part('qz2', 'Quiz 2', 100, 20, 'Qz2'), part('f', 'End term', 100, 50, 'F')],
     grades: structuredClone(GRADES_IITM),
   },
   {
     id: 'iitm-python', name: 'IIT Madras BS: Python', mode: 'formula', note: CHECK_IITM,
-    formula: '0.1*GAA + 0.15*Qz1 + 0.4*F + 0.35*max(PE1, PE2)',
-    parts: [part('gaa', 'Assignments', 100, 10, 'GAA'), part('qz1', 'Quiz 1', 100, 15, 'Qz1'), part('pe1', 'OPPE 1', 100, 35, 'PE1'), part('pe2', 'OPPE 2', 100, 0, 'PE2'), part('f', 'End term', 100, 40, 'F')],
+    formula: '0.15*Qz1 + 0.4*F + 0.25*max(PE1, PE2) + 0.2*min(PE1, PE2)',
+    parts: [part('gaa', 'Assignments', 100, 10, 'GAA'), part('qz1', 'Quiz 1', 100, 15, 'Qz1'), part('pe1', 'OPPE 1', 100, 25, 'PE1'), part('pe2', 'OPPE 2', 100, 20, 'PE2'), part('f', 'End term', 100, 40, 'F')],
     grades: structuredClone(GRADES_IITM),
   },
   {
@@ -203,7 +203,8 @@ export const finalFunction = scheme => {
     try {
       const run = compileFormula(scheme.formula, scheme.parts.map(item => item.key));
       return {
-        final: percents => run(Object.fromEntries(scheme.parts.map(item => [item.key, percents[item.id] ?? 0]))),
+        // A course total can't go past 100%, even when a formula's weights add up to more
+        final: percents => Math.min(100, Math.max(0, run(Object.fromEntries(scheme.parts.map(item => [item.key, percents[item.id] ?? 0]))))),
       };
     } catch (error) {
       if (error instanceof FormulaError) return { error: error.message };
