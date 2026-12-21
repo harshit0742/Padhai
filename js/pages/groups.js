@@ -1,0 +1,107 @@
+/* ---------- Groups: your study groups and nudges you got ---------- */
+import { esc, illustration, pageLayout } from '../ui.js';
+import { ago } from '../social.js';
+import { kindLabel, peopleCount, youAre } from '../groups.js';
+import { cloudReady, currentUser } from '../features/cloud.js';
+import { openSignIn } from '../features/account-ui.js';
+import { loadSocial, socialState } from '../features/social.js';
+import { openProfileDialog } from '../features/social-ui.js';
+import { groupsState, loadGroups } from '../features/groups.js';
+import { openCreateGroup, openJoinGroup } from '../features/groups-ui.js';
+
+const TITLE = 'Groups';
+const HELP = 'Study groups with shared goals, daily check-ins and gentle nudges. Each group sees only what you agree to share with it.';
+
+const emptyCard = (text, note = '', testId = 'groups-empty') => `
+  <section class="card empty-state" data-testid="${testId}">
+    ${illustration()}
+    <p class="empty-text">${esc(text)}</p>
+    ${note ? `<p class="empty-note">${note}</p>` : ''}
+  </section>`;
+
+const listContent = ({ groups, pokes }) => {
+  const parts = ['<div class="tt-actions groups-join"><button type="button" class="btn" id="join-group" data-action="join-group">Join with a code</button></div>'];
+  if (pokes.length) {
+    parts.push(`
+      <section class="settings-section" aria-labelledby="nudges-heading" data-testid="nudges">
+        <h2 class="section-label" id="nudges-heading">Nudges for you</h2>
+        <ul class="people">${pokes
+          .map(
+            poke => `<li class="person nudge">
+              <span class="person-text"><span class="person-name">${esc(poke.name)}</span> nudged you in <a class="link-btn" href="#group/${esc(poke.gid)}">${esc(poke.group)}</a></span>
+              <span class="person-summary">${esc(ago(poke.at))}. Time for a study session?</span>
+            </li>`,
+          )
+          .join('')}</ul>
+      </section>`);
+  }
+  parts.push(
+    groups.length
+      ? `<section class="settings-section" aria-labelledby="group-list-heading">
+          <h2 class="section-label" id="group-list-heading">Your groups <span class="chip-count">${groups.length}</span></h2>
+          <ul class="people">${groups
+            .map(
+              group => `<li class="person" data-testid="group">
+                <a class="person-link" href="#group/${esc(group.id)}">
+                  <span class="person-text"><span class="person-name">${esc(group.name)}</span><span class="person-handle">${esc(kindLabel(group.kind))}</span></span>
+                  <span class="person-summary">${peopleCount(group.members)} · ${youAre(group.role)}</span>
+                </a>
+              </li>`,
+            )
+            .join('')}</ul>
+        </section>`
+      : emptyCard('No groups yet. Start one for exam prep and check in together each day.', 'Or join a friend’s group with its invite code.'),
+  );
+  return parts.join('');
+};
+
+const view = () => {
+  if (!cloudReady()) return { content: emptyCard('Groups need an account, and accounts aren’t set up on this copy of Padhai yet.', 'Everything else works and stays on this device.', 'groups-not-set-up') };
+  if (!currentUser()) {
+    return {
+      action: { label: 'Sign in', id: 'groups-sign-in' },
+      content: emptyCard('Sign in to study with a group.', 'Groups share goals, check in each day and nudge each other, seeing only what each person agrees to.', 'groups-signed-out'),
+    };
+  }
+  const social = socialState();
+  if (social.status === 'error' && social.userId === currentUser().id) {
+    return { content: `<section class="card empty-state" data-testid="groups-error"><p class="empty-text">${esc(social.error)}</p><button type="button" class="btn" data-action="retry">Try again</button></section>` };
+  }
+  if (social.status !== 'ready' || social.userId !== currentUser().id) return { content: '<p class="section-note" role="status">Loading your groups…</p>' };
+  if (!social.profile) {
+    return {
+      action: { label: 'Set up my profile', id: 'set-up-profile' },
+      content: emptyCard('Groups use your Padhai profile. Choose a handle first.', 'You pick exactly what is shared. Nothing is shared until you say so.', 'groups-no-profile'),
+    };
+  }
+  const list = groupsState();
+  if (list.status === 'error' && !list.loadedAt) {
+    return { content: `<section class="card empty-state" data-testid="groups-error"><p class="empty-text">${esc(list.error)}</p><button type="button" class="btn" data-action="retry">Try again</button></section>` };
+  }
+  if (list.status !== 'ready') return { action: { label: 'Start a group', id: 'start-group' }, content: '<p class="section-note" role="status">Loading your groups…</p>' };
+  return { action: { label: 'Start a group', id: 'start-group' }, content: listContent(list) };
+};
+
+export default {
+  title: TITLE,
+  iconName: 'groups',
+  render: () => {
+    const { action, content } = view();
+    return pageLayout({ title: TITLE, iconName: 'groups', help: HELP, action }, content);
+  },
+  mount: root => {
+    loadSocial();
+    if (socialState().profile) loadGroups();
+    root.addEventListener('click', event => {
+      const action = event.target.closest('[data-action]')?.dataset.action;
+      if (action === 'groups-sign-in') openSignIn();
+      else if (action === 'set-up-profile') openProfileDialog();
+      else if (action === 'start-group') openCreateGroup();
+      else if (action === 'join-group') openJoinGroup();
+      else if (action === 'retry') {
+        loadSocial({ force: true });
+        loadGroups({ force: true });
+      }
+    });
+  },
+};

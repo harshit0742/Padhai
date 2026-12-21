@@ -25,11 +25,14 @@ import reports from './pages/reports.js';
 import friends from './pages/friends.js';
 import friend from './pages/friend.js';
 import sharing from './pages/sharing.js';
+import groups from './pages/groups.js';
+import group from './pages/group.js';
 import { initFocus } from './features/focus.js';
 import { initSounds } from './features/sounds.js';
 import { initAccount, updateAccountButton } from './features/account-ui.js';
 import { initSync } from './features/sync.js';
 import { initSocial } from './features/social.js';
+import { initGroups } from './features/groups.js';
 import { bindReminders, initReminders, openReminders, reminderCard, updateBell } from './features/reminders.js';
 import { openTaskDialog, quickAddDefaults } from './features/tasks-ui.js';
 import { initLibrary, renderLibrary } from './features/library.js';
@@ -45,7 +48,7 @@ export const PAGES = {
   goals,
   calendar,
   friends,
-  groups: comingSoon({ title: 'Groups', iconName: 'groups', phase: 7, help: 'Study groups with shared goals, daily check-ins and gentle nudges.', empty: 'Start a group for exam prep and check in together each day.' }),
+  groups,
   timetable,
   syllabus,
   notes,
@@ -61,6 +64,7 @@ export const PAGES = {
   topic,
   friend,
   sharing,
+  group,
   help: comingSoon({ title: 'Help', iconName: 'help', phase: 8, help: 'How to use every part of Padhai.', empty: 'A full guide, tips and a short tour will live here.' }),
 };
 
@@ -139,6 +143,7 @@ const start = () => {
   initSync();
   // Sends the friends card when it changes (only for a student who chose to share)
   initSocial();
+  initGroups();
   // The + buttons in the top bar and on phones add a task from any page
   window.addEventListener('padhai:reminders', openReminders);
   window.addEventListener('padhai:quick-add', () => openTaskDialog({ defaults: quickAddDefaults() }));

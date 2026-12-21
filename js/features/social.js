@@ -4,7 +4,8 @@
 // people is saved on this device. The shared card is sent when it changes, a few seconds after.
 import { S, edit, subscribe } from '../store.js';
 import { today } from '../dates.js';
-import { buildCard, readCard, readShare, sharesAnything, visibleTo } from '../social.js';
+import { KINDS, buildCard, readCard, readShare, sharesAnything, visibleTo } from '../social.js';
+import { redrawWhenFree } from '../ui.js';
 import { cloudReady, currentUser, rpc } from './cloud.js';
 import { removeAccountCopy } from './sync.js';
 
@@ -43,12 +44,20 @@ const people = list => (Array.isArray(list) ? list.map(readPerson).filter(Boolea
 const readRecord = userId => {
   try {
     const record = JSON.parse(localStorage.getItem(SHARED_KEY));
-    if (record?.userId === userId) return { userId, sent: typeof record.sent === 'string' ? record.sent : null, profile: typeof record.profile === 'boolean' ? record.profile : null };
+    if (record?.userId === userId) {
+      return {
+        userId,
+        sent: typeof record.sent === 'string' ? record.sent : null,
+        profile: typeof record.profile === 'boolean' ? record.profile : null,
+        groupKinds: readShareKinds(record.groupKinds),
+      };
+    }
   } catch {
     // A damaged record just means "send again"
   }
-  return { userId, sent: null, profile: null };
+  return { userId, sent: null, profile: null, groupKinds: [] };
 };
+const readShareKinds = value => (Array.isArray(value) ? KINDS.map(kind => kind.key).filter(key => value.includes(key)) : []);
 const writeRecord = record => {
   try {
     localStorage.setItem(SHARED_KEY, JSON.stringify(record));
@@ -58,14 +67,7 @@ const writeRecord = record => {
 };
 
 /** Draw the friends pages again, unless the student is typing or a dialog is open. */
-const redraw = () => {
-  if (!/^#(friends|friend\/|sharing)/.test(location.hash)) return;
-  const typing = document.activeElement?.matches?.('input, textarea, select');
-  if (!typing && !document.querySelector('dialog[open]')) window.dispatchEvent(new Event('padhai:redraw'));
-};
-export const redrawSoon = () => {
-  if (!document.querySelector('dialog[open]')) window.dispatchEvent(new Event('padhai:redraw'));
-};
+const redraw = () => redrawWhenFree(() => /^#(friends|friend\/|sharing|groups)/.test(location.hash));
 
 /** Fetch the Friends page data. Skipped if it was fetched moments ago, unless force. */
 export const loadSocial = async ({ force = false } = {}) => {
@@ -99,10 +101,26 @@ export const loadSocial = async ({ force = false } = {}) => {
   redraw();
 };
 
-/** What this device would send now: the choices, and the card cut down to them. */
-export const sharedPayload = () => {
+/**
+ * What this device would send now: the choices, and the card cut down to the kinds shared
+ * with friends or everyone, plus the kinds agreed to for a group (groupKinds).
+ */
+export const sharedPayload = (groupKinds = []) => {
   const share = readShare(S.prefs.share);
-  return { aud: share, card: visibleTo(buildCard(S, today()), share, 'friend') };
+  const card = buildCard(S, today());
+  const shown = visibleTo(card, share, 'friend');
+  for (const key of groupKinds) if (card[key] !== undefined) shown[key] = card[key];
+  return { aud: share, card: Object.fromEntries(KINDS.map(kind => kind.key).filter(key => shown[key] !== undefined).map(key => [key, shown[key]])) };
+};
+
+/** The kinds this student agreed to share with any of their groups (from the Groups page). */
+export const setGroupKinds = kinds => {
+  const user = currentUser();
+  if (!user) return Promise.resolve();
+  const record = readRecord(user.id);
+  const next = readShareKinds(kinds);
+  if (JSON.stringify(next) !== JSON.stringify(record.groupKinds)) writeRecord({ ...record, groupKinds: next, profile: true });
+  return shareNow();
 };
 
 let shareTimer;
@@ -113,18 +131,20 @@ export const shareNow = () => {
   clearTimeout(shareTimer);
   const user = currentUser();
   if (!user || !cloudReady()) return Promise.resolve();
-  sharing ??= (async () => {
+  // One send at a time; a change made meanwhile is checked again once it's done
+  if (sharing) return sharing.then(() => shareNow());
+  sharing = (async () => {
     const record = readRecord(user.id);
-    const payload = sharedPayload();
+    const payload = sharedPayload(record.groupKinds);
     const json = JSON.stringify(payload);
     if (record.sent === json || record.profile === false) return;
     // Never sent anything and nothing to share: there's nothing to clear on the server either
-    if (record.sent === null && !sharesAnything(payload.aud)) return;
+    if (record.sent === null && !sharesAnything(payload.aud) && !record.groupKinds.length) return;
     try {
       await rpc('padhai_share', { p_aud: payload.aud, p_card: payload.card });
-      writeRecord({ ...record, sent: json, profile: true });
+      writeRecord({ ...readRecord(user.id), sent: json, profile: true });
     } catch (error) {
-      if (/Set up your profile first/.test(error.message)) writeRecord({ ...record, profile: false });
+      if (/Set up your profile first/.test(error.message)) writeRecord({ ...readRecord(user.id), profile: false });
       // Offline or the server is down: the next change, or the next start, tries again
     }
   })().finally(() => {

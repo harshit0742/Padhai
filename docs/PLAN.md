@@ -63,7 +63,7 @@ There are nine phases, each ending with a working, tested app you could use that
 | 4 ✓ 2026-12-20 | Timetable | Week view, class grid, .ics import and export, Google Calendar connection | 5 days |
 | 5 ✓ 2026-12-20 | Study tools | Focus timer and focus mode, ambient sounds, habits, journal, flashcards, notes, resources, reports | 1 week |
 | 6 ✓ 2026-12-20 (deferred: merging two changed copies; the student picks one instead) | Account and sync | Sign in, sync across devices, copy conflict choice, sign out options | 1 week |
-| 7 (step A ✓ 2026-12-21) | Friends and groups | Profiles, friend requests, sharing choices, groups, check-ins, nudges | 1.5 weeks |
+| 7 ✓ 2026-12-21 (deferred: nudges and group news in the bell and phone notifications) | Friends and groups | Profiles, friend requests, sharing choices, groups, check-ins, nudges | 1.5 weeks |
 | 8 | Launch polish | Onboarding, tour, help manual, undo everywhere, install as app, accessibility pass, invite friends | 5 days |
 
 Phase 0 deferred: the animated glassy brand mark and drawn banner scenes (Phase 8 polish), the `dialog()` helper (Phase 1, when the first dialog is needed), and the service worker and manifest (Phase 8). Themes load straight from `design/themes.css` rather than a copy in `css/`, so there is only one place colours live.

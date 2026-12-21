@@ -122,6 +122,21 @@ export const field = ({ id, name, label, value = '', type = 'text', attrs = '' }
     <p class="field-error" id="${esc(id)}-error" hidden></p>
   </div>`;
 
+/**
+ * Draw the page again once no dialog is open and nobody is typing in a field, so an answer
+ * that arrives mid-dialog still shows. Gives up after about 10 seconds, or when stillWanted()
+ * says the page has changed.
+ */
+export const redrawWhenFree = (stillWanted = () => true, tries = 20) => {
+  if (!stillWanted()) return;
+  const typing = document.activeElement?.matches?.('input, textarea, select');
+  if (!typing && !document.querySelector('dialog[open]')) {
+    window.dispatchEvent(new Event('padhai:redraw'));
+    return;
+  }
+  if (tries > 0) setTimeout(() => redrawWhenFree(stillWanted, tries - 1), 500);
+};
+
 /** A drawn empty-state picture in theme colours. */
 export const illustration = () => `
   <svg class="illustration" viewBox="0 0 160 110" aria-hidden="true" focusable="false">

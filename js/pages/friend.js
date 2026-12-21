@@ -1,5 +1,5 @@
 /* ---------- #friend/<id>: what one person shares with you ---------- */
-import { esc, pageLayout, toast } from '../ui.js';
+import { esc, pageLayout, redrawWhenFree, toast } from '../ui.js';
 import { ago } from '../social.js';
 import { currentUser } from '../features/cloud.js';
 import { answerRequest, askFriend, getFriend, socialVersion, unfriend } from '../features/social.js';
@@ -17,9 +17,7 @@ const fetchPerson = id => {
   getFriend(id)
     .then(person => cache.set(id, { status: 'ready', person, at: Date.now(), version: asked }))
     .catch(error => cache.set(id, { status: 'error', error: error.message, at: Date.now(), version: asked }))
-    .finally(() => {
-      if (location.hash === `#friend/${id}` && !document.querySelector('dialog[open]')) window.dispatchEvent(new Event('padhai:redraw'));
-    });
+    .finally(() => redrawWhenFree(() => location.hash === `#friend/${id}`));
 };
 
 const STATUS = {

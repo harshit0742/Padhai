@@ -162,8 +162,8 @@ export const openAddFriend = () =>
     },
   });
 
-/** A yes-or-no question whose answer calls the server. */
-const confirmAction = ({ title, note, submitLabel, working, run, done }) =>
+/** A yes-or-no question whose answer calls the server. `note` is HTML: escape what goes in it. */
+export const confirmAction = ({ title, note, submitLabel, working, run, done }) =>
   dialog({
     title,
     submitLabel,
