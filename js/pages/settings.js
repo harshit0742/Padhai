@@ -64,7 +64,7 @@ const profile = prefs => `
     <form class="settings-form" id="profile-form" novalidate>
       ${field({ id: 'profile-name', name: 'name', label: 'Your name', value: prefs.name ?? '', attrs: 'maxlength="40" autocomplete="given-name" placeholder="Harshit"' })}
     </form>
-    <p class="section-note">Home greets you by this name. It stays on this device.</p>
+    <p class="section-note">Home greets you by this name.</p>
   </section>`;
 
 const privacy = prefs => `

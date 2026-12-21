@@ -63,7 +63,12 @@ export const dialog = ({ title, body, submitLabel = 'Save', onSubmit, deleteLabe
   const api = {
     element,
     form,
-    close: () => element.close(),
+    // Removed straight away, not when the close event arrives a moment later, so a dialog
+    // that opens the next one never has two on the page with the same field ids
+    close: () => {
+      element.close();
+      element.remove();
+    },
     showError: message => {
       errorBox.textContent = message;
       errorBox.hidden = !message;

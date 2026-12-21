@@ -2,7 +2,8 @@
 import { S } from '../store.js';
 import { dialog, esc, fieldError, toast } from '../ui.js';
 import { MIN_PASSWORD, checkCredentials } from '../auth.js';
-import { changePassword, cloudReady, currentUser, signIn, signOut, signUp, takeAuthFromAddress } from './cloud.js';
+import { changePassword, cloudReady, currentUser, recoverPassword, signIn, signOut, signUp, takeAuthFromAddress } from './cloud.js';
+import { forgetDevice, hasUnsynced, openChooser, removeAccountCopy, resumeSync, statusText, syncNow, syncState } from './sync.js';
 
 const NOT_SET_UP = 'Accounts aren’t set up on this copy of Padhai yet. Everything is saved on this device.';
 
@@ -51,12 +52,18 @@ export const openSignIn = ({ mode = 'sign-in', email = '' } = {}) => {
         signingUp
           ? 'Already have an account? <button type="button" class="link-btn" id="account-switch" data-switch="sign-in">Sign in</button>'
           : 'New to Padhai accounts? <button type="button" class="link-btn" id="account-switch" data-switch="sign-up">Create an account</button>'
-      }</p>`,
+      }</p>
+      ${signingUp ? '' : '<p class="dialog-switch"><button type="button" class="link-btn" id="forgot-password">Forgot password?</button></p>'}`,
     mount: (form, api) => {
       form.querySelector('#account-switch').addEventListener('click', event => {
         const typed = form.elements.email.value;
         api.close();
         openSignIn({ mode: event.target.dataset.switch, email: typed });
+      });
+      form.querySelector('#forgot-password')?.addEventListener('click', () => {
+        const typed = form.elements.email.value;
+        api.close();
+        openForgotPassword(typed);
       });
     },
     onSubmit: (form, api) => {
@@ -90,10 +97,44 @@ export const openSignIn = ({ mode = 'sign-in', email = '' } = {}) => {
   });
 };
 
-export const openChangePassword = () =>
+/** Email a link to choose a new password. */
+const openForgotPassword = (email = '') => {
+  let done = false;
   dialog({
-    title: 'Change password',
-    submitLabel: 'Change password',
+    title: 'Forgot password',
+    submitLabel: 'Email me a link',
+    body: `
+      <p class="section-note dialog-note">We’ll email you a link. Open it on this device to choose a new password.</p>
+      ${input({ id: 'forgot-email', name: 'email', label: 'Email', type: 'email', autocomplete: 'email', value: email })}`,
+    onSubmit: (form, api) => {
+      if (done) return true;
+      const typed = form.elements.email.value.trim();
+      const error = checkCredentials({ email: typed, password: 'x' }).find(item => item.field === 'email');
+      if (!fieldError(form, 'email', error?.message ?? '')) return false;
+      busy(api, 'Sending…');
+      recoverPassword(typed)
+        .then(() => {
+          done = true;
+          busy(api, '');
+          api.form.querySelector('.dialog-body').innerHTML = `
+            <p class="dialog-done" data-testid="check-reset-email" tabindex="-1">If there’s a Padhai account for <strong>${esc(typed)}</strong>, a link to choose a new password is on its way. Open it on this device.</p>`;
+          api.form.querySelector('[data-dialog=submit]').textContent = 'Got it';
+          api.form.querySelector('[data-dialog=cancel]').hidden = true;
+          api.form.querySelector('[data-testid=check-reset-email]').focus();
+        })
+        .catch(failure => {
+          busy(api, '');
+          api.showError(failure.message);
+        });
+      return false;
+    },
+  });
+};
+
+export const openChangePassword = ({ title = 'Change password' } = {}) =>
+  dialog({
+    title,
+    submitLabel: title === 'Change password' ? 'Change password' : 'Save new password',
     body: `
       ${input({ id: 'new-password', name: 'password', label: 'New password', type: 'password', autocomplete: 'new-password', hint: `At least ${MIN_PASSWORD} characters.` })}
       ${input({ id: 'new-password-again', name: 'again', label: 'Type it again', type: 'password', autocomplete: 'new-password' })}`,
@@ -116,10 +157,62 @@ export const openChangePassword = () =>
     },
   });
 
-export const doSignOut = async () => {
-  await signOut();
-  toast('Signed out. Everything stays on this device.');
+/** Sign out, choosing what happens to the data on this device. Unsynced changes can't be removed. */
+export const openSignOut = () => {
+  const unsynced = hasUnsynced();
+  dialog({
+    title: 'Sign out',
+    submitLabel: 'Sign out',
+    body: `
+      <fieldset class="field">
+        <legend>What should happen to the data on this device?</legend>
+        <label class="choice" for="signout-keep"><input type="radio" id="signout-keep" name="after" value="keep" checked> Keep it on this device</label>
+        <label class="choice${unsynced ? ' is-disabled' : ''}" for="signout-remove"><input type="radio" id="signout-remove" name="after" value="remove"${unsynced ? ' disabled' : ''}> Remove it from this device</label>
+      </fieldset>
+      <p class="field-hint" data-testid="signout-note">${
+        unsynced
+          ? 'Some changes on this device haven’t reached your account yet, so they can only stay here. To remove them, wait until the top bar says Synced (connect to the internet if you’re offline), then sign out.'
+          : 'Your account keeps its copy either way, so you can sign in again on any device.'
+      }</p>`,
+    onSubmit: (form, api) => {
+      const remove = form.elements.after.value === 'remove';
+      if (remove && hasUnsynced()) {
+        api.showError('Some changes haven’t reached your account yet, so Padhai won’t remove them. Keep them on this device, or sync first.');
+        return false;
+      }
+      busy(api, 'Signing out…');
+      signOut().then(() => {
+        forgetDevice({ removeData: remove });
+        api.close();
+        toast(remove ? 'Signed out and removed your data from this device. Your account still has it.' : 'Signed out. Everything stays on this device.');
+      });
+      return false;
+    },
+  });
 };
+
+/** "Remove my saved copy from the account", after a clear confirmation. */
+const openRemoveCopy = () =>
+  dialog({
+    title: 'Remove your saved copy?',
+    submitLabel: 'Remove saved copy',
+    body: `<p class="section-note dialog-note">This removes the copy saved in your account. This device keeps everything, and so do your other devices, but they all stop syncing. You can save this device’s copy to your account again at any time.</p>`,
+    onSubmit: (form, api) => {
+      busy(api, 'Removing…');
+      removeAccountCopy()
+        .then(() => {
+          api.close();
+          // Settings skipped redrawing while the dialog was open; show the new buttons now
+          window.dispatchEvent(new Event('padhai:redraw'));
+          toast('Removed your saved copy from your account');
+        })
+        .catch(error => {
+          busy(api, '');
+          api.showError(error.message);
+        });
+      return false;
+    },
+  });
 
 /** A short name for the top-bar button: the student's name, else the start of their email. */
 const shortName = user => {
@@ -138,17 +231,32 @@ export const updateAccountButton = () => {
   else button.removeAttribute('aria-label');
 };
 
+const syncButton = status => {
+  if (status === 'ask') return '<button type="button" class="btn" id="choose-copy" data-account="choose">Choose a copy</button>';
+  if (status === 'removed') return '<button type="button" class="btn" id="resume-sync" data-account="resume">Save this device’s copy to my account</button>';
+  return `<button type="button" class="btn" id="sync-now" data-account="sync"${status === 'syncing' ? ' disabled' : ''}>Sync now</button>`;
+};
+
+const signedInBody = user => {
+  const { status } = syncState();
+  return `
+    <p class="section-note account-who" data-testid="account-who">Signed in as <strong>${esc(user.email)}</strong>.</p>
+    <p class="section-note sync-line${status === 'ask' || status === 'error' ? ' is-attention' : ''}" id="sync-status" role="status" data-testid="sync-status">${esc(statusText())}</p>
+    <div class="tt-actions">
+      ${syncButton(status)}
+      <button type="button" class="btn" id="change-password" data-account="password">Change password</button>
+      <button type="button" class="btn" id="sign-out" data-account="sign-out">Sign out</button>
+    </div>
+    ${status === 'removed' ? '' : '<p class="account-remove"><button type="button" class="link-btn danger" id="remove-copy" data-account="remove-copy">Remove my saved copy from the account</button></p>'}`;
+};
+
 /** Settings → Your account. */
 export const accountSection = () => {
   const user = currentUser();
   const body = !cloudReady()
     ? `<p class="section-note" data-testid="account-not-set-up">${esc(NOT_SET_UP)}</p>`
     : user
-      ? `<p class="section-note account-who" data-testid="account-who">Signed in as <strong>${esc(user.email)}</strong>.</p>
-         <div class="tt-actions">
-           <button type="button" class="btn" id="change-password" data-account="password">Change password</button>
-           <button type="button" class="btn" id="sign-out" data-account="sign-out">Sign out</button>
-         </div>`
+      ? signedInBody(user)
       : `<p class="section-note">Sign in to open the same subjects, marks and tasks on your phone and laptop. Padhai works fully without an account, and everything stays on this device either way.</p>
          <div class="tt-actions">
            <button type="button" class="btn" id="account-sign-in" data-account="sign-in">Sign in</button>
@@ -168,7 +276,11 @@ export const bindAccount = root =>
     if (action === 'sign-in') openSignIn();
     else if (action === 'sign-up') openSignIn({ mode: 'sign-up' });
     else if (action === 'password') openChangePassword();
-    else if (action === 'sign-out') doSignOut();
+    else if (action === 'sign-out') openSignOut();
+    else if (action === 'sync') syncNow();
+    else if (action === 'choose') openChooser();
+    else if (action === 'resume') resumeSync();
+    else if (action === 'remove-copy') openRemoveCopy();
   });
 
 /**
@@ -186,7 +298,12 @@ export const initAccount = () => {
       return;
     }
     found.done
-      .then(user => toast(found.type === 'signup' ? `Your email is confirmed. You’re signed in as ${user.email}.` : `Signed in as ${user.email}`))
+      .then(user => {
+        if (found.type === 'recovery') {
+          toast('Signed in. Now choose a new password.');
+          openChangePassword({ title: 'Choose a new password' });
+        } else toast(found.type === 'signup' ? `Your email is confirmed. You’re signed in as ${user.email}.` : `Signed in as ${user.email}`);
+      })
       .catch(error => toast(error.message));
   };
   fromAddress();

@@ -727,7 +727,22 @@ a.material-title:hover { text-decoration: underline; text-underline-offset: 3px;
 .dialog-done { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
 .dialog-done:focus { outline: none; }
 .account-who strong { color: var(--ink); overflow-wrap: anywhere; }
-#account .tt-actions { gap: 8px; margin-bottom: 28px; }
+#account .tt-actions { gap: 8px; margin-bottom: 12px; }
+#account .section-note { margin-bottom: 12px; }
+.account-remove { margin: 0 0 28px; }
+.sync-line.is-attention { color: var(--ink); font-weight: 600; }
+.link-btn.danger { color: var(--pen); }
+.choice.is-disabled { color: var(--soft); cursor: not-allowed; }
+.choice.is-disabled input { cursor: not-allowed; }
+/* "Which copy should we keep?" */
+.copy-chooser { display: flex; flex-direction: column; gap: 12px; }
+.copy-chooser fieldset { gap: 10px; }
+.copy-choice { align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.copy-choice:has(input:checked) { border-color: var(--acc); }
+.copy-choice input { margin-top: 3px; flex: none; }
+.copy-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.copy-name { font-weight: 600; color: var(--ink); }
+.copy-counts, .copy-when { font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
 #sign-in { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .dialog-form[aria-busy=true] [data-dialog=submit] { opacity: .7; cursor: progress; }
 

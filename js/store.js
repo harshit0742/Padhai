@@ -177,6 +177,25 @@ export const replace = state => {
   return S;
 };
 
+/**
+ * Take in a whole state from elsewhere (the account's copy, or a fresh start) and save it.
+ * Unlike edit(), it keeps the copy's own updatedAt, clears Undo (it would cross copies), and
+ * doesn't tell onSave listeners, so sync doesn't count it as a change made on this device.
+ */
+export const adopt = (state, storage = globalThis.localStorage) => {
+  S = migrate(structuredClone(state));
+  undoStack.length = 0;
+  let ok = true;
+  try {
+    storage.setItem(KEY, JSON.stringify(S));
+  } catch {
+    ok = false;
+    toast("Padhai couldn't save: this browser's storage is full or blocked. Back up your data, then remove large photos.");
+  }
+  notify();
+  return ok;
+};
+
 /** Write S to this device. Returns true when it worked. */
 export const save = (storage = globalThis.localStorage) => {
   S.updatedAt = new Date().toISOString();

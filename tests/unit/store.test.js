@@ -270,3 +270,24 @@ test('migration 9: topics and chapters get a doneAt date, kept only when they ar
   assert.equal(c2.doneAt, null, 'a date that isn’t YYYY-MM-DD is dropped');
   assert.equal(c2.done, true, 'the tick itself is kept');
 });
+
+test('adopt takes in a copy from elsewhere: saved, migrated, keeps its time, and isn’t a local change', async () => {
+  const { adopt, onSave, subscribe, S: before } = await import('../../js/store.js');
+  const storage = memoryStorage();
+  let saves = 0;
+  let changes = 0;
+  const stopSave = onSave(() => (saves += 1));
+  const stopChange = subscribe(() => (changes += 1));
+  const copy = { version: 4, prefs: { theme: 'plum', name: 'Riya' }, terms: [], subjects: [], updatedAt: '2026-12-15T08:00:00.000Z' };
+  adopt(copy, storage);
+  stopSave();
+  stopChange();
+  const stored = JSON.parse(storage.data[KEY]);
+  assert.equal(stored.prefs.name, 'Riya');
+  assert.equal(stored.version, migrations.length, 'an older copy is brought up to date');
+  assert.equal(stored.updatedAt, '2026-12-15T08:00:00.000Z');
+  assert.equal(saves, 0, 'sync must not treat it as a change made on this device');
+  assert.equal(changes, 1, 'the page redraws');
+  assert.equal(copy.version, 4, 'the copy passed in is left alone');
+  assert.notEqual(before, undefined);
+});

@@ -94,6 +94,20 @@ test('signing in: wrong password, an unconfirmed email, then the right password'
   expect(server.calls.every(call => !JSON.stringify(call).includes('sb_secret'))).toBe(true);
 });
 
+test('switching between Sign in and Create account never leaves two dialogs open, even for a moment', async ({ page }) => {
+  const server = fakeSupabase();
+  await server.attach(page);
+  await page.goto('/#home');
+  await page.locator('#sign-in').click();
+  // Counted in the same instant as the click: a slow computer can type into the page right then
+  const dialogsRightAfter = await page.evaluate(() => {
+    document.getElementById('account-switch').click();
+    return document.querySelectorAll('dialog').length;
+  });
+  expect(dialogsRightAfter).toBe(1);
+  await expect(page.locator('dialog[open] h2')).toHaveText('Create your account');
+});
+
 test('an account that hasn’t been confirmed is told what to do', async ({ page }) => {
   const server = fakeSupabase();
   await server.attach(page);
@@ -151,6 +165,9 @@ test('change password, then sign out: the data stays on this device', async ({ p
   expect(server.users.get('riya@example.com').password).toBe('battery-staple');
 
   await page.locator('#sign-out').click();
+  // Keeping the data is already chosen
+  await expect(page.locator('#signout-keep')).toBeChecked();
+  await dialogButton(page, 'Sign out').click();
   await expect(toastWith(page, 'Signed out. Everything stays on this device.')).toBeVisible();
   await expect(page.locator('#sign-in')).toHaveText('Sign in');
   await expect(page.locator('#account-sign-in')).toBeVisible();
@@ -173,8 +190,9 @@ test('padhai_ calls carry the user’s token, and a token that ran out is refres
   await expect(page.locator('#sign-in')).toHaveText('riya');
   const call = (name, args) => page.evaluate(([fn, values]) => import('/js/features/cloud.js').then(cloud => cloud.rpc(fn, values)), [name, args]);
 
-  expect(await call('padhai_pull', { p_rev: 0 })).toEqual({ rev: 0 });
-  expect(await call('padhai_push', { p_data: { version: 9 }, p_rev: 0 })).toEqual({ ok: true, rev: 1 });
+  // Signing in syncs straight away: this device's copy is the account's first
+  await expect(page.locator('#save-status')).toHaveText('Synced');
+  expect((await call('padhai_pull', { p_rev: 1 })).rev).toBe(1);
   const first = server.rpcCalls('padhai_pull')[0];
   expect(first.auth).toMatch(/^Bearer access-/);
   expect(first.auth).not.toContain(SUPABASE_KEY);

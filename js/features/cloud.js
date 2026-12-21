@@ -165,6 +165,11 @@ export const signOut = async () => {
   }
 };
 
+/** Email a link to choose a new password. Supabase answers the same whether or not the account exists. */
+export const recoverPassword = async email => {
+  await send(`/auth/v1/recover?redirect_to=${encodeURIComponent(returnAddress())}`, { body: { email: email.trim() } });
+};
+
 export const changePassword = async password => {
   const token = await freshToken();
   await send('/auth/v1/user', { method: 'PUT', body: { password }, token });

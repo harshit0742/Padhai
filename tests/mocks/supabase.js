@@ -84,6 +84,11 @@ export const fakeSupabase = () => {
       users.set(body.email, { id: existing?.id ?? `user-${users.size + 1}`, email: body.email, password: body.password, confirmed: false, redirectTo: url.searchParams.get('redirect_to') });
       return json(200, { id: users.get(body.email).id, email: body.email, confirmation_sent_at: new Date().toISOString() });
     }
+    if (path === '/auth/v1/recover') {
+      // Like Supabase: the same answer whether or not the account exists
+      if (users.has(body.email)) users.get(body.email).resetAsked = true;
+      return json(200, {});
+    }
     if (path === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password') {
       const user = users.get(body.email);
       if (!user || user.password !== body.password) return authError(400, 'invalid_credentials', 'Invalid login credentials');
@@ -140,6 +145,11 @@ export const fakeSupabase = () => {
       user.confirmed = true;
       const tokens = issue(user);
       return `/#access_token=${tokens.access_token}&expires_at=${Math.floor(Date.now() / 1000) + 3600}&expires_in=3600&refresh_token=${tokens.refresh_token}&token_type=bearer&type=signup`;
+    },
+    /** The address a password-reset email's link lands on. */
+    recoveryLink: email => {
+      const tokens = issue(users.get(email));
+      return `/#access_token=${tokens.access_token}&expires_in=3600&refresh_token=${tokens.refresh_token}&token_type=bearer&type=recovery`;
     },
     /** Every access token stops working, as when a laptop sleeps past the hour. */
     expireAccessTokens: () => access.clear(),

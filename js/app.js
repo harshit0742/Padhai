@@ -25,6 +25,7 @@ import reports from './pages/reports.js';
 import { initFocus } from './features/focus.js';
 import { initSounds } from './features/sounds.js';
 import { initAccount, updateAccountButton } from './features/account-ui.js';
+import { initSync } from './features/sync.js';
 import { bindReminders, initReminders, openReminders, reminderCard, updateBell } from './features/reminders.js';
 import { openTaskDialog, quickAddDefaults } from './features/tasks-ui.js';
 import { initLibrary, renderLibrary } from './features/library.js';
@@ -128,6 +129,8 @@ const start = () => {
     render({ focusTitle: true });
   });
   subscribe(refresh);
+  // After the first render, so a first sync can redraw the page it's on
+  initSync();
   // The + buttons in the top bar and on phones add a task from any page
   window.addEventListener('padhai:reminders', openReminders);
   window.addEventListener('padhai:quick-add', () => openTaskDialog({ defaults: quickAddDefaults() }));
