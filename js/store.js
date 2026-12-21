@@ -107,6 +107,13 @@ export const migrations = [
       }
     }
   },
+  /* 10 */ state => {
+    // Who may see each kind of data on the friends side. Saved with the rest, so every device
+    // shares the same way. Nothing is shared until the student chooses: all start as Only me.
+    const choices = ['me', 'friends', 'everyone'];
+    const old = state.prefs.share && typeof state.prefs.share === 'object' ? state.prefs.share : {};
+    state.prefs.share = Object.fromEntries(['progress', 'streak', 'tasks', 'exams', 'marks'].map(key => [key, choices.includes(old[key]) ? old[key] : 'me']));
+  },
 ];
 
 /** A short unique id for terms, subjects, chapters and topics. */

@@ -1,6 +1,6 @@
-import { test, expect, seed, saved, APP } from './fixtures.js';
+import { test, expect, seed, saved, secondDevice } from './fixtures.js';
 import { exampleState } from '../../js/features/example.js';
-import { fakeSupabase } from '../mocks/supabase.js';
+import { fakeSupabase, userId } from '../mocks/supabase.js';
 
 // Two devices on one account: `page` is the laptop, and phone() opens a second browser with
 // its own storage. Both talk to the same fake Supabase, so their saves meet as they would.
@@ -32,23 +32,8 @@ const addTask = async (page, title) => {
   await dialogButton(page, 'Add task').click();
 };
 
-/** A second device: its own browser storage, the same rules as the `page` fixture. */
-const phone = async (browser, server, state) => {
-  const context = await browser.newContext({ baseURL: APP });
-  const page = await context.newPage();
-  const problems = [];
-  page.on('pageerror', error => problems.push(error.message));
-  page.on('console', message => message.type() === 'error' && !/^Failed to load resource/.test(message.text()) && problems.push(message.text()));
-  await page.route('**/*', route => (route.request().url().startsWith(APP) ? route.continue() : route.abort()));
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
-  await page.addInitScript(() => {
-    localStorage.setItem('padhai-v2-onboarded', '1');
-    if (!localStorage.getItem('padhai-v2-reminders')) localStorage.setItem('padhai-v2-reminders', JSON.stringify({ snoozedUntil: 8.64e15 }));
-  });
-  if (state) await seed(page, state);
-  await server.attach(page);
-  return { page, context, problems };
-};
+/** A second device on the same account. */
+const phone = secondDevice;
 
 test('the first device sends its copy up; a new device takes it; changes flow both ways', async ({ page, browser }) => {
   const server = fakeSupabase();
@@ -58,9 +43,9 @@ test('the first device sends its copy up; a new device takes it; changes flow bo
   await page.goto('/#home');
   await signIn(page);
   await expect(statusOf(page)).toHaveText('Synced');
-  expect(server.saves.get('user-1').rev).toBe(1);
-  expect(server.saves.get('user-1').data.prefs.name).toBe('Harshit');
-  expect(await record(page)).toEqual({ userId: 'user-1', rev: 1, dirty: false, paused: null });
+  expect(server.saves.get(userId(1)).rev).toBe(1);
+  expect(server.saves.get(userId(1)).data.prefs.name).toBe('Harshit');
+  expect(await record(page)).toEqual({ userId: userId(1), rev: 1, dirty: false, paused: null });
 
   // A phone on its first visit (example data) takes the account's copy without asking
   const second = await phone(browser, server);
@@ -76,7 +61,7 @@ test('the first device sends its copy up; a new device takes it; changes flow bo
   await addTask(page, 'Revise Fourier series');
   await expect(statusOf(page)).toHaveText('Syncing…');
   await expect(statusOf(page)).toHaveText('Synced');
-  expect(server.saves.get('user-1').rev).toBe(2);
+  expect(server.saves.get(userId(1)).rev).toBe(2);
   // ...and the phone picks it up when it next looks (here: Sync now in Settings)
   await second.page.goto('/#settings');
   await second.page.locator('#sync-now').click();
@@ -136,7 +121,7 @@ test('both changed while apart: the student chooses, and Undo brings the other c
   titles = (await saved(page)).tasks.map(task => task.title);
   expect(titles).toContain('Laptop task');
   expect(titles).not.toContain('Phone task');
-  expect(server.saves.get('user-1').data.tasks.map(task => task.title)).toContain('Laptop task');
+  expect(server.saves.get(userId(1)).data.tasks.map(task => task.title)).toContain('Laptop task');
   expect(second.problems).toEqual([]);
   await second.context.close();
 });
@@ -144,7 +129,7 @@ test('both changed while apart: the student chooses, and Undo brings the other c
 test('signing in on a device with its own data, to an account with a copy, asks first', async ({ page }) => {
   const server = fakeSupabase();
   server.addUser(EMAIL, PASSWORD);
-  server.saves.set('user-1', { data: { ...own('Phone me'), tasks: [] }, rev: 4, at: new Date().toISOString() });
+  server.saves.set(userId(1), { data: { ...own('Phone me'), tasks: [] }, rev: 4, at: new Date().toISOString() });
   await server.attach(page);
   await seed(page, own());
   await page.goto('/#home');
@@ -154,8 +139,8 @@ test('signing in on a device with its own data, to an account with a copy, asks 
   await page.locator('#keep-device').check();
   await dialogButton(page, 'Keep this copy').click();
   await expect(statusOf(page)).toHaveText('Synced');
-  expect(server.saves.get('user-1').rev).toBe(5);
-  expect(server.saves.get('user-1').data.prefs.name).toBe('Harshit');
+  expect(server.saves.get(userId(1)).rev).toBe(5);
+  expect(server.saves.get(userId(1)).data.prefs.name).toBe('Harshit');
 });
 
 test('sign out: unsynced changes can only stay; synced data can be removed and comes back on sign-in', async ({ page, context }) => {
@@ -212,25 +197,25 @@ test('removing the saved copy stops every device from syncing, without bringing 
   await expect(page.locator('dialog[open] h2')).toHaveText('Remove your saved copy?');
   await dialogButton(page, 'Remove saved copy').click();
   await expect(toastWith(page, 'Removed your saved copy from your account')).toBeVisible();
-  expect(server.saves.has('user-1')).toBe(false);
+  expect(server.saves.has(userId(1))).toBe(false);
   await expect(statusOf(page)).toHaveText('Not syncing');
   await expect(page.locator('#resume-sync')).toBeVisible();
   // A change here stays here
   await addTask(page, 'Only on the laptop');
   await page.waitForTimeout(2000);
-  expect(server.saves.has('user-1')).toBe(false);
+  expect(server.saves.has(userId(1))).toBe(false);
 
   // The phone changes something: it learns the copy is gone and stops, instead of re-creating it
   await addTask(second.page, 'Phone change');
   await expect(toastWith(second.page, 'Your saved copy was removed from your account, so this device stopped syncing.')).toBeVisible();
   await expect(statusOf(second.page)).toHaveText('Not syncing');
-  expect(server.saves.has('user-1')).toBe(false);
+  expect(server.saves.has(userId(1))).toBe(false);
 
   // Turning it back on from the laptop saves the laptop's copy
   await page.goto('/#settings');
   await page.locator('#resume-sync').click();
   await expect(statusOf(page)).toHaveText('Synced');
-  expect(server.saves.get('user-1').data.tasks.map(task => task.title)).toContain('Only on the laptop');
+  expect(server.saves.get(userId(1)).data.tasks.map(task => task.title)).toContain('Only on the laptop');
   expect(second.problems).toEqual([]);
   await second.context.close();
 });
@@ -275,7 +260,7 @@ test('when the server is down, the device keeps everything and says so', async (
   server.setDown(false);
   await page.locator('#sync-now').click();
   await expect(statusOf(page)).toHaveText('Synced');
-  expect(server.saves.get('user-1').data.tasks.map(task => task.title)).toContain('While the server is down');
+  expect(server.saves.get(userId(1)).data.tasks.map(task => task.title)).toContain('While the server is down');
 });
 
 for (const theme of ['dusk', 'plum']) {
@@ -283,7 +268,7 @@ for (const theme of ['dusk', 'plum']) {
     test(`the copy chooser and sync status fit at ${width} px in ${theme}`, async ({ page }) => {
       const server = fakeSupabase();
       server.addUser(EMAIL, PASSWORD);
-      server.saves.set('user-1', { data: { ...own('Phone me'), tasks: [] }, rev: 4, at: new Date().toISOString() });
+      server.saves.set(userId(1), { data: { ...own('Phone me'), tasks: [] }, rev: 4, at: new Date().toISOString() });
       await server.attach(page);
       const state = own();
       state.prefs.theme = theme;

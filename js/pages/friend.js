@@ -1,0 +1,98 @@
+/* ---------- #friend/<id>: what one person shares with you ---------- */
+import { esc, pageLayout, toast } from '../ui.js';
+import { ago } from '../social.js';
+import { currentUser } from '../features/cloud.js';
+import { answerRequest, askFriend, getFriend, socialVersion, unfriend } from '../features/social.js';
+import { cardView, openBlock, openReport, openUnfriend } from '../features/social-ui.js';
+
+// Fetched on each visit (and kept for a short while, so a redraw doesn't fetch again)
+const cache = new Map(); // id → { status: 'loading' | 'ready' | 'error', person, error, at }
+const FRESH_MS = 15_000;
+
+const fetchPerson = id => {
+  const known = cache.get(id);
+  if (known && (known.status === 'loading' || (known.version === socialVersion() && Date.now() - known.at < FRESH_MS))) return;
+  const asked = socialVersion();
+  cache.set(id, { ...known, status: known?.person ? 'ready' : 'loading', at: Date.now(), version: asked });
+  getFriend(id)
+    .then(person => cache.set(id, { status: 'ready', person, at: Date.now(), version: asked }))
+    .catch(error => cache.set(id, { status: 'error', error: error.message, at: Date.now(), version: asked }))
+    .finally(() => {
+      if (location.hash === `#friend/${id}` && !document.querySelector('dialog[open]')) window.dispatchEvent(new Event('padhai:redraw'));
+    });
+};
+
+const STATUS = {
+  friends: 'Friends',
+  none: 'Not friends yet',
+  sent: 'You asked them to be friends',
+  received: 'They asked to be friends',
+  me: 'This is you',
+};
+
+const actions = person => {
+  const main = {
+    none: '<button type="button" class="btn" data-friend="ask">Send friend request</button>',
+    received: '<button type="button" class="btn" data-friend="accept">Accept request</button>',
+    sent: '<button type="button" class="btn" data-friend="cancel">Cancel request</button>',
+    friends: '<button type="button" class="btn" data-friend="unfriend" id="unfriend">Unfriend</button>',
+  }[person.status] ?? '';
+  if (person.status === 'me') return '<p class="section-note"><a class="link-btn" href="#sharing">Choose who sees what</a></p>';
+  return `
+    <div class="tt-actions">${main}</div>
+    <p class="account-remove">
+      <button type="button" class="link-btn danger" data-friend="block" id="block-person">Block</button>
+      <span class="share-muted" aria-hidden="true"> · </span>
+      <button type="button" class="link-btn danger" data-friend="report" id="report-person">Report</button>
+    </p>`;
+};
+
+const body = id => {
+  if (!currentUser()) return '<p class="section-note">Sign in to see your friends. <a class="link-btn" href="#friends">Go to Friends</a></p>';
+  const entry = cache.get(id);
+  if (!entry || entry.status === 'loading') return '<p class="section-note" role="status">Loading…</p>';
+  if (entry.status === 'error') return `<p class="section-note" data-testid="friend-error">${esc(entry.error)}</p><p><a class="link-btn" href="#friends">Back to Friends</a></p>`;
+  const { person } = entry;
+  const shown = cardView(person.card);
+  const updated = person.at ? ` · Updated ${esc(ago(person.at))}` : '';
+  return `
+    <p class="section-note" data-testid="friend-status">@${esc(person.handle)} · ${esc(STATUS[person.status])}${updated}</p>
+    <div class="card share-card" data-testid="friend-card">
+      ${shown || `<p class="section-note share-empty" data-testid="friend-shares-nothing">${esc(person.name)} isn’t sharing anything with you yet.</p>`}
+    </div>
+    ${actions(person)}
+    <p><a class="link-btn" href="#friends">Back to Friends</a></p>`;
+};
+
+export default {
+  title: (state, [id] = []) => cache.get(id)?.person?.name ?? 'Friend',
+  iconName: 'friends',
+  render: (state, [id = ''] = []) => {
+    const name = cache.get(id)?.person?.name ?? 'Friend';
+    return pageLayout({ title: name, iconName: 'friends' }, body(id));
+  },
+  mount: (root, [id = ''] = []) => {
+    if (currentUser()) fetchPerson(id);
+    root.addEventListener('click', event => {
+      const action = event.target.closest('[data-friend]')?.dataset.friend;
+      const person = cache.get(id)?.person;
+      if (!action || !person) return;
+      if (action === 'unfriend') return openUnfriend(person);
+      if (action === 'block') return openBlock(person);
+      if (action === 'report') return openReport(person);
+      const run = {
+        ask: () => askFriend(person.id).then(status => toast(status === 'friends' ? `You and ${person.name} are friends now` : `Sent a friend request to ${person.name}`)),
+        accept: () => answerRequest(person.id, true).then(() => toast(`You and ${person.name} are friends now`)),
+        cancel: () => unfriend(person.id).then(() => toast(`Cancelled your request to ${person.name}`)),
+      }[action];
+      if (!run) return;
+      event.target.disabled = true;
+      run()
+        .catch(error => toast(error.message))
+        .finally(() => {
+          fetchPerson(id);
+        });
+    });
+  },
+};
+

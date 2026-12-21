@@ -50,4 +50,25 @@ export const showReminders = page =>
 
 export const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('padhai-v2')));
 
+/**
+ * A second device (or a friend's phone): its own browser storage, the same rules as the `page`
+ * fixture, attached to the same fake Supabase. Check `problems` is empty at the end.
+ */
+export const secondDevice = async (browser, server, state) => {
+  const context = await browser.newContext({ baseURL: APP });
+  const page = await context.newPage();
+  const problems = [];
+  page.on('pageerror', error => problems.push(error.message));
+  page.on('console', message => message.type() === 'error' && !/^Failed to load resource/.test(message.text()) && problems.push(message.text()));
+  await page.route('**/*', route => (route.request().url().startsWith(APP) ? route.continue() : route.abort()));
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  await page.addInitScript(() => {
+    localStorage.setItem('padhai-v2-onboarded', '1');
+    if (!localStorage.getItem('padhai-v2-reminders')) localStorage.setItem('padhai-v2-reminders', JSON.stringify({ snoozedUntil: 8.64e15 }));
+  });
+  if (state) await seed(page, state);
+  await server.attach(page);
+  return { page, context, problems };
+};
+
 export { expect };

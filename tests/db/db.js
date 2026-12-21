@@ -8,6 +8,8 @@ const SCHEMA = new URL('../../supabase/schema.sql', import.meta.url);
 
 export const ALICE = '00000000-0000-4000-8000-00000000000a';
 export const BOB = '00000000-0000-4000-8000-00000000000b';
+export const CAROL = '00000000-0000-4000-8000-00000000000c';
+export const DAVE = '00000000-0000-4000-8000-00000000000d';
 
 export const readSchema = () => readFile(SCHEMA, 'utf8');
 
@@ -23,11 +25,18 @@ export const startDb = async () => {
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant execute on function auth.uid() to anon, authenticated;
-    insert into auth.users values ('${ALICE}', 'alice@example.com'), ('${BOB}', 'bob@example.com');
+    insert into auth.users values ('${ALICE}', 'alice@example.com'), ('${BOB}', 'bob@example.com'),
+      ('${CAROL}', 'carol@example.com'), ('${DAVE}', 'dave@example.com');
   `);
   await db.exec(await readSchema());
   return db;
 };
+
+/** Another account, as when someone signs up. */
+export const addAuthUser = (db, id, email) => db.query('insert into auth.users values ($1, $2) on conflict do nothing', [id, email]);
+
+/** Run as the database owner, the way Supabase's Table Editor would (for checking what's stored). */
+export const asOwner = async (db, sql, params = []) => (await db.query(sql, params)).rows;
 
 /**
  * Run one statement the way the browser would: as `authenticated` with that user's id, or as

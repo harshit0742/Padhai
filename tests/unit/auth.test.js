@@ -61,4 +61,7 @@ test('Supabase errors become plain sentences', () => {
   assert.match(errorMessage(400, { code: 'P0001', message: 'There is too much data to save' }), /too big/);
   assert.match(errorMessage(503, null), /isn’t answering/);
   assert.match(errorMessage(400, { message: 'something odd' }), /Something went wrong/);
+  // A friends function's own sentence is shown as it is; database errors are not
+  assert.equal(errorMessage(400, { code: 'P0001', message: 'That handle is taken. Try another one.' }), 'That handle is taken. Try another one.');
+  assert.match(errorMessage(400, { code: '23505', message: 'duplicate key value violates unique constraint.' }), /Something went wrong/);
 });

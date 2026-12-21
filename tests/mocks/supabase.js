@@ -1,13 +1,20 @@
 // A pretend Supabase for browser tests: accounts (with email confirmation, like Padhai's real
-// project) and the padhai_ functions from supabase/schema.sql, kept in memory in the test.
-// One server can be shared by several pages, so a test can play two devices on one account.
+// project) and the padhai_ functions from supabase/schema.sql.
+// One server can be shared by several pages, so a test can play two devices on one account,
+// or two friends. Sync (pull, push, unsave) is copied here in JavaScript, so tests can look at
+// `saves`. Every other padhai_ function (friends) runs the real schema.sql in PGlite, a local
+// Postgres started on the first such call, so the browser tests check the real privacy rules.
 //
 //   const server = fakeSupabase();
 //   await server.attach(page);                 // config.js points at it, requests go to it
 //   server.addUser('a@b.co', 'password1');     // a confirmed account
 //   await page.goto(server.confirmLink('a@b.co'));   // as if the email link was clicked
 
+import { addAuthUser, as, startDb } from '../db/db.js';
+
 export const SUPABASE_URL = 'https://padhai-test.supabase.co';
+/** The id of the nth account made on a fake server (1, 2, …), a uuid like Supabase's. */
+export const userId = n => `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`;
 export const SUPABASE_KEY = 'sb_publishable_test';
 
 const CORS = {
@@ -24,6 +31,21 @@ export const fakeSupabase = () => {
   const calls = [];
   let counter = 0;
   let down = false;
+  let database = null;
+
+  // The real schema, started once per fake server, with every account so far in auth.users
+  const db = async () => {
+    database ??= startDb();
+    const ready = await database;
+    for (const user of users.values()) await addAuthUser(ready, user.id, user.email);
+    return ready;
+  };
+  const runSql = async (uid, name, args) => {
+    const names = Object.keys(args);
+    const sql = `select public.${name}(${names.map((key, index) => `${key} => $${index + 1}`).join(', ')}) as result`;
+    const [row] = await as(await db(), uid, sql, names.map(key => args[key]));
+    return row.result;
+  };
 
   const userById = id => [...users.values()].find(user => user.id === id);
   const issue = user => {
@@ -69,7 +91,7 @@ export const fakeSupabase = () => {
     },
   };
 
-  const handle = request => {
+  const handle = async request => {
     if (request.method() === 'OPTIONS') return { status: 204, headers: CORS, body: '' };
     const url = new URL(request.url());
     const path = url.pathname;
@@ -81,7 +103,7 @@ export const fakeSupabase = () => {
       const existing = users.get(body.email);
       if (existing?.confirmed) return json(200, { id: 'obfuscated', email: body.email });
       if (String(body.password ?? '').length < 6) return authError(422, 'weak_password', 'Password should be at least 6 characters.');
-      users.set(body.email, { id: existing?.id ?? `user-${users.size + 1}`, email: body.email, password: body.password, confirmed: false, redirectTo: url.searchParams.get('redirect_to') });
+      users.set(body.email, { id: existing?.id ?? userId(users.size + 1), email: body.email, password: body.password, confirmed: false, redirectTo: url.searchParams.get('redirect_to') });
       return json(200, { id: users.get(body.email).id, email: body.email, confirmation_sent_at: new Date().toISOString() });
     }
     if (path === '/auth/v1/recover') {
@@ -117,15 +139,15 @@ export const fakeSupabase = () => {
       return json(204);
     }
     const rpc = path.match(/^\/rest\/v1\/rpc\/(padhai_\w+)$/);
-    if (rpc && rpcs[rpc[1]]) {
+    if (rpc) {
       const token = (request.headers().authorization ?? '').replace(/^Bearer /, '');
       if (token && token !== SUPABASE_KEY && !access.has(token)) return json(401, { code: 'PGRST303', message: 'JWT expired' });
       const uid = access.get(token);
       if (!uid) return json(400, { code: 'P0001', message: 'Please sign in' });
       try {
-        return json(200, rpcs[rpc[1]](uid, body));
+        return json(200, rpcs[rpc[1]] ? rpcs[rpc[1]](uid, body) : await runSql(uid, rpc[1], body));
       } catch (error) {
-        return json(400, { code: 'P0001', message: error.message });
+        return json(400, { code: error.code ?? 'P0001', message: error.message });
       }
     }
     return json(404, { message: `No fake for ${request.method()} ${path}` });
@@ -137,7 +159,7 @@ export const fakeSupabase = () => {
     users,
     /** A confirmed account, ready to sign in to. */
     addUser: (email, password) => {
-      users.set(email, { id: `user-${users.size + 1}`, email, password, confirmed: true });
+      users.set(email, { id: userId(users.size + 1), email, password, confirmed: true });
     },
     /** The address a confirmation email's link lands on: the app, with tokens in the #hash. */
     confirmLink: email => {
@@ -169,7 +191,7 @@ export const fakeSupabase = () => {
           body: `export const SUPABASE_URL = '${SUPABASE_URL}';\nexport const SUPABASE_KEY = '${SUPABASE_KEY}';\nexport const GOOGLE_CLIENT_ID = '';\n`,
         }),
       );
-      await page.route(`${SUPABASE_URL}/**`, route => route.fulfill(handle(route.request())));
+      await page.route(`${SUPABASE_URL}/**`, async route => route.fulfill(await handle(route.request())));
     },
   };
 };

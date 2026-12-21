@@ -17,7 +17,7 @@ const input = ({ id, name, label, type, autocomplete, value = '', hint = '' }) =
   </div>`;
 
 /** Disable the dialog's buttons while a request is out, and say what's happening. */
-const busy = (api, label) => {
+export const busy = (api, label) => {
   const submit = api.form.querySelector('[data-dialog=submit]');
   const idle = submit.dataset.idle ?? submit.textContent;
   submit.dataset.idle = idle;
@@ -247,6 +247,7 @@ const signedInBody = user => {
       <button type="button" class="btn" id="change-password" data-account="password">Change password</button>
       <button type="button" class="btn" id="sign-out" data-account="sign-out">Sign out</button>
     </div>
+    <p class="section-note account-sharing">Friends see only what you choose. <a class="link-btn" href="#sharing" id="settings-sharing">Who sees what</a></p>
     ${status === 'removed' ? '' : '<p class="account-remove"><button type="button" class="link-btn danger" id="remove-copy" data-account="remove-copy">Remove my saved copy from the account</button></p>'}`;
 };
 

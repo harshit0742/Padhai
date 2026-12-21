@@ -79,5 +79,7 @@ export const errorMessage = (status, body) => {
   if (text === 'Please sign in' || status === 401 || code === 'refresh_token_not_found' || code === 'session_not_found') return 'You’ve been signed out. Sign in again to keep syncing.';
   if (text === 'There is too much data to save') return 'Your data is too big to save to your account. Remove some long notes or old items, then try again.';
   if (status >= 500) return 'Padhai’s server isn’t answering right now. Try again in a minute.';
+  // A padhai_ function refused with its own plain sentence (raise exception in schema.sql)
+  if (body?.code === 'P0001' && /[.!?]$/.test(text) && text.length <= 200) return text;
   return 'Something went wrong. Try again, and if it keeps happening, sign out and back in.';
 };

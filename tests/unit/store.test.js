@@ -271,6 +271,16 @@ test('migration 9: topics and chapters get a doneAt date, kept only when they ar
   assert.equal(c2.done, true, 'the tick itself is kept');
 });
 
+test('migration 10: sharing choices start as Only me, and good choices are kept', () => {
+  const base = { prefs: {}, terms: [], subjects: [], schemes: [{ id: 's' }], tasks: [], slots: [], ev: [], focus: [], habits: [], journal: {}, cards: [], notes: [], res: [], books: [] };
+  const fresh = migrate({ version: 9, ...base });
+  assert.deepEqual(fresh.prefs.share, { progress: 'me', streak: 'me', tasks: 'me', exams: 'me', marks: 'me' });
+  const kept = migrate({ version: 9, ...base, prefs: { share: { progress: 'friends', streak: 'everyone', marks: 'world', extra: 'friends' } } });
+  assert.deepEqual(kept.prefs.share, { progress: 'friends', streak: 'everyone', tasks: 'me', exams: 'me', marks: 'me' });
+  assert.deepEqual(migrate({ version: 9, ...base, prefs: { share: 'all' } }).prefs.share.progress, 'me');
+  assert.deepEqual(migrate(structuredClone(kept)), kept, 'running it again changes nothing');
+});
+
 test('adopt takes in a copy from elsewhere: saved, migrated, keeps its time, and isn’t a local change', async () => {
   const { adopt, onSave, subscribe, S: before } = await import('../../js/store.js');
   const storage = memoryStorage();

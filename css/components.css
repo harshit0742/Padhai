@@ -745,6 +745,52 @@ a.material-title:hover { text-decoration: underline; text-underline-offset: 3px;
 .copy-counts, .copy-when { font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
 #sign-in { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .dialog-form[aria-busy=true] [data-dialog=submit] { opacity: .7; cursor: progress; }
+.account-sharing .link-btn { margin-left: 4px; }
+
+/* ---------- Friends, a friend's page, Who sees what ---------- */
+.btn.small { min-height: 36px; padding: 6px 14px; font-size: 14px; }
+.profile-line strong { color: var(--ink); overflow-wrap: anywhere; }
+.profile-line .link-btn { margin-left: 4px; }
+.people { list-style: none; margin: 0 0 28px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.person:has(.person-link) { padding: 0; }
+.person-link { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; padding: 12px 14px; border-radius: inherit; color: inherit; text-decoration: none; }
+.person-link:hover { background: color-mix(in srgb, var(--acc) 8%, transparent); }
+.person-link:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.person-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.person-name { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.person-handle, .share-muted { font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }
+.person-summary { flex-basis: 100%; font-size: 14px; color: var(--soft); }
+.person-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.people-blocked { margin: 0 0 28px; }
+.people-blocked summary { cursor: pointer; margin-bottom: 10px; color: var(--soft); font-weight: 600; }
+.share-card { display: flex; flex-direction: column; gap: 16px; margin-bottom: 18px; }
+.share-card > .report-stats { margin: 0; }
+.share-who { margin: 0; overflow-wrap: anywhere; }
+.share-empty { margin: 0; }
+.share-block { min-width: 0; }
+.share-heading { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.share-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.share-subject { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) 3.2em; align-items: center; gap: 10px; }
+.share-subject-name { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.share-subject .dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--dot); }
+.share-pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); font-size: 14px; }
+.share-exam { display: flex; flex-wrap: wrap; gap: 2px 12px; overflow-wrap: anywhere; }
+.share-exam-date { min-width: 8.5em; font-weight: 600; color: var(--ink); }
+.share-mark { display: flex; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; }
+.share-mark .score { flex: none; font-variant-numeric: tabular-nums; }
+.score-zone .share-list, .share-overall { max-width: 560px; }
+.share-overall { margin: 10px 0 0; font-weight: 600; color: var(--ink); }
+.share-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-bottom: 28px; }
+.share-kind { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); min-width: 0; }
+/* A floated legend sits inside the box instead of on its border */
+.share-kind-label { float: left; width: 100%; padding: 0; font-weight: 600; color: var(--ink); }
+.share-kind .field-hint { clear: both; margin: 0 0 10px; padding-top: 2px; }
+.share-profile-actions { margin-bottom: 28px; }
+@media (max-width: 420px) {
+  .share-subject { grid-template-columns: minmax(0, 1fr) 3.2em; }
+  .share-subject .progress { grid-column: 1 / -1; grid-row: 2; }
+}
 
 /* ---------- Printing (Reports, and any page): just the page, on white ---------- */
 @media print {
