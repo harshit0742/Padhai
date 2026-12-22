@@ -44,3 +44,14 @@ test('Clear everything keeps only how Padhai looks', () => {
   assert.equal(cleared.terms.length, 1);
   assert.equal(cleared.example, false);
 });
+
+test('a backup keeps Recently deleted, and an old backup gets an empty one', () => {
+  const entry = { id: 'e1', at: '2026-12-20', list: 'tasks', kind: 'Task', name: 'Revise', index: 0, item: { id: 't9', title: 'Revise' } };
+  const state = { ...exampleState(new Date('2026-12-20T10:00:00')), example: false, trash: [entry] };
+  const { text } = backupFile(state, '2026-12-20');
+  assert.deepEqual(readBackup(text).state.trash, [entry]);
+  const old = structuredClone(state);
+  delete old.trash;
+  old.version = 12;
+  assert.deepEqual(readBackup(JSON.stringify(old)).state.trash, []);
+});

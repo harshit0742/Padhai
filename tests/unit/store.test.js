@@ -309,6 +309,16 @@ test('migration 12: books get page progress, and text size and banner light get 
   assert.deepEqual(migrate(structuredClone(kept)), kept, 'running it again changes nothing');
 });
 
+test('migration 13: Recently deleted starts empty, and keeps only well-formed entries', () => {
+  const base = { prefs: {}, terms: [], subjects: [], schemes: [{ id: 's' }], tasks: [], books: [] };
+  assert.deepEqual(migrate({ version: 12, ...base }).trash, []);
+  const good = { id: 't1', at: '2026-12-20', list: 'tasks', kind: 'Task', name: 'Revise', index: 0, item: { id: 'x', title: 'Revise' } };
+  const mixed = migrate({ version: 12, ...base, trash: [good, null, { id: 't2', list: 'tasks', at: 'soon', item: { id: 'y' } }, { id: 't3', at: '2026-12-20', list: 'tasks' }] });
+  assert.deepEqual(mixed.trash, [good]);
+  assert.deepEqual(migrate({ version: 12, ...base, trash: 'junk' }).trash, []);
+  assert.deepEqual(migrate(structuredClone(mixed)), mixed, 'running it again changes nothing');
+});
+
 test('adopt takes in a copy from elsewhere: saved, migrated, keeps its time, and isn’t a local change', async () => {
   const { adopt, onSave, subscribe, S: before } = await import('../../js/store.js');
   const storage = memoryStorage();

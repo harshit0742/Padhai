@@ -4,6 +4,8 @@
 // tells the page to redraw and keeps a copy for Undo.
 import { toast } from './ui.js';
 import { presetSchemes } from './marks.js';
+import { today } from './dates.js';
+import { fileAway, readTrash, vanished } from './trash.js';
 
 export const KEY = 'padhai-v2';
 
@@ -132,6 +134,10 @@ export const migrations = [
     state.prefs.textSize = ['s', 'm', 'l', 'xl'].includes(state.prefs.textSize) ? state.prefs.textSize : 'm';
     state.prefs.ambient = state.prefs.ambient === true;
   },
+  /* 13 */ state => {
+    // From v1: Recently deleted. Deleted items wait here for 30 days (see js/trash.js).
+    state.trash = readTrash(state.trash);
+  },
 ];
 
 /** A short unique id for terms, subjects, chapters and topics. */
@@ -240,9 +246,16 @@ export const save = (storage = globalThis.localStorage) => {
  * With an undo label, a toast offers Undo.
  */
 export const edit = (change, undoLabel) => {
-  undoStack.push(structuredClone(S));
+  const before = structuredClone(S);
+  undoStack.push(before);
   if (undoStack.length > UNDO_LIMIT) undoStack.shift();
   change(S);
+  // A deletion ("Deleted Unit 2") files what vanished in Recently deleted. Clear everything,
+  // Restore and Start with my own use other words, so they don't flood it.
+  if (/^Deleted /.test(undoLabel ?? '')) {
+    const day = today();
+    S.trash = fileAway(S.trash, vanished(before, S, day, newId), day);
+  }
   save();
   notify();
   if (undoLabel) toast(undoLabel, { undo });
