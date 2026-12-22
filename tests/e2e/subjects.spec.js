@@ -34,11 +34,11 @@ test.describe('first visit', () => {
     expect(await page.evaluate(() => localStorage.getItem('padhai-v2'))).toBeNull();
   });
 
-  test('the sidebar term picker switches to the online degree', async ({ page }) => {
+  test('the term picker switches to the online degree', async ({ page }) => {
     await page.goto('/#subjects');
     await page.locator('#term-select').selectOption({ label: 'Online degree' });
     await expect(cards(page)).toHaveCount(4);
-    await expect(page.locator('#subjects-term')).toHaveValue('ex-iitm');
+    await expect(page.locator('#term-select')).toHaveValue('ex-iitm');
     await page.reload();
     await expect(cards(page)).toHaveCount(4);
     await expect(page.getByTestId('example-strip')).toBeVisible();
@@ -139,7 +139,7 @@ test.describe('subjects', () => {
     await page.goto('/#subjects');
     const name = '<img src=x onerror="document.title=1">';
     await addSubject(page, { name });
-    await expect(cards(page).locator('.subject-name')).toHaveText(name);
+    await expect(cards(page).locator('.tile-name')).toHaveText(name);
     await expect(cards(page).locator('img')).toHaveCount(0);
   });
 });
@@ -165,7 +165,7 @@ test.describe('terms', () => {
     await dialog(page).getByRole('button', { name: 'Save' }).click();
     await expect(page.locator('.toast').last()).toContainText('Moved Physics to Semester 2');
     await expect(cards(page)).toHaveCount(0);
-    await page.locator('#subjects-term').selectOption({ label: 'Semester 2' });
+    await page.locator('#term-select').selectOption({ label: 'Semester 2' });
     await expect(cards(page)).toContainText('Physics');
   });
 

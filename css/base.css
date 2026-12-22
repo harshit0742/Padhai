@@ -95,7 +95,7 @@ main { flex: 1; min-width: 0; }
 /* Folded sidebar: icons only, names as tooltips */
 @media (min-width: 681px) {
   body.slim .sidebar { padding-inline: 10px; }
-  body.slim .brand-mark, body.slim .who-name, body.slim .nav-link > span, body.slim .term-picker,
+  body.slim .brand-mark, body.slim .who-name, body.slim .nav-link > span,
   body.slim #library, body.slim .nav-more > summary .icon:last-child { display: none; }
   body.slim .nav-label { height: 0; margin: 10px 8px; overflow: hidden; border-top: 1px solid color-mix(in srgb, var(--sideink) 18%, transparent); }
   body.slim .nav-label-lib { display: none; }
@@ -151,6 +151,8 @@ main { flex: 1; min-width: 0; }
 .page-icon .icon { width: 30px; height: 30px; }
 .page-title { flex: 1 1 auto; min-width: 0; margin: 0; padding-top: 34px; font-size: 40px; line-height: 1.15; letter-spacing: .01em; color: var(--ink); overflow-wrap: anywhere; }
 .page-head .page-action { margin: 34px 0 0 auto; }
+.page-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 34px 0 0 auto; }
+.page-tools + .page-action { margin-left: 0; }
 .page-lead { margin: 14px 0 0; color: var(--soft); }
 .page-content { margin-top: 22px; }
 
@@ -176,6 +178,8 @@ main { flex: 1; min-width: 0; }
   .page[data-page=home] .banner { height: 150px; }
   .page-title { font-size: 32px; }
   .page-head .page-action { margin: 12px 0 0; flex-basis: auto; }
+  .page-tools { margin: 12px 0 0; }
+  .page-tools + .page-action { margin-left: auto; }
   .page-head:has(.page-action) .page-title { flex-basis: calc(100% - 80px); }
 
   .bottombar {
@@ -198,16 +202,6 @@ main { flex: 1; min-width: 0; }
   }
   .fab .icon { width: 26px; height: 26px; stroke-width: 2; }
 }
-
-/* ---------- sidebar term picker ---------- */
-.term-picker { padding: 0 4px 10px; }
-.term-label { display: block; margin: 0 6px 4px; font-size: 12px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--sidesoft); }
-.term-picker select {
-  width: 100%; min-height: 38px; padding: 6px 12px; font: inherit; font-size: 14px; font-weight: 500; color: var(--sideink);
-  background: color-mix(in srgb, var(--sideink) 8%, transparent); border: 1px solid color-mix(in srgb, var(--sideink) 20%, transparent); border-radius: 999px;
-}
-/* The open list uses the page's colours, so it stays readable on light themes with a dark sidebar */
-.term-picker option { color: var(--ink); background: var(--card); }
 
 /* ---------- sidebar library ---------- */
 .library, .lib-chapters, .lib-chapters ul { margin: 0; padding: 0; list-style: none; }

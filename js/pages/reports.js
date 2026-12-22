@@ -4,7 +4,7 @@ import { addDays, nice, today } from '../dates.js';
 import { formatNumber } from '../marks.js';
 import { duration } from '../focus.js';
 import { buildReport, weekOf, weekTitle } from '../reports.js';
-import { currentTerm } from '../features/terms.js';
+import { currentTerm, termSelect } from '../features/terms.js';
 import { subjectTag } from '../features/materials-ui.js';
 import { hueOf } from './subjects.js';
 
@@ -150,6 +150,7 @@ export default {
       {
         title: 'Reports',
         iconName: 'reports',
+        tools: termSelect(state),
         help: 'What a week or a whole term added up to. Print it, or save it as a PDF from the print window.',
         action: report.subjects.length ? { label: 'Print or save as PDF', id: 'print-report' } : null,
       },

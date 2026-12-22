@@ -1,4 +1,4 @@
-/* ---------- terms: current term, term picker, add and edit term dialogs ---------- */
+/* ---------- terms: current term, the page term picker, add and edit term dialogs ---------- */
 import { S, edit, newId } from '../store.js';
 import { dialog, esc, field, fieldError } from '../ui.js';
 
@@ -18,20 +18,17 @@ export const switchTerm = termId =>
     state.prefs.termId = termId;
   });
 
-/** Draw the sidebar's term picker. Call after every change, since terms can be added or renamed. */
-export const renderTermPicker = state => {
-  const host = document.getElementById('term-picker');
-  const hadFocus = document.activeElement?.id === 'term-select';
-  host.innerHTML = `
-    <label class="term-label" for="term-select">Term</label>
-    <select id="term-select">${termOptions(state, currentTerm(state).id)}</select>`;
-  if (hadFocus) document.getElementById('term-select').focus();
-};
+/** The term picker each term page shows (top right, as in v1). There is one per page, always #term-select. */
+export const termSelect = state =>
+  `<select id="term-select" class="term-select" aria-label="Term">${termOptions(state, currentTerm(state).id)}</select>`;
 
-/** Listen to the sidebar's term picker. Call once. */
+/** Listen to whichever page's term picker is showing. Call once. */
 export const initTermPicker = () =>
-  document.getElementById('term-picker').addEventListener('change', event => {
-    if (event.target.id === 'term-select') switchTerm(event.target.value);
+  document.addEventListener('change', event => {
+    if (event.target.id !== 'term-select') return;
+    switchTerm(event.target.value);
+    // The page redraws with the new term; keep the keyboard on the picker
+    document.getElementById('term-select')?.focus();
   });
 
 const LIMITS = { pct: { max: 100, step: 1 }, gpa: { max: 10, step: 0.1 } };

@@ -110,6 +110,6 @@ test('example data: the Goals page works for both example terms', async ({ page 
   await expect(page.getByTestId('goal-headline')).toContainText('SGPA');
   await expect(page.locator('[data-testid="goal-row"]')).toHaveCount(5);
   await expect(page.locator('.trend-plot svg')).toBeVisible();
-  await page.locator('#goals-term').selectOption({ label: 'Online degree' });
+  await page.locator('#term-select').selectOption({ label: 'Online degree' });
   await expect(page.locator('[data-testid="goal-row"]')).toHaveCount(4);
 });

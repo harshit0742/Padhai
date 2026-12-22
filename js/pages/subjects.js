@@ -1,50 +1,24 @@
 /* ---------- subjects: Subjects page, and the add and edit subject dialog ---------- */
 import { S, edit, newId } from '../store.js';
-import { dialog, esc, field, fieldError, illustration, pageLayout, progressBar } from '../ui.js';
+import { dialog, esc, field, fieldError, illustration, pageLayout, section } from '../ui.js';
 import { icon } from '../icons.js';
 import { progress } from '../chapters.js';
-import { currentTerm, formatTarget, openTermDialog, switchTerm, termOptions } from '../features/terms.js';
-import { schemeOptions, scoreLine } from '../features/marks-ui.js';
+import { currentTerm, formatTarget, openTermDialog, termOptions, termSelect } from '../features/terms.js';
+import { schemeOptions } from '../features/marks-ui.js';
+import { subjectTile } from '../features/subject-card.js';
 
 // The six subject colours from design/themes.css (--h0 … --h5)
 export const HUES = ['Copper', 'Rose', 'Sage', 'Blue', 'Gold', 'Lilac'];
 export const hueOf = subject => (Number.isInteger(subject.hue) && subject.hue >= 0 && subject.hue < HUES.length ? subject.hue : 0);
 
-const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const termTools = state => `
+  ${termSelect(state)}
+  <button type="button" class="btn" id="add-term" data-action="add-term">Add term</button>`;
 
-const subjectCard = subject => {
-  const { done, total, percent } = progress(subject);
-  const hue = `var(--h${hueOf(subject)})`;
-  return `
-    <article class="card subject-card" data-testid="subject-card" data-id="${esc(subject.id)}" style="--dot: ${hue}">
-      <div class="subject-head">
-        <span class="subject-dot" aria-hidden="true"></span>
-        <h2 class="subject-name"><a class="subject-link" href="#subject/${esc(subject.id)}">${esc(subject.name)}</a></h2>
-        <button type="button" class="icon-btn" id="edit-subject-${esc(subject.id)}" data-action="edit-subject" data-id="${esc(subject.id)}" aria-label="Edit ${esc(subject.name)}">${icon('edit')}</button>
-      </div>
-      <p class="subject-meta">${esc(plural(subject.credits, 'credit'))} · Target ${esc(subject.target)}%</p>
-      <p class="subject-score score-zone" data-testid="subject-score"><span class="score">${esc(scoreLine(subject))}</span></p>
-      ${
-        total
-          ? `${progressBar(done, total, `${subject.name} syllabus`, hue)}
-             <p class="subject-progress">${done} of ${plural(total, 'topic')} done · ${percent}%</p>`
-          : '<p class="subject-progress">No chapters yet</p>'
-      }
-    </article>`;
-};
-
-const termBar = (state, term) => `
-  <div class="term-bar">
-    <div class="field term-field">
-      <label for="subjects-term">Term</label>
-      <select id="subjects-term">${termOptions(state, term.id)}</select>
-    </div>
-    <p class="term-target">Target ${esc(formatTarget(term))}</p>
-    <div class="term-actions">
-      <button type="button" class="btn" id="edit-term" data-action="edit-term">Edit term</button>
-      <button type="button" class="btn" id="add-term" data-action="add-term">Add term</button>
-    </div>
-  </div>`;
+// The term's name heads the section card, with its target and Edit term in the bar
+const termRight = term => `
+  <span class="sec-right"><span class="term-target">Target ${esc(formatTarget(term))}</span>
+  <button type="button" class="link-btn" id="edit-term" data-action="edit-term">Edit term</button></span>`;
 
 const emptyState = term => `
   <section class="card empty-state" data-testid="subjects-empty">
@@ -158,9 +132,12 @@ export default {
         iconName: 'subjects',
         help: 'Every subject in the selected term, with your marks so far and how much of its syllabus you have finished.',
         action: { label: 'Add subject', id: 'add-subject' },
+        tools: termTools(state),
       },
-      `${termBar(state, term)}
-       ${subjects.length ? `<div class="subject-grid">${subjects.map(subjectCard).join('')}</div>` : emptyState(term)}`,
+      section(
+        { title: term.name, id: 'subjects-term-title', right: termRight(term) },
+        subjects.length ? `<div class="tile-grid">${subjects.map(subject => subjectTile(subject, state, { hue: hueOf(subject), editable: true })).join('')}</div>` : emptyState(term),
+      ),
     );
   },
   mount: root => {
@@ -171,9 +148,6 @@ export default {
       if (button.dataset.action === 'edit-subject') openSubjectDialog(button.dataset.id);
       if (button.dataset.action === 'edit-term') openTermDialog(currentTerm().id);
       if (button.dataset.action === 'add-term') openTermDialog();
-    });
-    root.addEventListener('change', event => {
-      if (event.target.id === 'subjects-term') switchTerm(event.target.value);
     });
   },
 };

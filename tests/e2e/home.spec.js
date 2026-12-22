@@ -10,8 +10,11 @@ test.beforeEach(async ({ page }) => {
 test('Home greets you, lists today, what is coming up, and each subject’s progress', async ({ page }) => {
   await seed(page, { ...exampleState(NOW), example: false });
   await page.goto('/#home');
-  await expect(page.locator('h1')).toHaveText('Good morning');
-  await expect(page.locator('.page-lead')).toContainText('Wednesday, 16 December');
+  await expect(page.locator('h1')).toHaveText('Home');
+  await expect(page.getByTestId('greeting')).toHaveText('Good morning. Here’s a calm look at today.');
+  // The date, and a kind word about the subject you're furthest through
+  await expect(page.locator('.page-lead')).toContainText('Wednesday, 16 December. You’re');
+  await expect(page.locator('.page-lead')).toContainText('Nice steady pace.');
 
   // Today: today's tasks plus the overdue one, with 1 of 4 done
   await expect(page.getByTestId('today-count')).toHaveText('1 of 4 done');
@@ -28,6 +31,9 @@ test('Home greets you, lists today, what is coming up, and each subject’s prog
   await expect(page.getByTestId('ring')).toHaveCount(5);
   await expect(page.getByTestId('ring').first()).toHaveAttribute('aria-label', 'Engineering Mathematics-I: 3 of 10 topics done, 30%');
   await expect(page.getByTestId('ring').first()).toContainText('Now 77.5% · A+');
+  // v1's status chip compares where you stand with the subject's own target
+  await expect(page.getByTestId('ring').first().getByTestId('subject-status')).toHaveText(/On track|Needs attention|A little behind/);
+  await expect(page.getByTestId('home-target')).not.toBeEmpty();
 });
 
 test('ticking a task on Home saves it', async ({ page }) => {
@@ -44,7 +50,7 @@ test('your name from Settings appears in the greeting', async ({ page }) => {
   await page.getByLabel('Your name').press('Enter');
   await expect(page.locator('.toast').first()).toContainText('Saved your name');
   await page.goto('/#home');
-  await expect(page.locator('h1')).toHaveText('Good morning, Harshit');
+  await expect(page.getByTestId('greeting')).toHaveText('Good morning, Harshit. Here’s a calm look at today.');
 });
 
 test('a first visit shows the example tasks on Home', async ({ page }) => {

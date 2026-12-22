@@ -57,7 +57,7 @@ test('create an account, confirm it from the email, and stay signed in after a r
   await page.goto(server.confirmLink('harshit@example.com'));
   await expect(toastWith(page, 'Your email is confirmed. You’re signed in as harshit@example.com.')).toBeVisible();
   await expect(page).toHaveURL(/#home$/);
-  await expect(page.locator('h1')).toHaveText(/Good (morning|afternoon|evening)/);
+  await expect(page.getByTestId('greeting')).toHaveText(/Good (morning|afternoon|evening)/);
   await expect(page.locator('#sign-in')).toHaveText('Harshit');
   expect((await session(page)).user.email).toBe('harshit@example.com');
 
@@ -174,7 +174,7 @@ test('change password, then sign out: the data stays on this device', async ({ p
   expect(await session(page)).toBeNull();
   expect(server.calls.some(call => call.path === '/auth/v1/logout')).toBe(true);
   await page.goto('/#subjects');
-  await expect(page.locator('.subject-card')).toHaveCount(5);
+  await expect(page.getByTestId('subject-card')).toHaveCount(5);
 
   // The new password works
   await signInWith(page, 'riya@example.com', 'battery-staple');

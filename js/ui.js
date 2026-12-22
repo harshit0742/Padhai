@@ -12,13 +12,15 @@ export const esc = (value = '') => String(value ?? '').replace(/[&<>"']/g, char 
  * at most one primary button on the right), an optional `lead` line, then the content.
  * `help` isn't shown on the page: the ? button in the top bar opens it in the help panel.
  * `action` is { label, id, href? } or omitted.
+ * `tools` is HTML from our own code (such as the term picker), shown on the right of the title row.
  */
-export const pageLayout = ({ title, iconName, help, lead, action }, content) => `
+export const pageLayout = ({ title, iconName, help, lead, action, tools }, content) => `
   <div class="banner"></div>
   <div class="page-body"${help ? ` data-help="${esc(help)}"` : ''}>
     <div class="page-head">
       <div class="page-icon" aria-hidden="true">${icon(iconName ?? 'home')}</div>
       <h1 class="page-title" tabindex="-1">${esc(title)}</h1>
+      ${tools ? `<div class="page-tools">${tools}</div>` : ''}
       ${action ? primaryButton(action) : ''}
     </div>
     ${lead ? `<p class="page-lead">${esc(lead)}</p>` : ''}
@@ -29,6 +31,16 @@ const primaryButton = ({ label, id, href }) =>
   href
     ? `<a class="btn primary page-action" id="${esc(id)}" href="${esc(href)}">${esc(label)}</a>`
     : `<button type="button" class="btn primary page-action" id="${esc(id)}" data-action="${esc(id)}">${esc(label)}</button>`;
+
+/**
+ * A section card with a header bar, as in v1: the title in spaced capitals on the left,
+ * `right` (a link or small button, HTML from our own code) on the right.
+ */
+export const section = ({ title, id, right = '', className = '', testId = '' }, body) => `
+  <section class="card sec${className ? ` ${className}` : ''}" aria-labelledby="${esc(id)}"${testId ? ` data-testid="${esc(testId)}"` : ''}>
+    <div class="sec-bar"><h2 class="section-label" id="${esc(id)}">${esc(title)}</h2>${right}</div>
+    <div class="sec-body">${body}</div>
+  </section>`;
 
 /** A progress bar with a text alternative. `color` is a CSS value such as 'var(--h2)'. */
 export const progressBar = (done, total, label, color) => {

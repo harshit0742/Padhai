@@ -232,6 +232,8 @@ test.describe('sidebar Library', () => {
     await page.goto('/#subject/ex-physics');
     await expect(page.locator('#lib-ex-physics')).toBeVisible();
     await expect(page.locator('#library .lib-link[aria-current=page]')).toHaveText('Engineering Physics-I');
+    // The term picker is on the term pages now, not in the sidebar
+    await page.goto('/#subjects');
     await page.locator('#term-select').selectOption({ label: 'Online degree' });
     await expect(page.locator('#library .lib-link')).toHaveCount(4);
   });

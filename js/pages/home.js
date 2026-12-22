@@ -1,12 +1,14 @@
-/* ---------- home: your day at a glance ---------- */
-import { esc, pageLayout } from '../ui.js';
-import { nice, today } from '../dates.js';
+/* ---------- home: your day at a glance, laid out like v1's dashboard ---------- */
+import { esc, pageLayout, section } from '../ui.js';
+import { nice, today, weekStart } from '../dates.js';
 import { progress } from '../chapters.js';
 import { deadlines, inTab, sortTasks } from '../tasks.js';
-import { currentTerm } from '../features/terms.js';
+import { niceTime, slotTitle, weekDays } from '../timetable.js';
+import { currentTerm, termSelect } from '../features/terms.js';
 import { bindTasks, openTaskDialog, quickAddDefaults, taskList } from '../features/tasks-ui.js';
-import { scoreLine } from '../features/marks-ui.js';
+import { subjectTile } from '../features/subject-card.js';
 import { hueOf } from './subjects.js';
+import { headline, planFor } from './goals.js';
 import { focusCard } from '../features/focus.js';
 import { bindHabits, habitsCard } from '../features/habits-ui.js';
 
@@ -22,18 +24,6 @@ export const greeting = (name, now = new Date()) => {
 
 const longDate = (now = new Date()) => now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
-/** A progress ring: a circle that fills as topics get done. */
-const ring = (percent, color) => {
-  const radius = 22;
-  const length = 2 * Math.PI * radius;
-  return `
-    <svg class="ring" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true" focusable="false">
-      <circle class="ring-track" cx="28" cy="28" r="${radius}"/>
-      <circle class="ring-fill" cx="28" cy="28" r="${radius}" style="stroke: ${color}" stroke-dasharray="${((percent / 100) * length).toFixed(1)} ${length.toFixed(1)}" transform="rotate(-90 28 28)"/>
-      <text class="ring-text" x="28" y="32" text-anchor="middle">${percent}%</text>
-    </svg>`;
-};
-
 const todayCard = (state, day) => {
   const tasks = sortTasks(state.tasks.filter(task => inTab(task, 'today', day)), day);
   const open = tasks.filter(task => !task.done);
@@ -43,8 +33,8 @@ const todayCard = (state, day) => {
   return `
     <section class="card home-card" aria-labelledby="home-today">
       <div class="section-head">
-        <h2 class="section-label" id="home-today">Today</h2>
-        ${note ? `<span class="home-note" data-testid="today-count">${esc(note)}</span>` : ''}
+        <h2 class="section-label" id="home-today">Today’s tasks</h2>
+        <span class="sec-right">${note ? `<span class="home-note" data-testid="today-count">${esc(note)}</span>` : ''}<a href="#tasks">All tasks</a></span>
       </div>
       ${
         tasks.length
@@ -81,31 +71,54 @@ const comingCard = (state, day) => {
 
 const subjectsCard = (state, term) => {
   const subjects = state.subjects.filter(subject => subject.termId === term.id);
-  if (!subjects.length) {
-    return `
-      <section class="card home-card" aria-labelledby="home-subjects">
-        <h2 class="section-label" id="home-subjects">Subjects</h2>
-        <p class="empty-note home-empty">Add your subjects on the Subjects page to see their progress here.</p>
-      </section>`;
-  }
-  const items = subjects
-    .map(subject => {
-      const { done, total, percent } = progress(subject);
+  return section(
+    { title: 'Subjects', id: 'home-subjects', right: '<a href="#subjects">All subjects</a>', className: 'home-subjects' },
+    subjects.length
+      ? `<div class="tile-grid">${subjects.map(subject => subjectTile(subject, state, { hue: hueOf(subject) })).join('')}</div>`
+      : '<p class="empty-note home-empty">A fresh page. Add your subjects on the Subjects page to see their progress here.</p>',
+  );
+};
+
+/** Today's classes and timed events, from the weekly timetable. */
+const classesCard = (state, day) => {
+  const week = weekDays(state, weekStart(day));
+  const todayRow = week.find(entry => entry.date === day);
+  const rows = (todayRow?.timed ?? [])
+    .map(item => {
+      const subject = item.kind === 'class' ? state.subjects.find(entry => entry.id === item.slot.subjectId) : null;
+      const title = item.kind === 'class' ? slotTitle(item.slot, state.subjects) : item.event.title;
+      const place = item.kind === 'class' ? item.slot.room : item.event.location;
       return `
-        <li>
-          <a class="ring-item" href="#subject/${esc(subject.id)}" data-testid="ring" aria-label="${esc(subject.name)}: ${done} of ${total} topics done, ${percent}%">
-            ${ring(percent, `var(--h${hueOf(subject)})`)}
-            <span class="ring-name">${esc(subject.name)}</span>
-            <span class="ring-score score-zone"><span class="score">${esc(scoreLine(subject, state))}</span></span>
-          </a>
+        <li class="class-row" data-testid="home-class"${subject ? ` style="--dot: var(--h${hueOf(subject)})"` : ''}>
+          <span class="class-time">${esc(niceTime(item.start))}</span>
+          <span class="class-title"><span class="subject-dot" aria-hidden="true"></span>${esc(String(title ?? '').slice(0, 120))}</span>
+          ${place ? `<span class="class-place">${esc(String(place).slice(0, 80))}</span>` : ''}
         </li>`;
     })
     .join('');
-  return `
-    <section class="card home-card home-subjects" aria-labelledby="home-subjects">
-      <h2 class="section-label" id="home-subjects">${esc(term.name)}: syllabus done</h2>
-      <ul class="ring-grid">${items}</ul>
-    </section>`;
+  return section(
+    { title: 'Today’s classes', id: 'home-classes', right: '<a href="#timetable">Timetable</a>' },
+    rows ? `<ul class="class-list">${rows}</ul>` : '<p class="empty-note home-empty" data-testid="classes-empty">No classes today. Add your week once on the Timetable page.</p>',
+  );
+};
+
+const targetCard = (state, term) => {
+  const { subjects, plan } = planFor(state, term);
+  const text = subjects.length ? headline(term, plan) : 'Add subjects with credits to this term to plan a goal.';
+  return section(
+    { title: 'Target tracker', id: 'home-target', right: '<a href="#goals">Explore what-ifs</a>' },
+    `<p class="home-big score-zone" data-testid="home-target"><span class="score">${esc(text)}</span></p>`,
+  );
+};
+
+/** The subject you're furthest through (and not finished), for a kind word under the greeting. */
+const paceLine = (state, term) => {
+  const best = state.subjects
+    .filter(subject => subject.termId === term.id)
+    .map(subject => ({ subject, percent: progress(subject).percent }))
+    .filter(item => item.percent > 0 && item.percent < 100)
+    .sort((a, b) => b.percent - a.percent)[0];
+  return best ? ` You’re ${best.percent}% through ${best.subject.name}. Nice steady pace.` : '';
 };
 
 export default {
@@ -116,15 +129,26 @@ export default {
     const term = currentTerm(state);
     return pageLayout(
       {
-        title: greeting(state.prefs.name),
+        title: 'Home',
         iconName: 'home',
-        lead: `${longDate()}. Here’s a calm look at today.`,
-        help: "Your day at a glance: today's tasks, what's due this week, a focus timer, your habits, and how far along each subject is.",
+        help: "Your day at a glance: each subject's progress, today's tasks, what's due this week, today's classes, your term goal, a focus timer and your habits.",
         action: { label: 'Add task', id: 'add-task' },
+        tools: state.terms.length > 1 ? termSelect(state) : '',
       },
-      `<div class="home-grid">${todayCard(state, day)}${comingCard(state, day)}</div>
-       <div class="home-grid">${focusCard(state)}${habitsCard(state)}</div>
-       ${subjectsCard(state, term)}`,
+      `<div class="home-hi">
+         <h2 class="home-greeting" data-testid="greeting">${esc(greeting(state.prefs.name))}. Here’s a calm look at today.</h2>
+         <p class="page-lead">${esc(longDate())}.${esc(paceLine(state, term))}</p>
+       </div>
+       <div class="dash">
+         <div class="dash-main">
+           ${subjectsCard(state, term)}
+           ${todayCard(state, day)}
+           ${comingCard(state, day)}
+           ${classesCard(state, day)}
+           ${targetCard(state, term)}
+         </div>
+         <div class="dash-side">${focusCard(state)}${habitsCard(state)}</div>
+       </div>`,
     );
   },
   mount: root => {

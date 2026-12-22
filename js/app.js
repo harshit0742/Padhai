@@ -38,7 +38,7 @@ import { bindReminders, initReminders, openReminders, reminderCard, updateBell }
 import { openTaskDialog, quickAddDefaults } from './features/tasks-ui.js';
 import { initLibrary, renderLibrary } from './features/library.js';
 import { exampleState, exampleStrip, bindExampleStrip } from './features/example.js';
-import { initTermPicker, renderTermPicker } from './features/terms.js';
+import { initTermPicker } from './features/terms.js';
 
 // Every page, by its #hash. Placeholders are replaced by real pages phase by phase.
 export const PAGES = {
@@ -114,13 +114,12 @@ const render = ({ focusTitle = false } = {}) => {
   window.dispatchEvent(new Event('padhai:painted'));
 };
 
-// Everything that depends on S: the theme, the term picker and the current page
+// Everything that depends on S: the theme, the sidebar and the current page
 const refresh = () => {
   applyTheme(S.prefs.theme);
   applySlim(S);
   // Hide scores blurs marks for when someone is looking over your shoulder
   document.body.classList.toggle('hide-scores', S.prefs.hideScores === true);
-  renderTermPicker(S);
   updateBell(S);
   updateAccountButton();
   render();

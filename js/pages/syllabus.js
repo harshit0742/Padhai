@@ -1,8 +1,8 @@
 /* ---------- syllabus: every chapter and topic in the current term, filtered by status ---------- */
-import { esc, illustration, pageLayout, progressBar } from '../ui.js';
+import { esc, illustration, pageLayout, progressBar, section } from '../ui.js';
 import { STATUSES, progress } from '../chapters.js';
 import { bindSyllabus, chapterCard } from '../features/syllabus.js';
-import { currentTerm } from '../features/terms.js';
+import { currentTerm, termSelect } from '../features/terms.js';
 import { hueOf } from './subjects.js';
 
 // Which status the student is filtering by. Kept on this device for this visit only.
@@ -30,6 +30,40 @@ const subjectSection = (subject, chosen) => {
     </section>`;
 };
 
+/**
+ * v1's Completion card: a donut where each subject's arc is its share of all the term's topics done,
+ * and a legend with each subject's count. The legend is the text alternative.
+ */
+const completion = subjects => {
+  const counts = subjects.map(subject => ({ subject, ...progress(subject) }));
+  const total = counts.reduce((sum, item) => sum + item.total, 0);
+  const done = counts.reduce((sum, item) => sum + item.done, 0);
+  let offset = 0;
+  const arcs = counts
+    .map(item => {
+      const share = total ? (item.done / total) * 100 : 0;
+      const start = offset;
+      offset += share;
+      // A 0.6 gap between arcs so neighbouring colours stay apart
+      return share ? `<circle class="donut-arc" cx="95" cy="95" r="74" pathLength="100" style="stroke: var(--h${hueOf(item.subject)})" stroke-dasharray="${Math.max(0.1, share - 0.6).toFixed(2)} 100" stroke-dashoffset="${(-start).toFixed(2)}" transform="rotate(-90 95 95)"/>` : '';
+    })
+    .join('');
+  const percent = total ? Math.round((done / total) * 100) : 0;
+  return section(
+    { title: 'Completion', id: 'syllabus-completion', testId: 'syllabus-completion' },
+    `<div class="donut-row">
+       <svg class="donut" viewBox="0 0 190 190" width="170" height="170" role="img" aria-label="${done} of ${total} topics done, ${percent}%">
+         <circle class="donut-track" cx="95" cy="95" r="74"/>${arcs}
+         <text class="donut-text" x="95" y="104" text-anchor="middle">${percent}%</text>
+       </svg>
+       <div class="donut-legend">
+         <p class="home-big">${done} of ${total} topic${total === 1 ? '' : 's'} done</p>
+         <ul>${counts.map(item => `<li style="--dot: var(--h${hueOf(item.subject)})"><span class="subject-dot" aria-hidden="true"></span>${esc(item.subject.name)} <span class="soft">${item.done}/${item.total}</span></li>`).join('')}</ul>
+       </div>
+     </div>`,
+  );
+};
+
 export default {
   title: 'Syllabus',
   iconName: 'syllabus',
@@ -48,9 +82,10 @@ export default {
       {
         title: 'Syllabus',
         iconName: 'syllabus',
+        tools: termSelect(state),
         help: `Every chapter and topic in ${term.name}. Change a status here, or open a topic for its notes.`,
       },
-      `${subjects.length ? chips : ''}${sections.trim() ? sections : empty}`,
+      `${subjects.length ? completion(subjects) + chips : ''}${sections.trim() ? sections : empty}`,
     );
   },
   mount: root => {

@@ -86,7 +86,7 @@ test('the Exams page shows every subject in the term and the SGPA so far', async
   expect((await saved(page)).subjects.find(subject => subject.id === 'ex-physics').scores.ie).toBe(20);
 
   // The online degree uses the IIT Madras formula
-  await page.locator('#exams-term').selectOption({ label: 'Online degree' });
+  await page.locator('#term-select').selectOption({ label: 'Online degree' });
   await expect(page.locator('.exam-subject')).toHaveCount(4);
   await expect(page.getByTestId('marks-ex-mds')).toContainText('IIT Madras BS');
 });

@@ -10,8 +10,7 @@ const MAIN_PAGES = [
   ['groups', 'Groups'],
   ['settings', 'Settings'],
   ['help', 'Help'],
-  // Home's heading is a greeting
-  ['home', /^Good (morning|afternoon|evening)$/],
+  ['home', 'Home'],
 ];
 
 test('opens on Home with the sidebar and top bar', async ({ page }) => {
@@ -21,7 +20,7 @@ test('opens on Home with the sidebar and top bar', async ({ page }) => {
   await expect(page.locator('#sidebar')).toBeVisible();
   await expect(page.locator('#sidebar-nav [data-route=home]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#save-status')).toHaveText('Saved');
-  await expect(page.locator('h1')).toHaveText(/^Good (morning|afternoon|evening)/);
+  await expect(page.locator('h1')).toHaveText('Home');
   await expect(page.locator('.bottombar')).toBeHidden();
 });
 

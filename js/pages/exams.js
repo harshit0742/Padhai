@@ -1,7 +1,7 @@
 /* ---------- exams: Exams & Grades, every subject's marks in the current term ---------- */
 import { esc, illustration, pageLayout } from '../ui.js';
 import { gpa, averagePercent, formatNumber } from '../marks.js';
-import { currentTerm, formatTarget, switchTerm, termOptions } from '../features/terms.js';
+import { currentTerm, formatTarget, termSelect } from '../features/terms.js';
 import { bindMarks, marksBlock, resultFor, standing } from '../features/marks-ui.js';
 import { hueOf } from './subjects.js';
 import { bindSchemes, schemeList } from '../features/scheme-editor.js';
@@ -43,13 +43,6 @@ export default {
   render: state => {
     const term = currentTerm(state);
     const subjects = state.subjects.filter(subject => subject.termId === term.id);
-    const picker = `
-      <div class="term-bar">
-        <div class="field term-field">
-          <label for="exams-term">Term</label>
-          <select id="exams-term">${termOptions(state, term.id)}</select>
-        </div>
-      </div>`;
     const body = subjects.length
       ? `${termSummary(term, subjects, state)}<div class="exam-list">${subjects.map(subject => subjectMarks(subject, state)).join('')}</div>`
       : `<section class="card empty-state" data-testid="exams-empty">
@@ -61,17 +54,15 @@ export default {
       {
         title: 'Exams & Grades',
         iconName: 'exams',
+        tools: termSelect(state),
         help: 'Type each mark as it comes in and leave the rest blank. Padhai works out your grade under each subject’s marking scheme and the marks you still need. Change a scheme with its pencil button.',
         action: subjects.length ? null : { label: 'Go to Subjects', id: 'go-subjects', href: '#subjects' },
       },
-      picker + body + schemeList(state),
+      body + schemeList(state),
     );
   },
   mount: root => {
     bindMarks(root);
     bindSchemes(root);
-    root.addEventListener('change', event => {
-      if (event.target.id === 'exams-term') switchTerm(event.target.value);
-    });
   },
 };

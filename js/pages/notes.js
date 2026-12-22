@@ -2,7 +2,7 @@
 import { esc, illustration, pageLayout } from '../ui.js';
 import { nice } from '../dates.js';
 import { excerpt, noteTitle } from '../materials.js';
-import { currentTerm } from '../features/terms.js';
+import { currentTerm, termSelect } from '../features/terms.js';
 import { matchesSubject, openNoteDialog, subjectFilter, subjectTag, validFilter } from '../features/materials-ui.js';
 
 let filter = 'all';
@@ -68,6 +68,7 @@ export default {
       {
         title: 'Notes',
         iconName: 'notes',
+        tools: state.terms.length > 1 ? termSelect(state) : '',
         help: 'Notes for each subject, plus the notes you’ve written on topics. Everything saves by itself.',
         action: { label: 'Add note', id: 'add-note' },
       },

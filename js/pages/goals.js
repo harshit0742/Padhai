@@ -2,7 +2,7 @@
 import { S, edit } from '../store.js';
 import { esc, field, fieldError, illustration, pageLayout } from '../ui.js';
 import { evaluate, formatNumber, gradeFor, planGoal } from '../marks.js';
-import { currentTerm, switchTerm, termOptions } from '../features/terms.js';
+import { currentTerm, termSelect } from '../features/terms.js';
 import { neededText, resultFor, schemeOf, standing } from '../features/marks-ui.js';
 import { bindTrend, trendCard } from '../features/trend-chart.js';
 import { bindTasks, openTaskDialog, taskList } from '../features/tasks-ui.js';
@@ -15,7 +15,7 @@ const pct = value => `${formatNumber(value)}%`;
 const goalText = (term, value) => (term.kind === 'gpa' ? `${formatNumber(value)} SGPA` : `${pct(value)} average`);
 
 /** The plan for the current term, worked out from its target. */
-const planFor = (state, term) => {
+export const planFor = (state, term) => {
   const subjects = state.subjects.filter(subject => subject.termId === term.id);
   const plan = planGoal(
     { kind: term.kind, target: Number(term.target) },
@@ -33,7 +33,7 @@ const changes = (state, term) => {
     .filter(({ subject, target }) => subject && Number(subject.target) !== target);
 };
 
-const headline = (term, plan) => {
+export const headline = (term, plan) => {
   if (plan.status === 'secured') return `Your goal of ${goalText(term, term.target)} is already secured with the marks you have.`;
   if (plan.status === 'out-of-reach') return `${goalText(term, term.target)} is out of reach now. The most still possible is ${goalText(term, plan.best)}.`;
   if (plan.status === 'empty') return 'Add subjects with credits to this term to plan a goal.';
@@ -108,13 +108,6 @@ export default {
   render: state => {
     const term = currentTerm(state);
     const subjects = state.subjects.filter(subject => subject.termId === term.id);
-    const picker = `
-      <div class="term-bar">
-        <div class="field term-field">
-          <label for="goals-term">Term</label>
-          <select id="goals-term">${termOptions(state, term.id)}</select>
-        </div>
-      </div>`;
     const body = subjects.length
       ? goalCard(state, term) + monthGoals(state) + trendCard(state, term)
       : `<section class="card empty-state" data-testid="goals-empty">
@@ -127,6 +120,7 @@ export default {
       {
         title: 'Goals',
         iconName: 'goals',
+        tools: termSelect(state),
         help: 'Set a goal for the term and Padhai shares it out: the % to aim for in each subject still open, counting credits and the marks you already have.',
         action: !subjects.length
           ? { label: 'Go to Subjects', id: 'go-subjects', href: '#subjects' }
@@ -134,14 +128,13 @@ export default {
             ? { label: 'Set these as subject targets', id: 'apply-targets' }
             : null,
       },
-      picker + body,
+      body,
     );
   },
   mount: root => {
     bindTrend(root);
     bindTasks(root);
     root.addEventListener('change', event => {
-      if (event.target.id === 'goals-term') switchTerm(event.target.value);
       if (event.target.id === 'goal-target') saveGoal(event.target.form);
     });
     root.addEventListener('submit', event => {
