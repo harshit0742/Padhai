@@ -121,6 +121,17 @@ export const migrations = [
     state.prefs.banner = banners.includes(state.prefs.banner) ? state.prefs.banner : 'plain';
     state.prefs.slim = typeof state.prefs.slim === 'boolean' ? state.prefs.slim : null;
   },
+  /* 12 */ state => {
+    // From v1: how far into each book you are (page of pages, pages unknown = null),
+    // the text size (s, m, l or xl) and the slow light that drifts across the banner.
+    state.books = (state.books ?? []).map(book => {
+      const pages = Number.isInteger(book.pages) && book.pages > 0 ? book.pages : null;
+      const page = Number.isFinite(book.page) && book.page > 0 ? Math.round(book.page) : 0;
+      return { ...book, pages, page: pages ? Math.min(page, pages) : page };
+    });
+    state.prefs.textSize = ['s', 'm', 'l', 'xl'].includes(state.prefs.textSize) ? state.prefs.textSize : 'm';
+    state.prefs.ambient = state.prefs.ambient === true;
+  },
 ];
 
 /** A short unique id for terms, subjects, chapters and topics. */

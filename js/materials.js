@@ -96,13 +96,33 @@ export const checkResource = (resource, typedUrl) =>
 
 /* ---------- books ---------- */
 
-export const makeBook = (values, id) => ({
-  id,
-  title: String(values.title ?? '').trim().slice(0, MAX_BOOK_TEXT),
-  author: String(values.author ?? '').trim().slice(0, MAX_BOOK_TEXT),
-  subjectId: values.subjectId || null,
-  status: BOOK_STATUSES.some(status => status.id === values.status) ? values.status : 'want',
-});
+export const MAX_BOOK_PAGES = 20_000;
+
+/** A whole number of pages from a form value: null when blank or not a positive number. */
+const wholePages = value => {
+  const number = Math.round(Number(value));
+  return String(value ?? '').trim() !== '' && Number.isFinite(number) && number > 0 ? Math.min(number, MAX_BOOK_PAGES) : null;
+};
+
+export const makeBook = (values, id) => {
+  const pages = wholePages(values.pages);
+  const page = wholePages(values.page) ?? 0;
+  return {
+    id,
+    title: String(values.title ?? '').trim().slice(0, MAX_BOOK_TEXT),
+    author: String(values.author ?? '').trim().slice(0, MAX_BOOK_TEXT),
+    subjectId: values.subjectId || null,
+    status: BOOK_STATUSES.some(status => status.id === values.status) ? values.status : 'want',
+    pages,
+    page: pages ? Math.min(page, pages) : page,
+  };
+};
+
+/** How far through a book, 0–100 (a finished book is 100; unknown length is 0). */
+export const bookPercent = book => {
+  if (book.status === 'done') return 100;
+  return book.pages ? Math.round((Math.min(book.page ?? 0, book.pages) / book.pages) * 100) : 0;
+};
 
 export const checkBook = book => (book.title ? [] : [{ field: 'title', message: 'Write the book’s title.' }]);
 

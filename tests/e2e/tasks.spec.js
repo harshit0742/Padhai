@@ -143,6 +143,10 @@ test('the + button adds a task from any page, for the subject you are on', async
   await seed(page, own());
   await page.goto('/#subject/physics');
   await page.locator('#quick-add').click();
+  // v1's Add something menu
+  await expect(page.locator('#add-menu')).toBeVisible();
+  await page.locator('#add-menu-task').click();
+  await expect(page.locator('#add-menu')).toHaveCount(0);
   await expect(dialog(page).getByLabel('Subject')).toHaveValue('physics');
   await dialog(page).getByLabel('What needs doing').fill('Finish the lab journal');
   await dialog(page).getByRole('button', { name: 'Add task' }).click();
@@ -154,6 +158,7 @@ test('on a phone, the floating + adds a task', async ({ page }) => {
   await seed(page, own());
   await page.goto('/#tasks');
   await page.locator('#fab').click();
+  await page.locator('#add-menu-task').click();
   await expect(dialog(page).getByRole('heading', { name: 'Add task' })).toBeVisible();
 });
 
@@ -161,4 +166,30 @@ test('a task due yesterday says so in lower case', async ({ page }) => {
   await seed(page, own([task('Submit BEE assignment', { date: '2026-12-15' })]));
   await page.goto('/#tasks');
   await expect(page.getByTestId('tasks-overdue')).toContainText('Was due yesterday');
+});
+
+test('quick add puts a task in the tab you are on, and Move to today brings overdue tasks in', async ({ page }) => {
+  await seed(page, own([task('Old reading', { date: '2026-12-10' }), task('Last week’s sheet', { scope: 'week', date: '2026-12-07' })]));
+  await page.goto('/#tasks');
+  await page.locator('#task-quick-title').fill('Revise Gauss-Seidel');
+  await page.locator('#task-quick-title').press('Enter');
+  await expect(page.locator('.toast').first()).toContainText('Added');
+  await expect(page.locator('#task-quick-title')).toBeFocused();
+  expect((await saved(page)).tasks.at(-1)).toMatchObject({ title: 'Revise Gauss-Seidel', scope: 'day', date: '2026-12-16' });
+
+  await page.locator('#tab-week').click();
+  await page.locator('#task-quick-title').fill('Finish lab journal');
+  await page.locator('#task-quick-title').press('Enter');
+  expect((await saved(page)).tasks.at(-1)).toMatchObject({ title: 'Finish lab journal', scope: 'week', date: '2026-12-14' });
+
+  // An empty quick add does nothing
+  await page.locator('#task-quick-title').press('Enter');
+  expect((await saved(page)).tasks).toHaveLength(4);
+
+  await expect(page.getByTestId('tasks-overdue').getByTestId('task-row')).toHaveCount(2);
+  await page.locator('#carry-today').click();
+  await expect(page.locator('.toast', { hasText: 'Moved 2 tasks to today' })).toBeVisible();
+  await expect(page.getByTestId('tasks-overdue')).toHaveCount(0);
+  const moved = (await saved(page)).tasks.filter(item => ['Old reading', 'Last week’s sheet'].includes(item.id));
+  expect(moved.map(item => [item.scope, item.date])).toEqual([['day', '2026-12-16'], ['day', '2026-12-16']]);
 });

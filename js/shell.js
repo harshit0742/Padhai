@@ -1,18 +1,15 @@
 /* ---------- shell: sidebar, top bar, phone bottom bar and menu drawer ---------- */
 import { icon } from './icons.js';
-import { esc, toast } from './ui.js';
+import { esc } from './ui.js';
 import { S, edit, onSave } from './store.js';
 import { openHelpPanel } from './features/help-panel.js';
+import { openSearch } from './features/search-ui.js';
 
 const MAIN = ['home', 'subjects', 'exams', 'tasks', 'goals', 'calendar'];
 const SOCIAL = ['friends', 'groups'];
 const MORE = ['timetable', 'syllabus', 'notes', 'flashcards', 'resources', 'books', 'journal', 'reports'];
 const PHONE = ['home', 'subjects', 'tasks', 'goals', 'friends'];
 
-// Top bar buttons whose features come later. Each says honestly when it arrives.
-export const LATER = {
-  search: 'Search arrives in a later phase, once there are subjects and tasks to find.',
-};
 
 const $ = id => document.getElementById(id);
 
@@ -39,7 +36,7 @@ export const renderShell = pages => {
     route => `<a class="bottom-link" href="#${route}" data-route="${route}">${icon(pages[route].iconName)}<span>${esc(pages[route].title)}</span></a>`,
   ).join('');
 
-  $('search-btn').addEventListener('click', () => toast(LATER.search));
+  $('search-btn').addEventListener('click', openSearch);
   const quickAdd = () => window.dispatchEvent(new Event('padhai:quick-add'));
   $('quick-add').addEventListener('click', quickAdd);
   $('fab').addEventListener('click', quickAdd);

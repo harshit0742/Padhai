@@ -2,7 +2,7 @@
    Each page passes its one-line help to pageLayout(), which keeps it on .page-body as data-help. */
 import { esc } from '../ui.js';
 
-const SHORTCUTS = 'N or + to add a task, Ctrl K to search, Esc to close a window.';
+const SHORTCUTS = 'N to add a task, + to add anything else, Ctrl K to search, Esc to close a window.';
 
 export const openHelpPanel = () => {
   document.getElementById('help-panel')?.remove();

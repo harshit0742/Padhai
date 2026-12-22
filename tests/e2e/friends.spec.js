@@ -14,6 +14,8 @@ const own = name => {
   return state;
 };
 const toastWith = (page, text) => page.locator('.toast', { hasText: text });
+// The fake server runs real SQL in PGlite, which is slow when many specs run at once.
+const SERVER_WAIT = { timeout: 15000 };
 const dialogButton = (page, name) => page.locator('dialog[open]').getByRole('button', { name, exact: true });
 
 const signIn = async (page, email) => {
@@ -21,7 +23,7 @@ const signIn = async (page, email) => {
   await page.locator('#account-email').fill(email);
   await page.locator('#account-password').fill(PASSWORD);
   await dialogButton(page, 'Sign in').click();
-  await expect(page.locator('#save-status')).toHaveText('Synced');
+  await expect(page.locator('#save-status')).toHaveText('Synced', SERVER_WAIT);
 };
 
 /** Sign in on the Friends page and set up a profile with the suggested sharing choices. */
@@ -72,13 +74,13 @@ test('two friends: set up, ask, accept, see only what is shared, change it, unfr
   const aman = await secondDevice(browser, server);
   await join(aman.page, server, { email: 'aman@example.com', name: 'Aman', handle: 'aman' });
   await addFriend(aman.page, '@Riya_K');
-  await expect(toastWith(aman.page, 'Sent a friend request to Riya')).toBeVisible();
+  await expect(toastWith(aman.page, 'Sent a friend request to Riya')).toBeVisible(SERVER_WAIT);
   await expect(aman.page.getByTestId('sent-request')).toContainText('@riya_k');
 
   await page.reload();
   await expect(page.getByTestId('request')).toContainText('Aman');
   await page.getByTestId('request').getByRole('button', { name: 'Accept' }).click();
-  await expect(toastWith(page, 'You and Aman are friends now')).toBeVisible();
+  await expect(toastWith(page, 'You and Aman are friends now')).toBeVisible(SERVER_WAIT);
   await expect(page.getByTestId('friend')).toContainText('Aman');
 
   await aman.page.reload();
@@ -96,7 +98,7 @@ test('two friends: set up, ask, accept, see only what is shared, change it, unfr
   // Riya shares her marks with friends; Aman sees them after the card is sent
   await page.goto('/#sharing');
   await page.locator('label[for=share-marks-friends]').click();
-  await expect(toastWith(page, 'Changed who sees this')).toBeVisible();
+  await expect(toastWith(page, 'Changed who sees this')).toBeVisible(SERVER_WAIT);
   await expect.poll(() => lastShare(server)?.p_aud.marks, { timeout: 10_000 }).toBe('friends');
   await aman.page.reload();
   await expect(aman.page.getByTestId('card-marks')).toBeVisible();
@@ -104,7 +106,7 @@ test('two friends: set up, ask, accept, see only what is shared, change it, unfr
   // Aman unfriends: Riya's friends-only card disappears for him
   await aman.page.locator('#unfriend').click();
   await dialogButton(aman.page, 'Unfriend').click();
-  await expect(toastWith(aman.page, 'Unfriended Riya')).toBeVisible();
+  await expect(toastWith(aman.page, 'Unfriended Riya')).toBeVisible(SERVER_WAIT);
   await expect(aman.page.getByTestId('friend-status')).toContainText('Not friends yet');
   await expect(aman.page.getByTestId('friend-shares-nothing')).toBeVisible();
   await page.goto('/#friends');
@@ -133,13 +135,13 @@ test('Add a friend explains a wrong handle, your own handle, and a request alrea
   await expect(page.locator('#friend-handle-error')).toContainText('3 to 20 letters');
   await page.locator('#friend-handle').fill('aman');
   await dialogButton(page, 'Send request').click();
-  await expect(toastWith(page, 'Sent a friend request to Aman')).toBeVisible();
+  await expect(toastWith(page, 'Sent a friend request to Aman')).toBeVisible(SERVER_WAIT);
   await addFriend(page, 'aman');
   await expect(page.locator('#friend-handle-error')).toHaveText('You’ve already asked Aman. It’s up to them now.');
   await dialogButton(page, 'Cancel').click();
   // Cancelling the request
   await page.getByTestId('sent-request').getByRole('button', { name: 'Cancel request' }).click();
-  await expect(toastWith(page, 'Cancelled your request to Aman')).toBeVisible();
+  await expect(toastWith(page, 'Cancelled your request to Aman')).toBeVisible(SERVER_WAIT);
   await expect(page.getByTestId('sent-request')).toHaveCount(0);
 
   // A handle someone else has is refused when setting up
@@ -176,7 +178,7 @@ test('blocking and reporting: the blocked person can’t find you any more', asy
   await page.locator('#report-person').click();
   await page.locator('#report-why').fill('Sends <b>rude</b> nudges');
   await dialogButton(page, 'Send report').click();
-  await expect(toastWith(page, 'Report sent, and blocked')).toBeVisible();
+  await expect(toastWith(page, 'Report sent, and blocked')).toBeVisible(SERVER_WAIT);
   await expect(page).toHaveURL(/#friends$/);
   await expect(page.getByTestId('friends-empty')).toBeVisible();
   await expect(page.getByTestId('blocked')).toContainText('People you blocked (1)');
@@ -190,9 +192,9 @@ test('blocking and reporting: the blocked person can’t find you any more', asy
   // Unblocking lets them find each other again
   await page.getByTestId('blocked').locator('summary').click();
   await page.getByTestId('blocked').getByRole('button', { name: 'Unblock' }).click();
-  await expect(toastWith(page, 'Unblocked Aman')).toBeVisible();
+  await expect(toastWith(page, 'Unblocked Aman')).toBeVisible(SERVER_WAIT);
   await addFriend(aman.page, 'riya_k');
-  await expect(toastWith(aman.page, 'Sent a friend request to Riya')).toBeVisible();
+  await expect(toastWith(aman.page, 'Sent a friend request to Riya')).toBeVisible(SERVER_WAIT);
 
   expect(aman.problems).toEqual([]);
   await aman.context.close();
@@ -235,7 +237,7 @@ test('Delete everything about me removes the profile and saved copy, and keeps t
   await expect(page.locator('#forget-sure-error')).toHaveText('Tick the box to say you understand.');
   await page.locator('#forget-sure').check();
   await dialogButton(page, 'Delete everything').click();
-  await expect(toastWith(page, 'Deleted your profile, friends and saved copy')).toBeVisible();
+  await expect(toastWith(page, 'Deleted your profile, friends and saved copy')).toBeVisible(SERVER_WAIT);
   expect(server.saves.size).toBe(0);
   expect((await saved(page)).prefs.name).toBe('Riya');
   await page.goto('/#friends');
@@ -267,7 +269,7 @@ for (const theme of ['dusk', 'plum']) {
       riya.prefs.share = { progress: 'friends', streak: 'everyone', tasks: 'me', exams: 'friends', marks: 'friends' };
       await join(page, server, { email: 'riya@example.com', name: 'Riya', handle: 'riya_k', state: riya });
       await addFriend(aman.page, 'riya_k');
-      await expect(toastWith(aman.page, 'Sent')).toBeVisible();
+      await expect(toastWith(aman.page, 'Sent')).toBeVisible(SERVER_WAIT);
       await page.reload();
       await expect(page.getByTestId('request')).toBeVisible();
       const fits = async name => {

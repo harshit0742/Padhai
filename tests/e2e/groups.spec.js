@@ -14,6 +14,8 @@ const own = (name, theme) => {
   return state;
 };
 const toastWith = (page, text) => page.locator('.toast', { hasText: text });
+// The fake server runs real SQL in PGlite, which is slow when many specs run at once.
+const SERVER_WAIT = { timeout: 15000 };
 const dialogButton = (page, name) => page.locator('dialog[open]').getByRole('button', { name, exact: true });
 const lastShare = server => server.rpcCalls('padhai_share').at(-1)?.body;
 
@@ -26,12 +28,12 @@ const join = async (page, server, { email, name, handle, theme }) => {
   await page.locator('#account-email').fill(email);
   await page.locator('#account-password').fill(PASSWORD);
   await dialogButton(page, 'Sign in').click();
-  await expect(page.locator('#save-status')).toHaveText('Synced');
+  await expect(page.locator('#save-status')).toHaveText('Synced', SERVER_WAIT);
   await page.locator('#set-up-profile').click();
   await page.locator('#profile-handle').fill(handle);
   for (const box of await page.locator('dialog[open] [name=share]').all()) await box.uncheck();
   await dialogButton(page, 'Create profile').click();
-  await expect(page.locator('#start-group')).toBeVisible();
+  await expect(page.locator('#start-group')).toBeVisible(SERVER_WAIT);
 };
 
 const startGroup = async (page, name) => {
@@ -83,7 +85,7 @@ test('start, join with consent, check in, share a task, nudge, promote and leave
   const aman = await secondDevice(browser, server);
   await join(aman.page, server, { email: 'aman@example.com', name: 'Aman', handle: 'aman' });
   await joinWithCode(aman.page, code, { untick: ['streak'] });
-  await expect(toastWith(aman.page, 'Joined Exam prep')).toBeVisible();
+  await expect(toastWith(aman.page, 'Joined Exam prep')).toBeVisible(SERVER_WAIT);
   await expect(aman.page.getByTestId('group-meta')).toContainText('2 people · You’re a member');
   await expect(aman.page.getByTestId('my-group-share')).toHaveText('You share Syllabus progress with this group.');
   // Aman shares nothing with friends, yet his card carries progress for the group
@@ -94,7 +96,7 @@ test('start, join with consent, check in, share a task, nudge, promote and leave
   await aman.page.locator('#checkin-minutes').selectOption('120');
   await aman.page.locator('#checkin-note').fill('Unit 2 done');
   await aman.page.locator('#check-in').click();
-  await expect(toastWith(aman.page, 'Checked in: 2 h today')).toBeVisible();
+  await expect(toastWith(aman.page, 'Checked in: 2 h today')).toBeVisible(SERVER_WAIT);
   await expect(aman.page.getByTestId('my-checkin')).toHaveText('You checked in: Studied 2 h today · Unit 2 done');
   await expect(aman.page.locator('#check-in')).toHaveText('Update check-in');
 
@@ -110,32 +112,32 @@ test('start, join with consent, check in, share a task, nudge, promote and leave
   await page.locator('#add-item').click();
   await page.locator('#item-title').fill('Solve the 2023 paper');
   await dialogButton(page, 'Add').click();
-  await expect(toastWith(page, 'Added task')).toBeVisible();
+  await expect(toastWith(page, 'Added task')).toBeVisible(SERVER_WAIT);
   await expect(page.getByTestId('group-item')).toContainText('0 of 2 done');
   await aman.page.reload();
   await aman.page.getByTestId('group-item').getByRole('checkbox').check();
-  await expect(toastWith(aman.page, 'Ticked off')).toBeVisible();
+  await expect(toastWith(aman.page, 'Ticked off')).toBeVisible(SERVER_WAIT);
   await expect(aman.page.getByTestId('group-item')).toContainText('1 of 2 done');
   await expect(aman.page.getByTestId('group-item').locator('.group-item-remove')).toHaveCount(0);
 
   // Nudge, once a day
   await page.reload();
   await amanRow.getByRole('button', { name: 'Nudge' }).click();
-  await expect(toastWith(page, 'Nudged Aman')).toBeVisible();
+  await expect(toastWith(page, 'Nudged Aman')).toBeVisible(SERVER_WAIT);
   await expect(amanRow.getByRole('button', { name: 'Nudged today' })).toBeDisabled();
   await aman.page.goto('/#groups');
   await expect(aman.page.getByTestId('nudges')).toContainText('Riya nudged you in Exam prep');
 
   // Promote, then Aman leaves
   await amanRow.getByRole('button', { name: 'Make admin' }).click();
-  await expect(toastWith(page, 'Aman is an admin now')).toBeVisible();
+  await expect(toastWith(page, 'Aman is an admin now')).toBeVisible(SERVER_WAIT);
   await expect(amanRow.locator('.badge')).toHaveText('Admin');
   await aman.page.getByTestId('group').getByRole('link').click();
   await expect(aman.page.locator('#edit-group')).toBeVisible();
   await expect(aman.page.locator('#close-group')).toHaveCount(0);
   await aman.page.locator('#leave-group').click();
   await dialogButton(aman.page, 'Leave group').click();
-  await expect(toastWith(aman.page, 'Left Exam prep')).toBeVisible();
+  await expect(toastWith(aman.page, 'Left Exam prep')).toBeVisible(SERVER_WAIT);
   await expect(aman.page).toHaveURL(/#groups$/);
   await expect(aman.page.getByTestId('groups-empty')).toBeVisible();
   await page.reload();
@@ -169,7 +171,7 @@ test('a wrong code is explained, changing what you share works, and the owner ca
   await page.locator('#group-share-streak').uncheck();
   await page.locator('#group-share-marks').check();
   await dialogButton(page, 'Save').click();
-  await expect(toastWith(page, 'Saved what you share with this group')).toBeVisible();
+  await expect(toastWith(page, 'Saved what you share with this group')).toBeVisible(SERVER_WAIT);
   await expect(page.getByTestId('my-group-share')).toHaveText('You share Syllabus progress and Marks with this group.');
   await expect.poll(() => Object.keys(lastShare(server)?.p_card ?? {}).sort()).toEqual(['marks', 'progress']);
 
@@ -183,7 +185,7 @@ test('a wrong code is explained, changing what you share works, and the owner ca
 
   await page.locator('#close-group').click();
   await dialogButton(page, 'Close group').click();
-  await expect(toastWith(page, 'Closed Mini project')).toBeVisible();
+  await expect(toastWith(page, 'Closed Mini project')).toBeVisible(SERVER_WAIT);
   await expect(page).toHaveURL(/#groups$/);
   await expect(page.getByTestId('groups-empty')).toBeVisible();
 
@@ -211,7 +213,7 @@ for (const theme of ['dusk', 'plum']) {
       await join(aman.page, server, { email: 'aman@example.com', name: 'Aman', handle: 'aman' });
       await joinWithCode(aman.page, code);
       await aman.page.locator('#check-in').click();
-      await expect(toastWith(aman.page, 'Checked in')).toBeVisible();
+      await expect(toastWith(aman.page, 'Checked in')).toBeVisible(SERVER_WAIT);
       await page.locator('#add-item').click();
       await page.locator('#item-title').fill('Solve the 2023 and 2024 question papers for every subject');
       await page.locator('#item-due').fill('2027-01-10');

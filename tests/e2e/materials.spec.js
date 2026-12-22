@@ -177,6 +177,14 @@ test('books: move a book between lists', async ({ page }) => {
   await expect(page.locator('#books-reading')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#books-reading .chip-count')).toHaveText('1');
   await expect(page.getByTestId('book-row')).toHaveCount(1);
+  // v1's ring shows how far you've read
+  await expect(page.getByTestId('book-row').getByRole('progressbar')).toHaveAttribute('aria-valuenow', '33');
+  await expect(page.getByTestId('book-row')).toContainText('Page 412 of 1240');
+  await page.locator('#book-edit-ex-book-1').click();
+  await page.locator('#book-page').fill('620');
+  await page.locator('dialog[open] button[type=submit]').click();
+  await expect(page.getByTestId('book-row')).toContainText('Page 620 of 1240');
+  expect((await saved(page)).books.find(book => book.id === 'ex-book-1').page).toBe(620);
   await page.locator('#book-status-ex-book-1').selectOption('done');
   await expect(toastWith(page, 'Moved Higher Engineering Mathematics to Finished')).toBeVisible();
   await expect(page.getByTestId('books-none')).toBeVisible();

@@ -1,7 +1,8 @@
 /* ---------- tasks: Today, This week and This month ---------- */
-import { esc, illustration, pageLayout } from '../ui.js';
+import { esc, illustration, pageLayout, toast } from '../ui.js';
 import { today } from '../dates.js';
-import { TABS, inTab, isOverdue, sortTasks } from '../tasks.js';
+import { S, edit, newId } from '../store.js';
+import { MAX_TASKS, MAX_TASK_TITLE, TABS, carryToToday, inTab, isOverdue, makeTask, sortTasks } from '../tasks.js';
 import { currentTerm } from '../features/terms.js';
 import { bindTasks, openTaskDialog, taskList } from '../features/tasks-ui.js';
 
@@ -17,13 +18,51 @@ const EMPTY = {
 
 const matchesSubject = task => subjectFilter === 'all' || (subjectFilter === 'none' ? !task.subjectId : task.subjectId === subjectFilter);
 
-const section = (title, tasks, state, day, testId) =>
+const section = (title, tasks, state, day, testId, extra = '') =>
   tasks.length
     ? `<section class="task-section" data-testid="${testId}" aria-label="${esc(title)}">
-        <h2 class="section-label">${esc(title)} <span class="count">${tasks.length}</span></h2>
+        <div class="section-head"><h2 class="section-label">${esc(title)} <span class="count">${tasks.length}</span></h2>${extra}</div>
         ${taskList(tasks, state, day)}
       </section>`
     : '';
+
+const QUICK_HINTS = { today: 'Add a task for today', week: 'Add a task for this week', month: 'Add a goal for this month' };
+
+// v1's quick add: type a task and press Enter. It lands in the tab you're on, with the subject you've filtered by.
+const quickAdd = () => `
+  <form class="quick-add" id="task-quick" novalidate>
+    <label class="sr-only" for="task-quick-title">${esc(QUICK_HINTS[tab])}</label>
+    <input id="task-quick-title" name="title" maxlength="${MAX_TASK_TITLE}" autocomplete="off" placeholder="${esc(QUICK_HINTS[tab])} and press Enter">
+    <button type="submit" class="btn">Add</button>
+  </form>`;
+
+const addQuick = form => {
+  const input = form.elements.title;
+  const title = input.value.trim();
+  if (!title) {
+    input.focus();
+    return;
+  }
+  if (S.tasks.length >= MAX_TASKS) {
+    toast(`You have ${MAX_TASKS} tasks. Delete some finished ones to add more.`);
+    return;
+  }
+  const subjectId = subjectFilter !== 'all' && subjectFilter !== 'none' ? subjectFilter : null;
+  const task = makeTask({ title, scope: tab === 'today' ? 'day' : tab, date: today(), subjectId }, newId());
+  edit(state => {
+    state.tasks.push(task);
+  }, 'Added');
+  // The page redraws; keep typing in the same box
+  document.getElementById('task-quick-title')?.focus();
+};
+
+const carry = () => {
+  const day = today();
+  const count = S.tasks.filter(task => !task.done && isOverdue(task, day)).length;
+  edit(state => {
+    state.tasks = carryToToday(state.tasks, day);
+  }, `Moved ${count} task${count === 1 ? '' : 's'} to today`);
+};
 
 export default {
   title: 'Tasks',
@@ -52,8 +91,9 @@ export default {
           <option value="none"${subjectFilter === 'none' ? ' selected' : ''}>No subject</option>
         </select>
       </div>`;
+    const carryButton = '<span class="sec-right"><span class="home-note">No rush. Bring these in when you’re ready.</span><button type="button" class="link-btn" id="carry-today" data-action="carry">Move to today</button></span>';
     const lists = shown.length
-      ? section('Overdue', late, state, day, 'tasks-overdue') + section('To do', open, state, day, 'tasks-open') + section('Done', done, state, day, 'tasks-done')
+      ? section('Overdue', late, state, day, 'tasks-overdue', carryButton) + section('To do', open, state, day, 'tasks-open') + section('Done', done, state, day, 'tasks-done')
       : `<section class="card empty-state" data-testid="tasks-empty">
           ${illustration()}
           <p class="empty-text">${esc(subjectFilter === 'all' ? EMPTY[tab] : 'No tasks for this subject here.')}</p>
@@ -65,7 +105,7 @@ export default {
         help: 'To-dos for today, this week and this month. Star what matters most, and move anything overdue to tomorrow with one tap.',
         action: { label: 'Add task', id: 'add-task' },
       },
-      `<div class="task-toolbar">${tabs}${filter}</div>${lists}`,
+      `<div class="task-toolbar">${tabs}${filter}</div>${quickAdd()}${lists}${tab === 'month' ? '<p class="section-note"><a href="#calendar">See this month on the calendar</a></p>' : ''}`,
     );
   },
   mount: root => {
@@ -77,11 +117,20 @@ export default {
         window.dispatchEvent(new Event('padhai:redraw'));
         return;
       }
+      if (event.target.closest('[data-action=carry]')) {
+        carry();
+        return;
+      }
       if (event.target.closest('[data-action=add-task]')) {
         const scope = tab === 'today' ? 'day' : tab;
         const subjectId = subjectFilter !== 'all' && subjectFilter !== 'none' ? subjectFilter : undefined;
         openTaskDialog({ defaults: { scope, subjectId } });
       }
+    });
+    root.addEventListener('submit', event => {
+      if (event.target.id !== 'task-quick') return;
+      event.preventDefault();
+      addQuick(event.target);
     });
     root.addEventListener('change', event => {
       if (event.target.id !== 'task-filter') return;

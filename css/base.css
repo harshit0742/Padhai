@@ -132,6 +132,15 @@ main { flex: 1; min-width: 0; }
 /* ---------- page: banner, then the title row over its lower edge ---------- */
 .banner { position: relative; height: 130px; overflow: hidden; background: var(--side); }
 .page[data-page=home] .banner { height: 210px; }
+/* v1's slow light across the banner (Settings → Text and banner) */
+.banner::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--hi) 70%, transparent), transparent 70%); }
+body.ambient .banner::after { animation: banner-light 16s ease-in-out infinite alternate; }
+@keyframes banner-light { from { opacity: .1; transform: translateX(-18%); } to { opacity: .8; transform: translateX(18%); } }
+@media (prefers-reduced-motion: reduce) { body.ambient .banner::after { animation: none; opacity: .35; } }
+/* Text size: the page content scales; the sidebar and top bar stay put */
+html[data-text=s] .page-body { zoom: .9; }
+html[data-text=l] .page-body { zoom: 1.15; }
+html[data-text=xl] .page-body { zoom: 1.3; }
 .banner > svg, .banner > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 [data-mode=dark] .banner > :is(svg:not(.scene-plain), img) { filter: brightness(.72); }
 .banner-btn {

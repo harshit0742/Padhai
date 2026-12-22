@@ -1,9 +1,10 @@
 /* ---------- reports: a week's or a term's summary, printable to PDF ---------- */
-import { esc, illustration, pageLayout } from '../ui.js';
+import { esc, illustration, pageLayout, progressBar, section } from '../ui.js';
 import { addDays, nice, today } from '../dates.js';
 import { formatNumber } from '../marks.js';
 import { duration } from '../focus.js';
-import { buildReport, weekOf, weekTitle } from '../reports.js';
+import { buildReport, recentActivity, weekOf, weekTitle } from '../reports.js';
+import { bindTrend, trendCard } from '../features/trend-chart.js';
 import { currentTerm, termSelect } from '../features/terms.js';
 import { subjectTag } from '../features/materials-ui.js';
 import { hueOf } from './subjects.js';
@@ -103,6 +104,59 @@ const marksList = (state, report) =>
       </section>`
     : '';
 
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/** v1's Summary: one plain sentence for the whole term, whichever report is showing. */
+const summary = (state, term) => {
+  const whole = buildReport(state, term.id, null);
+  const done = whole.subjects.reduce((sum, row) => sum + row.syllabus.done, 0);
+  const total = whole.subjects.reduce((sum, row) => sum + row.syllabus.total, 0);
+  const heading = whole.overall
+    ? `, heading for <span class="score">${esc(whole.overall.kind === 'gpa' ? `${formatNumber(whole.overall.value)} SGPA` : `${formatNumber(whole.overall.value)}%`)}</span>`
+    : '';
+  const who = state.prefs.name ? `${esc(state.prefs.name)}, ` : '';
+  return section(
+    { title: 'Summary', id: 'report-summary-heading', className: 'score-zone', testId: 'report-summary' },
+    `<p class="report-who">${who}${esc(term.name)}, ${esc(new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
+     <p class="home-big">${done} of ${plural(total, 'topic')} done${heading}.</p>`,
+  );
+};
+
+/** v1's Syllabus completion: one bar per subject. */
+const completion = report =>
+  section(
+    { title: 'Syllabus completion', id: 'report-completion-heading', testId: 'report-completion' },
+    `<ul class="report-bars">${report.subjects
+      .map(
+        row => `
+      <li style="--dot: var(--h${hueOf(row)})">
+        <span class="report-bar-name"><span class="subject-dot" aria-hidden="true"></span>${esc(row.name)}</span>
+        ${progressBar(row.syllabus.done, row.syllabus.total, `${row.name} syllabus`, `var(--h${hueOf(row)})`)}
+        <span class="report-bar-figure">${row.syllabus.percent}%</span>
+      </li>`,
+      )
+      .join('')}</ul>`,
+  );
+
+/** v1's Recent activity: the last ten things you finished. */
+const activity = (state, term) => {
+  const items = recentActivity(state, term.id, 10);
+  return section(
+    { title: 'Recent activity', id: 'report-activity-heading', testId: 'report-activity' },
+    items.length
+      ? `<ul class="activity-list">${items
+          .map(
+            item => `
+        <li class="activity-row" data-testid="activity-row">
+          <span class="activity-title">${esc(item.title)} <span class="report-soft">${esc(item.where)}</span></span>
+          <span class="activity-date">${esc(nice(item.date))}</span>
+        </li>`,
+          )
+          .join('')}</ul>`
+      : '<p class="empty-note">Finished topics and tasks will show here.</p>',
+  );
+};
+
 export default {
   title: 'Reports',
   iconName: 'reports',
@@ -139,8 +193,12 @@ export default {
           ${overallStat(report)}
         </div>
         ${focusNote}
+        ${summary(state, term)}
         ${subjectTable(report, isWeek)}
-        ${isWeek ? finishedList(state, report) + marksList(state, report) : '<p class="field-hint report-note">A term has no dates of its own, so this counts everything for its subjects, including topics finished before Padhai kept dates.</p>'}`
+        ${trendCard(state, term)}
+        ${completion(report)}
+        ${isWeek ? finishedList(state, report) + marksList(state, report) : '<p class="field-hint report-note">A term has no dates of its own, so this counts everything for its subjects, including topics finished before Padhai kept dates.</p>'}
+        ${activity(state, term)}`
       : `<section class="card empty-state" data-testid="reports-empty">
           ${illustration()}
           <p class="empty-text">See what you finished each week: topics, tasks and focus time.</p>
@@ -151,13 +209,14 @@ export default {
         title: 'Reports',
         iconName: 'reports',
         tools: termSelect(state),
-        help: 'What a week or a whole term added up to. Print it, or save it as a PDF from the print window.',
+        help: 'What a week or a whole term added up to: a summary, each subject, how your marks have moved, syllabus bars and what you finished lately. Print it, or save it as a PDF from the print window.',
         action: report.subjects.length ? { label: 'Print or save as PDF', id: 'print-report' } : null,
       },
       `<div class="page-toolbar report-toolbar">${chips}</div>${body}`,
     );
   },
   mount: root => {
+    bindTrend(root);
     root.addEventListener('click', event => {
       const chip = event.target.closest('[data-view]');
       if (chip) {

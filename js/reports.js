@@ -107,6 +107,23 @@ export const buildReport = (state, termId, range = null) => {
   };
 };
 
+/**
+ * v1's Recent activity: the newest finished topics (and ticked chapters) in the term, and tasks you
+ * ticked, by the date they were done. Undated items are left out. [{ date, title, where, kind }]
+ */
+export const recentActivity = (state, termId, limit = 10) => {
+  const subjects = state.subjects.filter(subject => subject.termId === termId);
+  const topics = subjects.flatMap(subject =>
+    finishedItems(subject, null)
+      .filter(item => typeof item.doneAt === 'string')
+      .map(item => ({ date: item.doneAt, title: item.title, where: subject.name, kind: 'topic' })),
+  );
+  const names = new Map(state.subjects.map(subject => [subject.id, subject.name]));
+  const tasks = (state.tasks ?? [])
+    .filter(task => task.done && typeof task.doneAt === 'string')
+    .map(task => ({ date: task.doneAt, title: task.title, where: names.get(task.subjectId) ?? 'Task', kind: task.kind === 'exam' ? 'exam' : 'task' }));
+  return [...topics, ...tasks].sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
+};
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 

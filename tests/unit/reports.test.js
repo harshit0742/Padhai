@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildReport, standingOf, weekOf } from '../../js/reports.js';
+import { buildReport, recentActivity, standingOf, weekOf } from '../../js/reports.js';
 import { exampleState } from '../../js/features/example.js';
 
 // Wednesday 16 December 2026: the week is Monday 14 to Sunday 20
@@ -86,4 +86,16 @@ test('week titles', async () => {
   assert.equal(weekTitle(weekOf('2026-12-16')), '14–20 December 2026');
   assert.equal(weekTitle(weekOf('2026-12-01')), '30 November – 6 December 2026');
   assert.equal(weekTitle(weekOf('2026-12-30')), '28 December 2026 – 3 January 2027');
+});
+
+test('recent activity lists the newest finished topics and tasks, newest first, capped', () => {
+  const items = recentActivity(state, 'ex-sem1', 4);
+  assert.equal(items.length, 4);
+  assert.deepEqual(items.map(item => item.date), [...items.map(item => item.date)].sort().reverse());
+  assert.ok(items.some(item => item.kind === 'task' && item.title === 'Revise De Moivre’s theorem'));
+  // Undated topics never show, and the other term's topics stay out
+  const all = recentActivity(state, 'ex-sem1', 100);
+  assert.ok(all.every(item => typeof item.date === 'string'));
+  assert.ok(all.filter(item => item.kind === 'topic').every(item => state.subjects.find(subject => subject.name === item.where)?.termId === 'ex-sem1'));
+  assert.deepEqual(recentActivity({ subjects: [], tasks: [] }, 'x'), []);
 });

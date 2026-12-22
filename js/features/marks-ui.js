@@ -159,13 +159,13 @@ const gradeList = (scheme, subject) => `
   </div>`;
 
 /** The subject page's planning card. Empty once every exam has a mark. */
-export const planBlock = (subject, state = S) => {
+export const planBlock = (subject, state = S, tools = '') => {
   const scheme = schemeOf(subject, state);
   const result = resultFor(subject, state);
   if (!scheme || result.error || !result.pending.length) return '';
   return `
     <section class="card plan-card score-zone" aria-labelledby="plan-heading">
-      <h2 class="section-label" id="plan-heading">Plan your marks</h2>
+      <div class="section-head"><h2 class="section-label" id="plan-heading">Plan your marks</h2>${tools}</div>
       <div class="plan-grid">${whatIf(subject, scheme, result)}${gradeList(scheme, subject)}</div>
     </section>`;
 };

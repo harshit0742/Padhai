@@ -72,6 +72,7 @@ test('an empty Home invites you to add a task', async ({ page }) => {
 test('Goals lists this month’s goals and adds one', async ({ page }) => {
   await seed(page, { ...exampleState(NOW), example: false });
   await page.goto('/#goals');
+  await page.locator('#goals-tab-mine').click();
   const goals = page.getByTestId('month-goals');
   await expect(goals.getByTestId('task-row')).toHaveText([/Finish Matrices before the End sem/, /Sleep by 11 on weeknights/]);
   await page.locator('#add-month-goal').click();

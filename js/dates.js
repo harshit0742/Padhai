@@ -52,3 +52,15 @@ export const shortDate = (text, now = new Date()) => {
   const label = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
   return date.getFullYear() === now.getFullYear() ? label : `${label} ${date.getFullYear()}`;
 };
+
+/** Whole days from one date string to another (negative if `to` is earlier). Safe across clock changes. */
+export const daysBetween = (from, to) => Math.round((parseYmd(to) - parseYmd(from)) / 86400000);
+
+/** A countdown for an exam card: 'Today', 'Tomorrow', 'In 5 days', or '3 days ago'. */
+export const countdown = (date, current) => {
+  const days = daysBetween(current, date);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  if (days === -1) return 'Yesterday';
+  return days > 0 ? `In ${days} days` : `${-days} days ago`;
+};

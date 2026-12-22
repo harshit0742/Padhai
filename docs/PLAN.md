@@ -74,7 +74,7 @@ Phase 2 deferred: personal goals (a list of your own goals, Phase 3 with Tasks),
 
 Phase 4 deferred: a Google Client ID in `js/config.js` (Harshit's Google Cloud setup, see the README; until then the panel explains the calendar-file route), and writing classes into Google Calendar directly (Padhai only reads; the timetable file covers adding classes). Google's sign-in script loads only when Connect is pressed. The week view became a row per day instead of seven columns, which were too narrow in the page width.
 
-Phase 3 deferred: browser notifications and a reminder time on each task (Phase 8, with the service worker), Google and .ics calendar events on the Calendar (Phase 4), and Ctrl K search (Phase 8). Home got its progress rings here, and personal goals became this month's goals on the Goals page.
+Phase 3 deferred: browser notifications and a reminder time on each task (Phase 8, with the service worker), Google and .ics calendar events on the Calendar (Phase 4), and Ctrl K search (Phase 8; done early in the v1 look work, together with Back up / Restore / Clear everything and the text size setting). Home got its progress rings here, and personal goals became this month's goals on the Goals page.
 
 The prompt for every phase has the same shape. Change only the number:
 

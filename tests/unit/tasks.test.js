@@ -3,7 +3,7 @@ process.env.TZ = 'Asia/Kolkata';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkTask, deadlines, dueDate, inTab, isOverdue, makeTask, monthEnd, moveToTomorrow, nextRepeat, setDone, sortTasks, taskRange } from '../../js/tasks.js';
+import { checkTask, deadlines, dueDate, inTab, isOverdue, makeTask, monthEnd, moveToTomorrow, carryToToday, nextRepeat, setDone, sortTasks, taskRange } from '../../js/tasks.js';
 
 // Wednesday 16 December 2026
 const TODAY = '2026-12-16';
@@ -140,4 +140,20 @@ test('deadlines: overdue first, then soonest; exams, tasks and topics within the
   assert.equal(items[2].topicPath, 'maths/t1');
   const examsOnly = deadlines(state, { today: TODAY, days: 7, kinds: { exams: true, tasks: false, topics: false } });
   assert.deepEqual(examsOnly.map(item => item.title), ['Maths IE']);
+});
+
+test('carryToToday brings every overdue task into today and leaves the rest alone', () => {
+  const list = [
+    task('late-day', { scope: 'day', date: '2026-12-10' }),
+    task('late-week', { scope: 'week', date: '2026-12-07' }),
+    task('late-done', { scope: 'day', date: '2026-12-10', done: true }),
+    task('future', { scope: 'day', date: '2026-12-20' }),
+  ];
+  const moved = carryToToday(list, TODAY);
+  assert.deepEqual(moved.map(item => [item.id, item.scope, item.date]), [
+    ['late-day', 'day', TODAY],
+    ['late-week', 'day', TODAY],
+    ['late-done', 'day', '2026-12-10'],
+    ['future', 'day', '2026-12-20'],
+  ]);
 });

@@ -1,5 +1,9 @@
-/* ---------- exams: Exams & Grades, every subject's marks in the current term ---------- */
+/* ---------- exams: Exams & Grades: upcoming exams, every subject's marks in the term, and the trend ---------- */
 import { esc, illustration, pageLayout } from '../ui.js';
+import { countdown, nice, today } from '../dates.js';
+import { sortTasks } from '../tasks.js';
+import { openTaskDialog, taskList, bindTasks } from '../features/tasks-ui.js';
+import { bindTrend, trendCard } from '../features/trend-chart.js';
 import { gpa, averagePercent, formatNumber } from '../marks.js';
 import { currentTerm, formatTarget, termSelect } from '../features/terms.js';
 import { bindMarks, marksBlock, resultFor, standing } from '../features/marks-ui.js';
@@ -37,32 +41,83 @@ const subjectMarks = (subject, state) => `
     ${marksBlock(subject, state)}
   </section>`;
 
+// Which tab is showing. Part of the view, not saved data. Scores comes first because marks are what most visits are for.
+let tab = 'scores';
+const TABS = [
+  { id: 'upcoming', label: 'Upcoming' },
+  { id: 'scores', label: 'Scores' },
+  { id: 'trends', label: 'Trends' },
+];
+
+const examCard = (task, state, day) => {
+  const subject = state.subjects.find(item => item.id === task.subjectId);
+  return `
+    <button type="button" class="card exam-card" data-action="edit-exam" data-id="${esc(task.id)}" data-testid="exam-card"${subject ? ` style="--dot: var(--h${hueOf(subject)})"` : ''}>
+      <span class="exam-when"><span class="exam-countdown">${esc(countdown(task.date, day))}</span> · ${esc(nice(task.date))}</span>
+      <span class="exam-title">${esc(task.title)}</span>
+      ${subject ? `<span class="exam-subject-name"><span class="subject-dot" aria-hidden="true"></span>${esc(subject.name)}</span>` : ''}
+    </button>`;
+};
+
+/** v1's Upcoming tab: exam cards with a countdown, and past exams folded away. */
+const upcoming = (state, day) => {
+  const exams = state.tasks.filter(task => task.kind === 'exam' && task.date);
+  const next = exams.filter(task => !task.done && task.date >= day).sort((a, b) => a.date.localeCompare(b.date));
+  const past = sortTasks(exams.filter(task => task.done || task.date < day), day).reverse();
+  return `
+    <div class="tab-tools"><button type="button" class="btn" id="add-exam" data-action="add-exam">Add exam</button></div>
+    ${next.length
+      ? `<div class="tile-grid exam-grid">${next.map(task => examCard(task, state, day)).join('')}</div>`
+      : `<section class="card empty-state" data-testid="exams-none">${illustration()}<p class="empty-text">No exams coming up.</p><p class="empty-note">Add your next exam to see a countdown here, on Home and in your reminders.</p></section>`}
+    ${past.length ? `<details class="card past-exams"><summary>Past exams <span class="count">${past.length}</span></summary>${taskList(past.slice(0, 50), state, day)}</details>` : ''}`;
+};
+
+const tabsBar = () => `
+  <div class="chips tabs" role="group" aria-label="Show">
+    ${TABS.map(item => `<button type="button" class="chip" id="exams-tab-${item.id}" data-tab="${item.id}" aria-pressed="${item.id === tab}">${item.label}</button>`).join('')}
+  </div>`;
+
 export default {
   title: 'Exams & Grades',
   iconName: 'exams',
   render: state => {
     const term = currentTerm(state);
     const subjects = state.subjects.filter(subject => subject.termId === term.id);
-    const body = subjects.length
-      ? `${termSummary(term, subjects, state)}<div class="exam-list">${subjects.map(subject => subjectMarks(subject, state)).join('')}</div>`
+    const day = today();
+    const scores = subjects.length
+      ? `<div class="exam-list">${subjects.map(subject => subjectMarks(subject, state)).join('')}</div>${schemeList(state)}`
       : `<section class="card empty-state" data-testid="exams-empty">
           ${illustration()}
           <p class="empty-text">Enter your ISE, IE and End sem marks and see exactly where you stand.</p>
           <p class="empty-note">${esc(term.name)} has no subjects yet. Add them on the Subjects page.</p>
         </section>`;
+    const shown = tab === 'upcoming' ? upcoming(state, day) : tab === 'trends' && subjects.length ? trendCard(state, term) : scores;
     return pageLayout(
       {
         title: 'Exams & Grades',
         iconName: 'exams',
         tools: termSelect(state),
-        help: 'Type each mark as it comes in and leave the rest blank. Padhai works out your grade under each subject’s marking scheme and the marks you still need. Change a scheme with its pencil button.',
+        help: 'Upcoming shows your next exams with a countdown. In Scores, type each mark as it comes in and leave the rest blank. Padhai works out your grade under each subject’s marking scheme and the marks you still need. Change a scheme with its pencil button.',
         action: subjects.length ? null : { label: 'Go to Subjects', id: 'go-subjects', href: '#subjects' },
       },
-      body + schemeList(state),
+      `${subjects.length ? termSummary(term, subjects, state) : ''}${tabsBar()}${shown}`,
     );
   },
   mount: root => {
     bindMarks(root);
     bindSchemes(root);
+    bindTasks(root);
+    bindTrend(root);
+    root.addEventListener('click', event => {
+      const tabButton = event.target.closest('[data-tab]');
+      if (tabButton) {
+        tab = tabButton.dataset.tab;
+        window.dispatchEvent(new Event('padhai:redraw'));
+        return;
+      }
+      if (event.target.closest('[data-action=add-exam]')) openTaskDialog({ defaults: { kind: 'exam' } });
+      const exam = event.target.closest('[data-action=edit-exam]');
+      if (exam) openTaskDialog({ taskId: exam.dataset.id });
+    });
   },
 };

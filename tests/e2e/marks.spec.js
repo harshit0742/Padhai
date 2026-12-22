@@ -125,3 +125,18 @@ test('hide scores blurs marks until focused, and is remembered', async ({ page }
   await page.locator('#hide-scores').uncheck();
   await expect(page.locator('body')).not.toHaveClass(/hide-scores/);
 });
+
+test('Exams & Grades: Upcoming shows exam cards with a countdown, and Trends shows the chart', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T10:00:00'));
+  await page.goto('/#exams');
+  await expect(page.locator('#exams-tab-scores')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#exams-tab-upcoming').click();
+  const card = page.getByTestId('exam-card').first();
+  await expect(card).toContainText('Engineering Mechanics IE');
+  await expect(card).toContainText('In 3 days');
+  await page.locator('#add-exam').click();
+  await expect(page.locator('dialog[open]').getByRole('radio', { name: 'Exam' })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await page.locator('#exams-tab-trends').click();
+  await expect(page.locator('.trend-plot svg')).toBeVisible();
+});

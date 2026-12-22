@@ -49,10 +49,10 @@ export const trendCard = (state, term) => {
     <section class="card trend-card score-zone" aria-labelledby="trend-heading">
       <div class="section-head">
         <h2 class="section-label" id="trend-heading">How your marks have moved</h2>
-        <div class="field trend-field">
-          <label for="trend-choice">Show</label>
-          <select id="trend-choice">${options}</select>
-        </div>
+        <span class="trend-field">
+          <label class="sr-only" for="trend-choice">Show</label>
+          <select id="trend-choice" class="term-select">${options}</select>
+        </span>
       </div>
       ${
         series.points.length

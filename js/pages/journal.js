@@ -47,7 +47,7 @@ export default {
         </section>
         ${habitsCard(state)}
       </div>
-      <section class="journal-past" aria-labelledby="journal-past-heading">
+      <section class="card journal-past" aria-labelledby="journal-past-heading">
         <h2 class="section-label" id="journal-past-heading">The last two weeks</h2>
         ${past.length
           ? `<ul class="journal-list">${past

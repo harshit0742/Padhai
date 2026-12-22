@@ -105,6 +105,9 @@ export const setDone = (tasks, taskId, done, { today, newId }) => {
 /** "Move to tomorrow": an overdue task becomes a day task for tomorrow. Nothing else changes. */
 export const moveToTomorrow = (task, today) => ({ ...task, scope: 'day', date: addDays(today, 1) });
 
+/** v1's Move to today: every overdue task that isn't done becomes a task for today. Others are untouched. */
+export const carryToToday = (tasks, today) => tasks.map(task => (!task.done && isOverdue(task, today) ? { ...task, scope: 'day', date: today } : task));
+
 /** A clean task from form values (title trimmed and capped, unknown values replaced). */
 export const makeTask = (values, id) => {
   const kind = KINDS.includes(values.kind) ? values.kind : 'task';

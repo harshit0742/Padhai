@@ -3,7 +3,7 @@ process.env.TZ = 'Asia/Kolkata';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ymd, today, parseYmd, addDays, weekStart, nice } from '../../js/dates.js';
+import { ymd, today, parseYmd, addDays, weekStart, nice, daysBetween, countdown } from '../../js/dates.js';
 
 test('the time zone is really India for these tests', () => {
   assert.equal(new Date(2026, 0, 1).getTimezoneOffset(), -330);
@@ -52,4 +52,17 @@ test('shortDate gives a short axis label, with the year only when it is not this
   const now = new Date(2026, 11, 19);
   assert.equal(shortDate('2026-08-28', now), '28 Aug');
   assert.equal(shortDate('2025-01-05', now), '5 Jan 2025');
+});
+
+test('daysBetween counts whole days, across months and years', () => {
+  assert.equal(daysBetween('2026-12-16', '2026-12-19'), 3);
+  assert.equal(daysBetween('2026-12-30', '2027-01-02'), 3);
+  assert.equal(daysBetween('2026-12-19', '2026-12-16'), -3);
+});
+
+test('countdown words for exam cards', () => {
+  assert.equal(countdown('2026-12-16', '2026-12-16'), 'Today');
+  assert.equal(countdown('2026-12-17', '2026-12-16'), 'Tomorrow');
+  assert.equal(countdown('2026-12-21', '2026-12-16'), 'In 5 days');
+  assert.equal(countdown('2026-12-13', '2026-12-16'), '3 days ago');
 });

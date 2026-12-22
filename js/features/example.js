@@ -110,9 +110,9 @@ const exampleResources = () => [
 ];
 
 const exampleBooks = () => [
-  { id: 'ex-book-1', subjectId: 'ex-maths', title: 'Higher Engineering Mathematics', author: 'B. S. Grewal', status: 'reading' },
-  { id: 'ex-book-2', subjectId: 'ex-bee', title: 'Basic Electrical Engineering', author: 'V. K. Mehta', status: 'want' },
-  { id: 'ex-book-3', subjectId: null, title: 'Atomic Habits', author: 'James Clear', status: 'done' },
+  { id: 'ex-book-1', subjectId: 'ex-maths', title: 'Higher Engineering Mathematics', author: 'B. S. Grewal', status: 'reading', pages: 1240, page: 412 },
+  { id: 'ex-book-2', subjectId: 'ex-bee', title: 'Basic Electrical Engineering', author: 'V. K. Mehta', status: 'want', pages: 680, page: 0 },
+  { id: 'ex-book-3', subjectId: null, title: 'Atomic Habits', author: 'James Clear', status: 'done', pages: 320, page: 320 },
 ];
 
 export const exampleState = (now = new Date()) => {

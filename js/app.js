@@ -1,9 +1,8 @@
 /* ---------- app: start-up, hash router, page registry, keyboard shortcuts ---------- */
 import { KEY, S, isFirstVisit, load, replace, subscribe } from './store.js';
 import { applyTheme, watchDeviceTheme } from './theme.js';
-import { renderShell, setCurrent, closeNav, LATER, applySlim } from './shell.js';
+import { renderShell, setCurrent, closeNav, applySlim } from './shell.js';
 import { bindBanner } from './features/banner.js';
-import { toast } from './ui.js';
 import { comingSoon, notFound } from './pages/coming.js';
 import settings from './pages/settings.js';
 import subjects from './pages/subjects.js';
@@ -39,6 +38,9 @@ import { openTaskDialog, quickAddDefaults } from './features/tasks-ui.js';
 import { initLibrary, renderLibrary } from './features/library.js';
 import { exampleState, exampleStrip, bindExampleStrip } from './features/example.js';
 import { initTermPicker } from './features/terms.js';
+import { openAddMenu } from './features/add-menu.js';
+import { applyLook } from './features/data-ui.js';
+import { openSearch, setSearchPages } from './features/search-ui.js';
 
 // Every page, by its #hash. Placeholders are replaced by real pages phase by phase.
 export const PAGES = {
@@ -118,6 +120,7 @@ const render = ({ focusTitle = false } = {}) => {
 const refresh = () => {
   applyTheme(S.prefs.theme);
   applySlim(S);
+  applyLook(S);
   // Hide scores blurs marks for when someone is looking over your shoulder
   document.body.classList.toggle('hide-scores', S.prefs.hideScores === true);
   updateBell(S);
@@ -153,7 +156,9 @@ const start = () => {
   initGroups();
   // The + buttons in the top bar and on phones add a task from any page
   window.addEventListener('padhai:reminders', openReminders);
-  window.addEventListener('padhai:quick-add', () => openTaskDialog({ defaults: quickAddDefaults() }));
+  // The + buttons ask what to add (v1's Add something); N adds a task straight away
+  window.addEventListener('padhai:quick-add', openAddMenu);
+  setSearchPages(PAGES);
   // A page can ask to be drawn again when only its own view changed (like a filter)
   window.addEventListener('padhai:redraw', () => render());
   // Another tab saved: pick up its copy so this tab never overwrites newer data
@@ -165,7 +170,14 @@ const start = () => {
   document.addEventListener('keydown', event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
-      toast(LATER.search);
+      openSearch();
+      return;
+    }
+    // N adds a task, unless you're typing somewhere or a window is open
+    const typing = event.target.closest?.('input, textarea, select, [contenteditable=true]');
+    if (event.key.toLowerCase() === 'n' && !event.ctrlKey && !event.metaKey && !event.altKey && !typing && !document.querySelector('dialog[open]')) {
+      event.preventDefault();
+      openTaskDialog({ defaults: quickAddDefaults() });
     }
   });
 };

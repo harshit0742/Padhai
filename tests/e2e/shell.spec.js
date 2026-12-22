@@ -81,12 +81,10 @@ test('a malformed address does not break the app', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('Page not found');
 });
 
-test('buttons for later phases say when they arrive, and Sign in explains when accounts aren’t set up', async ({ page }) => {
+test('Sign in explains when accounts aren’t set up', async ({ page }) => {
   await page.goto('/');
   await page.locator('#sign-in').click();
   await expect(page.locator('.toast')).toContainText('Accounts aren’t set up on this copy of Padhai yet.');
-  await page.keyboard.press('Control+k');
-  await expect(page.locator('.toast').last()).toContainText('Search arrives');
   // Pressing the same button again doesn't stack a second copy
   await page.locator('#sign-in').click();
   await page.locator('#sign-in').click();
@@ -163,4 +161,69 @@ test('the ? button opens help for the page you are on', async ({ page }) => {
   await page.locator('#help-btn').click();
   await page.locator('#help-guide').click();
   await expect(page.locator('h1')).toHaveText('Help');
+});
+
+test('Ctrl K searches everything: type, move with the arrow keys, open with Enter', async ({ page }) => {
+  await page.goto('/#home');
+  await page.keyboard.press('Control+k');
+  const input = page.locator('#search-input');
+  await expect(input).toBeFocused();
+  await expect(page.locator('#search-status')).toHaveText('Type to search everything in Padhai.');
+  await input.fill('matrix rank');
+  await expect(page.getByTestId('search-result').first()).toContainText('Rank of a matrix');
+  await expect(page.getByTestId('search-result').first()).toContainText('Topic');
+  await input.press('Enter');
+  await expect(page.locator('#search-panel')).toHaveCount(0);
+  await expect(page.locator('h1')).toHaveText('Rank of a matrix');
+
+  // The search box in the top bar opens it too; outside text is shown, never run
+  await page.locator('#search-btn').click();
+  await page.locator('#search-input').fill('<img src=x onerror=alert(1)>');
+  await expect(page.locator('#search-status')).toContainText('Nothing matches');
+  await page.locator('#search-input').fill('reports');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByTestId('search-result').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#search-panel')).toHaveCount(0);
+  // One Esc closes it even while the search box still has text in it
+  await page.keyboard.press('Control+k');
+  await page.locator('#search-input').fill('maths');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#search-panel')).toHaveCount(0);
+});
+
+test('N adds a task, but not while you are typing; + asks what to add', async ({ page }) => {
+  await page.goto('/#subjects');
+  await page.keyboard.press('n');
+  await expect(page.locator('dialog[open] h2')).toHaveText('Add task');
+  await page.keyboard.press('Escape');
+  await page.goto('/#settings');
+  await page.getByLabel('Your name').fill('n');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+
+  await page.locator('#quick-add').click();
+  await expect(page.locator('#add-menu .add-choice')).toHaveCount(8);
+  await page.locator('#add-menu-exam').click();
+  await expect(page.locator('dialog[open]').getByRole('radio', { name: 'Exam' })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await page.locator('#quick-add').click();
+  await page.locator('#add-menu-topics').click();
+  await expect(page.locator('dialog[open] h2')).toContainText(/chapters/i);
+  await page.keyboard.press('Escape');
+  // Esc closes the menu and gives focus back to the + button
+  await page.locator('#quick-add').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#add-menu')).toHaveCount(0);
+  await expect(page.locator('#quick-add')).toBeFocused();
+});
+
+test('a background redraw waits until a changed field has been left alone', async ({ page }) => {
+  await page.goto('/#tasks');
+  await page.locator('#task-quick-title').fill('Read chapter 3');
+  await page.locator('h1').click(); // the field loses focus, but its text isn't saved yet
+  await page.evaluate(() => import('/js/ui.js').then(ui => ui.redrawWhenFree()));
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#task-quick-title')).toHaveValue('Read chapter 3');
+  // Once the field has been quiet for a few seconds, the waiting redraw happens.
+  await expect(page.locator('#task-quick-title')).toHaveValue('', { timeout: 8000 });
 });

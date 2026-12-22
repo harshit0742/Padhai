@@ -95,3 +95,21 @@ test('outside text in a report is shown as text', async ({ page }) => {
   await expect(page.locator('.page-content img')).toHaveCount(0);
   await expect(page.getByTestId('report-topic').filter({ hasText: '<b>Roots</b>' })).toHaveCount(1);
 });
+
+test('v1’s report sections: summary, score trend graph, syllabus bars and recent activity', async ({ page }) => {
+  await seed(page, own({ prefs: { ...exampleState(NOW).prefs, name: 'Harshit' } }));
+  await page.goto('/#reports');
+  const summary = page.getByTestId('report-summary');
+  await expect(summary).toContainText('Harshit, Semester 1, 16 December 2026');
+  await expect(summary).toContainText(/\d+ of \d+ topics done, heading for [\d.]+ SGPA\./);
+  await expect(page.locator('.trend-plot svg')).toBeVisible();
+  const bars = page.getByTestId('report-completion').getByRole('progressbar');
+  await expect(bars).toHaveCount(5);
+  await expect(bars.first()).toHaveAttribute('aria-valuenow', '30');
+  const activity = page.getByTestId('activity-row');
+  await expect(activity).toHaveCount(10);
+  await expect(activity.first()).toContainText('Today');
+  // Hide scores blurs the "heading for" figure too
+  await page.evaluate(() => document.body.classList.add('hide-scores'));
+  await expect(summary.locator('.score')).toHaveCSS('filter', /blur/);
+});

@@ -7,6 +7,7 @@ import { icon } from '../icons.js';
 import { BREAK_LIMITS, STUDY_LIMITS, focusSettings } from '../focus.js';
 import { accountSection, bindAccount } from '../features/account-ui.js';
 import { applyFocusSettings } from '../features/focus.js';
+import { bindData, dataSection, lookSection } from '../features/data-ui.js';
 
 const GROUPS = [
   { id: 'signature', label: 'Signature' },
@@ -142,11 +143,12 @@ export default {
   iconName: 'settings',
   render: state =>
     pageLayout(
-      { title: 'Settings', iconName: 'settings', help: 'Choose how Padhai looks and what it shows. More settings arrive as Padhai grows.' },
-      accountSection() + profile(state.prefs) + themePicker(state.prefs.theme) + reminderSettings(state.prefs) + focusSection(state.prefs) + privacy(state.prefs),
+      { title: 'Settings', iconName: 'settings', help: 'Choose how Padhai looks and what it shows, and back up, restore or clear your data.' },
+      accountSection() + profile(state.prefs) + themePicker(state.prefs.theme) + lookSection(state.prefs) + reminderSettings(state.prefs) + focusSection(state.prefs) + privacy(state.prefs) + dataSection(),
     ),
   mount: root => {
     bindAccount(root);
+    bindData(root);
     root.addEventListener('submit', event => {
       if (event.target.id !== 'profile-form') return;
       event.preventDefault();

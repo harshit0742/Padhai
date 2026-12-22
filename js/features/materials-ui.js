@@ -197,7 +197,7 @@ export const resourceRow = (state, resource, { edit: editable = true } = {}) => 
 
 export const openBookDialog = ({ bookId, status = 'want' } = {}) => {
   const existing = S.books.find(item => item.id === bookId);
-  const start = existing ?? { title: '', author: '', subjectId: null, status };
+  const start = existing ?? { title: '', author: '', subjectId: null, status, pages: null, page: 0 };
   dialog({
     title: existing ? 'Edit book' : 'Add book',
     submitLabel: existing ? 'Save' : 'Add book',
@@ -209,9 +209,13 @@ export const openBookDialog = ({ bookId, status = 'want' } = {}) => {
       <div class="field">
         <label for="book-status">Status</label>
         <select id="book-status" name="status">${BOOK_STATUSES.map(item => `<option value="${item.id}"${item.id === start.status ? ' selected' : ''}>${item.label}</option>`).join('')}</select>
+      </div>
+      <div class="field-row">
+        ${field({ id: 'book-page', name: 'page', label: 'Page you’re on', type: 'number', value: start.page || '', attrs: 'min="0" step="1" inputmode="numeric" placeholder="0"' })}
+        ${field({ id: 'book-pages', name: 'pages', label: 'Pages in all (optional)', type: 'number', value: start.pages ?? '', attrs: 'min="1" step="1" inputmode="numeric"' })}
       </div>`,
     onSubmit: form => {
-      const book = makeBook(Object.fromEntries(['title', 'author', 'subjectId', 'status'].map(name => [name, form.elements[name].value])), existing?.id ?? newId());
+      const book = makeBook(Object.fromEntries(['title', 'author', 'subjectId', 'status', 'page', 'pages'].map(name => [name, form.elements[name].value])), existing?.id ?? newId());
       if (!fieldError(form, 'title', errorFor(checkBook(book), 'title'))) return false;
       if (existing) {
         edit(state => {

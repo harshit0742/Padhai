@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { INTERVALS, answer, boxCounts, checkCard, dueCards, dueText, makeCard, review, startQueue } from '../../js/cards.js';
-import { bookCounts, checkBook, checkResource, excerpt, guessKind, hostOf, makeBook, makeNote, makeResource, noteTitle, safeUrl } from '../../js/materials.js';
+import { bookCounts, bookPercent, checkBook, checkResource, excerpt, guessKind, hostOf, makeBook, makeNote, makeResource, noteTitle, safeUrl } from '../../js/materials.js';
 
 const TODAY = '2026-12-16';
 
@@ -83,7 +83,17 @@ test('resources guess their kind and show their host', () => {
 });
 
 test('books: a title is needed, the status defaults to Want to read, and counts by status', () => {
-  assert.deepEqual(makeBook({ title: ' Higher Engineering Mathematics ', author: 'B. S. Grewal' }, 'b'), { id: 'b', title: 'Higher Engineering Mathematics', author: 'B. S. Grewal', subjectId: null, status: 'want' });
+  assert.deepEqual(makeBook({ title: ' Higher Engineering Mathematics ', author: 'B. S. Grewal' }, 'b'), { id: 'b', title: 'Higher Engineering Mathematics', author: 'B. S. Grewal', subjectId: null, status: 'want', pages: null, page: 0 });
   assert.deepEqual(checkBook(makeBook({}, 'b')).map(error => error.field), ['title']);
   assert.deepEqual(bookCounts([{ status: 'reading' }, { status: 'done' }, { status: 'done' }]), { reading: 1, want: 0, done: 2 });
+});
+
+test('books keep page progress, capped at the length, and bookPercent reads it', () => {
+  const book = makeBook({ title: 'Grewal', status: 'reading', pages: '1200', page: '300' }, 'b');
+  assert.deepEqual([book.pages, book.page], [1200, 300]);
+  assert.equal(bookPercent(book), 25);
+  assert.equal(makeBook({ title: 'x', pages: '100', page: '250' }, 'b').page, 100);
+  assert.deepEqual(makeBook({ title: 'x', pages: '', page: '-3' }, 'b'), { id: 'b', title: 'x', author: '', subjectId: null, status: 'want', pages: null, page: 0 });
+  assert.equal(bookPercent({ status: 'done', pages: null, page: 0 }), 100);
+  assert.equal(bookPercent({ status: 'reading', pages: null, page: 40 }), 0);
 });

@@ -3,7 +3,7 @@ import { S, edit } from '../store.js';
 import { esc, field, fieldError, illustration, pageLayout } from '../ui.js';
 import { evaluate, formatNumber, gradeFor, planGoal } from '../marks.js';
 import { currentTerm, termSelect } from '../features/terms.js';
-import { neededText, resultFor, schemeOf, standing } from '../features/marks-ui.js';
+import { bindMarks, neededText, planBlock, resultFor, schemeOf, standing } from '../features/marks-ui.js';
 import { bindTrend, trendCard } from '../features/trend-chart.js';
 import { bindTasks, openTaskDialog, taskList } from '../features/tasks-ui.js';
 import { inTab, sortTasks } from '../tasks.js';
@@ -102,27 +102,51 @@ const monthGoals = state => {
     </section>`;
 };
 
+// v1's two tabs, and the subject the what-if block is about. Part of the view, not saved data.
+let tab = 'marks';
+let whatIfId = null;
+
+/** v1's What if: pick a subject still open and slide its remaining marks. */
+const whatIf = (state, subjects) => {
+  const open = subjects.filter(subject => resultFor(subject, state).pending?.length);
+  if (!open.length) return '';
+  const subject = open.find(item => item.id === whatIfId) ?? open[0];
+  const picker = `
+    <span class="whatif-pick"><label class="sr-only" for="whatif-subject">Subject</label>
+    <select id="whatif-subject" class="term-select">${open.map(item => `<option value="${esc(item.id)}"${item.id === subject.id ? ' selected' : ''}>${esc(item.name)}</option>`).join('')}</select></span>`;
+  return planBlock(subject, state, picker);
+};
+
+const tabsBar = () => `
+  <div class="chips tabs" role="group" aria-label="Show">
+    <button type="button" class="chip" id="goals-tab-marks" data-tab="marks" aria-pressed="${tab === 'marks'}">Target marks</button>
+    <button type="button" class="chip" id="goals-tab-mine" data-tab="mine" aria-pressed="${tab === 'mine'}">My goals</button>
+  </div>`;
+
 export default {
   title: 'Goals',
   iconName: 'goals',
   render: state => {
     const term = currentTerm(state);
     const subjects = state.subjects.filter(subject => subject.termId === term.id);
-    const body = subjects.length
-      ? goalCard(state, term) + monthGoals(state) + trendCard(state, term)
+    const marks = subjects.length
+      ? goalCard(state, term) + whatIf(state, subjects) + trendCard(state, term)
       : `<section class="card empty-state" data-testid="goals-empty">
           ${illustration()}
           <p class="empty-text">Pick a target, like 8.5 GPA, and see what each subject needs.</p>
           <p class="empty-note">${esc(term.name)} has no subjects yet. Add them on the Subjects page.</p>
         </section>`;
+    const body = tabsBar() + (tab === 'mine' ? monthGoals(state) : marks);
     const pending = subjects.length ? changes(state, term) : [];
     return pageLayout(
       {
         title: 'Goals',
         iconName: 'goals',
         tools: termSelect(state),
-        help: 'Set a goal for the term and Padhai shares it out: the % to aim for in each subject still open, counting credits and the marks you already have.',
-        action: !subjects.length
+        help: 'Set a goal for the term and Padhai shares it out: the % to aim for in each subject still open, counting credits and the marks you already have. What if lets you try marks for the exams still to come. My goals holds this month’s goals.',
+        action: tab === 'mine'
+          ? null
+          : !subjects.length
           ? { label: 'Go to Subjects', id: 'go-subjects', href: '#subjects' }
           : pending.length
             ? { label: 'Set these as subject targets', id: 'apply-targets' }
@@ -134,8 +158,14 @@ export default {
   mount: root => {
     bindTrend(root);
     bindTasks(root);
+    bindMarks(root);
     root.addEventListener('change', event => {
       if (event.target.id === 'goal-target') saveGoal(event.target.form);
+      if (event.target.id === 'whatif-subject') {
+        whatIfId = event.target.value;
+        window.dispatchEvent(new Event('padhai:redraw'));
+        document.getElementById('whatif-subject')?.focus();
+      }
     });
     root.addEventListener('submit', event => {
       if (event.target.id !== 'goal-form') return;
@@ -143,6 +173,12 @@ export default {
       saveGoal(event.target);
     });
     root.addEventListener('click', event => {
+      const tabButton = event.target.closest('[data-tab]');
+      if (tabButton) {
+        tab = tabButton.dataset.tab;
+        window.dispatchEvent(new Event('padhai:redraw'));
+        return;
+      }
       if (event.target.closest('[data-action=apply-targets]')) applyTargets();
       if (event.target.closest('[data-action=add-month-goal]')) openTaskDialog({ defaults: { scope: 'month' } });
     });

@@ -295,6 +295,20 @@ test('migration 11: the banner starts plain and the sidebar decides its own widt
   assert.deepEqual(migrate(structuredClone(kept)), kept, 'running it again changes nothing');
 });
 
+test('migration 12: books get page progress, and text size and banner light get defaults', () => {
+  const base = { prefs: {}, terms: [], subjects: [], schemes: [{ id: 's' }], tasks: [] };
+  const fresh = migrate({ version: 11, ...base, books: [{ id: 'b', title: 'Grewal', status: 'reading' }] });
+  assert.deepEqual([fresh.books[0].pages, fresh.books[0].page], [null, 0]);
+  assert.equal(fresh.prefs.textSize, 'm');
+  assert.equal(fresh.prefs.ambient, false);
+  const kept = migrate({ version: 11, ...base, books: [{ id: 'b', title: 'Grewal', pages: 300, page: 450 }], prefs: { textSize: 'xl', ambient: true } });
+  assert.deepEqual([kept.books[0].pages, kept.books[0].page], [300, 300], 'a page past the end is capped');
+  assert.deepEqual([kept.prefs.textSize, kept.prefs.ambient], ['xl', true]);
+  const junk = migrate({ version: 11, ...base, books: [{ id: 'b', pages: -4, page: 'x' }], prefs: { textSize: 'huge', ambient: 'yes' } });
+  assert.deepEqual([junk.books[0].pages, junk.books[0].page, junk.prefs.textSize, junk.prefs.ambient], [null, 0, 'm', false]);
+  assert.deepEqual(migrate(structuredClone(kept)), kept, 'running it again changes nothing');
+});
+
 test('adopt takes in a copy from elsewhere: saved, migrated, keeps its time, and isn’t a local change', async () => {
   const { adopt, onSave, subscribe, S: before } = await import('../../js/store.js');
   const storage = memoryStorage();

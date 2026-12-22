@@ -138,14 +138,25 @@ export const field = ({ id, name, label, value = '', type = 'text', attrs = '' }
     <p class="field-error" id="${esc(id)}-error" hidden></p>
   </div>`;
 
+// When a field on the page last changed. A redraw would wipe a choice that isn't saved yet
+// (pick 2 h, then click elsewhere), so background redraws wait a few seconds after it.
+const FIELD_QUIET_MS = 4000;
+let lastFieldChange = 0;
+if (typeof document !== 'undefined') {
+  const mark = () => { lastFieldChange = Date.now(); };
+  document.addEventListener('input', mark, true);
+  document.addEventListener('change', mark, true);
+}
+
 /**
- * Draw the page again once no dialog is open and nobody is typing in a field, so an answer
- * that arrives mid-dialog still shows. Gives up after about 10 seconds, or when stillWanted()
- * says the page has changed.
+ * Draw the page again once no dialog is open, nobody is typing in a field and no field has
+ * changed for a few seconds, so an answer that arrives mid-dialog still shows. Gives up after
+ * about 10 seconds, or when stillWanted() says the page has changed.
  */
 export const redrawWhenFree = (stillWanted = () => true, tries = 20) => {
   if (!stillWanted()) return;
-  const typing = document.activeElement?.matches?.('input, textarea, select');
+  const typing = document.activeElement?.matches?.('input, textarea, select')
+    || Date.now() - lastFieldChange < FIELD_QUIET_MS;
   if (!typing && !document.querySelector('dialog[open]')) {
     window.dispatchEvent(new Event('padhai:redraw'));
     return;
