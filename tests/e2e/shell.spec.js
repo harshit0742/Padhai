@@ -1,4 +1,4 @@
-import { test, expect, seed } from './fixtures.js';
+import { test, expect, seed, saved } from './fixtures.js';
 
 const MAIN_PAGES = [
   ['subjects', 'Subjects'],
@@ -100,4 +100,68 @@ test('a damaged save does not stop the app, and is kept aside', async ({ page })
   await expect(page.locator('.page')).toHaveAttribute('data-page', 'home');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dusk');
   expect(await page.evaluate(() => localStorage.getItem('padhai-v2-broken'))).toBe('{this is not json');
+});
+
+test('Change banner picks a scene, which is saved and shown on every page', async ({ page }) => {
+  await page.goto('/#subjects');
+  await expect(page.locator('.banner .scene-plain')).toBeVisible();
+  await page.locator('#change-banner').click();
+  await expect(page.locator('#banner-plain')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#banner-rain').click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.locator('.banner .scene-rain')).toBeVisible();
+  expect((await saved(page)).prefs.banner).toBe('rain');
+  await page.goto('/#home');
+  await expect(page.locator('.banner .scene-rain')).toBeVisible();
+  // Home's banner is the tall one
+  expect((await page.locator('.banner').boundingBox()).height).toBe(210);
+});
+
+test('your own banner photo stays on this device', async ({ page }) => {
+  await page.goto('/#home');
+  await page.locator('#change-banner').click();
+  // A tiny 2 × 2 PNG
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z8Dwn4GBgYGJgQEAH0sCASdTSBkAAAAASUVORK5CYII=', 'base64');
+  await page.locator('#banner-photo').setInputFiles({ name: 'desk.png', mimeType: 'image/png', buffer: png });
+  await expect(page.locator('.banner img.banner-photo')).toBeVisible();
+  expect((await saved(page)).prefs.banner).toBe('own');
+  expect(await page.evaluate(() => localStorage.getItem('padhai-v2-banner'))).toMatch(/^data:image\/jpeg;base64,/);
+});
+
+test('the brand folds the sidebar to icons and opens it out again', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#home');
+  const sidebar = page.locator('#sidebar');
+  expect((await sidebar.boundingBox()).width).toBe(236);
+  await page.locator('#brand').click();
+  await expect(page.locator('#brand')).toHaveAttribute('aria-pressed', 'true');
+  expect((await sidebar.boundingBox()).width).toBe(68);
+  await expect(page.locator('.sidebar [data-route=tasks] span')).toBeHidden();
+  expect((await saved(page)).prefs.slim).toBe(true);
+  await page.locator('.sidebar [data-route=tasks]').click();
+  await expect(page.locator('h1')).toHaveText('Tasks');
+  await page.locator('#brand').click();
+  expect((await sidebar.boundingBox()).width).toBe(236);
+});
+
+test('the sidebar is folded on its own below 1100 px, until you choose', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto('/#home');
+  expect((await page.locator('#sidebar').boundingBox()).width).toBe(68);
+  await page.locator('#brand').click();
+  expect((await page.locator('#sidebar').boundingBox()).width).toBe(236);
+});
+
+test('the ? button opens help for the page you are on', async ({ page }) => {
+  await page.goto('/#tasks');
+  await page.locator('#help-btn').click();
+  await expect(page.locator('#help-panel')).toBeVisible();
+  await expect(page.locator('#help-panel h3').first()).toHaveText('Tasks');
+  await expect(page.locator('#help-text')).not.toBeEmpty();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#help-panel')).toHaveCount(0);
+  await expect(page.locator('#help-btn')).toBeFocused();
+  await page.locator('#help-btn').click();
+  await page.locator('#help-guide').click();
+  await expect(page.locator('h1')).toHaveText('Help');
 });

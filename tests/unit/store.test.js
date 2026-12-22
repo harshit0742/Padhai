@@ -281,6 +281,20 @@ test('migration 10: sharing choices start as Only me, and good choices are kept'
   assert.deepEqual(migrate(structuredClone(kept)), kept, 'running it again changes nothing');
 });
 
+test('migration 11: the banner starts plain and the sidebar decides its own width', () => {
+  const base = { prefs: {}, terms: [], subjects: [], schemes: [{ id: 's' }], tasks: [] };
+  const fresh = migrate({ version: 10, ...base });
+  assert.equal(fresh.prefs.banner, 'plain');
+  assert.equal(fresh.prefs.slim, null);
+  const kept = migrate({ version: 10, ...base, prefs: { banner: 'rain', slim: true } });
+  assert.equal(kept.prefs.banner, 'rain');
+  assert.equal(kept.prefs.slim, true);
+  const junk = migrate({ version: 10, ...base, prefs: { banner: '<img>', slim: 'yes' } });
+  assert.equal(junk.prefs.banner, 'plain');
+  assert.equal(junk.prefs.slim, null);
+  assert.deepEqual(migrate(structuredClone(kept)), kept, 'running it again changes nothing');
+});
+
 test('adopt takes in a copy from elsewhere: saved, migrated, keeps its time, and isn’t a local change', async () => {
   const { adopt, onSave, subscribe, S: before } = await import('../../js/store.js');
   const storage = memoryStorage();

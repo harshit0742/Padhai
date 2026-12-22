@@ -4,6 +4,7 @@ import { dialog, esc, fieldError, toast } from '../ui.js';
 import { MIN_PASSWORD, checkCredentials } from '../auth.js';
 import { changePassword, cloudReady, currentUser, recoverPassword, signIn, signOut, signUp, takeAuthFromAddress } from './cloud.js';
 import { forgetDevice, hasUnsynced, openChooser, removeAccountCopy, resumeSync, statusText, syncNow, syncState } from './sync.js';
+import { renderWho } from '../shell.js';
 
 const NOT_SET_UP = 'Accounts aren’t set up on this copy of Padhai yet. Everything is saved on this device.';
 
@@ -227,6 +228,9 @@ export const updateAccountButton = () => {
   const user = currentUser();
   button.textContent = user ? shortName(user) : 'Sign in';
   button.classList.toggle('is-signed-in', Boolean(user));
+  // The round initial is drawn by CSS from data-initial, so the button's text stays the name
+  button.dataset.initial = user ? shortName(user).slice(0, 1).toUpperCase() : '';
+  renderWho(user ? shortName(user) : String(S.prefs?.name ?? ''), Boolean(user));
   if (user) button.setAttribute('aria-label', `Your account: ${user.email}`);
   else button.removeAttribute('aria-label');
 };

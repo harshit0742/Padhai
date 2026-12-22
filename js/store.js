@@ -114,6 +114,13 @@ export const migrations = [
     const old = state.prefs.share && typeof state.prefs.share === 'object' ? state.prefs.share : {};
     state.prefs.share = Object.fromEntries(['progress', 'streak', 'tasks', 'exams', 'marks'].map(key => [key, choices.includes(old[key]) ? old[key] : 'me']));
   },
+  /* 11 */ state => {
+    // The banner picture at the top of each page, and whether the sidebar is folded to icons.
+    // slim null means "decide by the window width" (folded below 1100 px).
+    const banners = ['plain', 'desk', 'rain', 'night', 'lib', 'own'];
+    state.prefs.banner = banners.includes(state.prefs.banner) ? state.prefs.banner : 'plain';
+    state.prefs.slim = typeof state.prefs.slim === 'boolean' ? state.prefs.slim : null;
+  },
 ];
 
 /** A short unique id for terms, subjects, chapters and topics. */

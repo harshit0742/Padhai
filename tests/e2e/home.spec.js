@@ -11,7 +11,7 @@ test('Home greets you, lists today, what is coming up, and each subject’s prog
   await seed(page, { ...exampleState(NOW), example: false });
   await page.goto('/#home');
   await expect(page.locator('h1')).toHaveText('Good morning');
-  await expect(page.locator('.help-strip')).toContainText('Wednesday, 16 December');
+  await expect(page.locator('.page-lead')).toContainText('Wednesday, 16 December');
 
   // Today: today's tasks plus the overdue one, with 1 of 4 done
   await expect(page.getByTestId('today-count')).toHaveText('1 of 4 done');

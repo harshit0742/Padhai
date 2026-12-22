@@ -1,7 +1,8 @@
 /* ---------- app: start-up, hash router, page registry, keyboard shortcuts ---------- */
 import { KEY, S, isFirstVisit, load, replace, subscribe } from './store.js';
 import { applyTheme, watchDeviceTheme } from './theme.js';
-import { renderShell, setCurrent, closeNav, LATER } from './shell.js';
+import { renderShell, setCurrent, closeNav, LATER, applySlim } from './shell.js';
+import { bindBanner } from './features/banner.js';
 import { toast } from './ui.js';
 import { comingSoon, notFound } from './pages/coming.js';
 import settings from './pages/settings.js';
@@ -89,12 +90,18 @@ const render = ({ focusTitle = false } = {}) => {
   const view = document.createElement('div');
   view.className = 'page';
   view.dataset.page = page === notFound ? 'not-found' : name;
-  view.innerHTML = exampleStrip(S) + page.render(S, params);
+  view.innerHTML = page.render(S, params);
+  // The example-data note sits under the title row, as in v1 (pages without one get it on top)
+  const strip = exampleStrip(S);
+  const head = view.querySelector('.page-head');
+  if (head) head.insertAdjacentHTML('afterend', strip);
+  else view.insertAdjacentHTML('afterbegin', strip);
   // The reminder card goes inside the page, under its main button, so it never covers anything
   const card = page === notFound ? '' : reminderCard(S);
   if (card) view.querySelector('.page-content')?.insertAdjacentHTML('afterbegin', card);
   main.replaceChildren(view);
   bindExampleStrip(view);
+  bindBanner(view, S);
   bindReminders(view);
   page.mount?.(view, params);
   const title = typeof page.title === 'function' ? page.title(S, params) : page.title;
@@ -110,6 +117,7 @@ const render = ({ focusTitle = false } = {}) => {
 // Everything that depends on S: the theme, the term picker and the current page
 const refresh = () => {
   applyTheme(S.prefs.theme);
+  applySlim(S);
   // Hide scores blurs marks for when someone is looking over your shoulder
   document.body.classList.toggle('hide-scores', S.prefs.hideScores === true);
   renderTermPicker(S);

@@ -2,31 +2,44 @@
    Loaded after design/themes.css, so .btn.primary wins over the signature glass pill. */
 
 /* ---------- buttons ---------- */
+/* A glassy pill with a soft rim; the main button is the copper (or plum) pill */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 7px 16px;
-  font: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; text-decoration: none; cursor: pointer;
-  color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px;
-  transition: border-color .15s var(--ease), box-shadow .15s var(--ease), filter .15s var(--ease);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 18px;
+  font: inherit; font-size: 15px; font-weight: 500; line-height: 1.2; white-space: nowrap; text-decoration: none; cursor: pointer;
+  color: var(--ink); background: var(--glass); background-color: var(--card); border: 1px solid var(--rim); border-radius: 999px;
+  box-shadow: var(--lift);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  transition: transform .12s var(--ease), box-shadow .18s var(--ease), filter .18s var(--ease);
 }
-.btn:hover { border-color: var(--acc); }
-.btn.primary {
-  color: var(--penink); background: var(--acc); border-color: transparent;
-  box-shadow: 0 8px 24px -12px var(--acc);
-}
-.btn.primary:hover { filter: brightness(1.06); }
-.page-action { margin-top: 6px; }
+.btn:hover { filter: brightness(1.1); }
+.btn:active { transform: scale(.97); }
+.btn.primary { color: var(--go-ink); background: var(--go-bg); border-color: var(--go-rim); box-shadow: var(--go-glow); }
+.btn.primary:hover { filter: brightness(1.08); }
+@media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
 .icon-btn {
   display: inline-grid; place-items: center; width: 38px; height: 38px; flex: none; padding: 0; cursor: pointer;
   border: 0; border-radius: 50%; background: transparent; color: var(--soft);
 }
 .icon-btn:hover { background: var(--bar); color: var(--ink); }
+.icon-btn:active { transform: scale(.97); }
 
 /* ---------- surfaces ---------- */
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
-.section-label {
-  margin: 0 0 6px; font-family: 'DM Sans', system-ui, sans-serif; font-size: 12px; font-weight: 600;
-  letter-spacing: .12em; text-transform: uppercase; color: var(--soft);
+/* Soft layered surfaces: a faint top highlight and a gentle drop */
+.card {
+  padding: 18px 22px; border-radius: 20px;
+  background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  box-shadow: var(--card-hi), var(--drop);
 }
+.section-label {
+  margin: 0 0 6px; font-family: 'DM Sans', system-ui, sans-serif; font-size: 15px; font-weight: 600;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--head, var(--goldc, var(--soft)));
+}
+/* A section card with a header bar, as in v1: section(title, body, right) in ui.js */
+.sec { margin-bottom: 24px; padding: 0; overflow: hidden; }
+.sec-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 48px; padding: 12px 22px; border-bottom: 1px solid var(--line); }
+.sec-bar .section-label { margin: 0; }
+.sec-bar a, .sec-bar .link-btn { font-size: 14px; color: var(--ink); }
+.sec-body { padding: 18px 22px; }
 .section-note { margin: 0 0 18px; max-width: 70ch; color: var(--soft); }
 
 .help-strip {
@@ -53,14 +66,15 @@
   width: max-content; max-width: calc(100vw - 32px); pointer-events: none;
 }
 .toast {
-  display: flex; align-items: center; gap: 14px; max-width: 520px; padding: 10px 12px 10px 16px;
-  border-radius: 14px; background: var(--ink); color: var(--bg); font-size: 14px; pointer-events: auto;
-  box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--ink) 60%, transparent);
+  display: flex; align-items: center; gap: 12px; max-width: 520px; padding: 8px 10px 8px 18px; min-height: 48px;
+  border-radius: 999px; background: color-mix(in srgb, var(--side) 92%, transparent); color: var(--sideink); font-size: 15px; pointer-events: auto;
+  border: 1px solid color-mix(in srgb, var(--sideink) 12%, transparent); box-shadow: var(--pop);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   animation: toast-in .2s var(--ease);
 }
 .toast-undo {
-  flex: none; padding: 6px 12px; border: 0; border-radius: 999px; cursor: pointer; font-weight: 600;
-  background: color-mix(in srgb, var(--bg) 18%, transparent); color: var(--bg);
+  flex: none; min-height: 36px; padding: 4px 14px; border: 0; border-radius: 999px; cursor: pointer; font-weight: 600;
+  background: var(--sideink); color: var(--side);
 }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 @media (max-width: 680px) {
@@ -108,15 +122,16 @@
 
 /* ---------- dialogs ---------- */
 .dialog {
-  width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; overflow: auto;
-  color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 20px;
-  box-shadow: 0 30px 80px -30px color-mix(in srgb, var(--ink) 45%, transparent);
+  width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); padding: 0; overflow: auto;
+  color: var(--ink); background: color-mix(in srgb, var(--card) 94%, transparent); border: 1px solid var(--rim); border-radius: 24px;
+  box-shadow: var(--card-hi), var(--pop);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
 }
 .dialog[open] { animation: dialog-in .2s var(--ease); }
-.dialog::backdrop { background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.dialog::backdrop { background: var(--backdrop); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
-.dialog-form { display: flex; flex-direction: column; gap: 16px; padding: 22px clamp(16px, 4vw, 26px); }
-.dialog-title { margin: 0; font-size: 22px; color: var(--ink); }
+.dialog-form { display: flex; flex-direction: column; gap: 14px; padding: 24px clamp(16px, 4vw, 24px); }
+.dialog-title { margin: 0; font-family: 'Cormorant Garamond', Lora, Georgia, serif; font-size: 26px; font-weight: 600; color: var(--head, var(--ink)); }
 .dialog-body { display: flex; flex-direction: column; gap: 16px; }
 .dialog-error { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; color: var(--ink); background: var(--bar); border-left: 3px solid var(--pen); }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
@@ -124,12 +139,14 @@
 
 /* ---------- form fields ---------- */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.field > label, .field > legend { padding: 0; font-size: 13px; font-weight: 600; color: var(--soft); }
+.field > label, .field > legend { padding: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
 .field > legend { margin-bottom: 6px; }
-.field input:not([type=radio]):not([type=checkbox]), .field select, .field textarea {
-  width: 100%; min-height: 42px; padding: 9px 12px; font: inherit; color: var(--ink);
-  background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+.field input:not([type=radio]):not([type=checkbox]):not([type=range]), .field select, .field textarea {
+  width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 16px; color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 55%, var(--card)); border: 1px solid var(--edge, var(--line)); border-radius: 14px;
+  box-shadow: var(--well);
 }
+select, input, textarea { accent-color: var(--acc); }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--acc); }
 .field [aria-invalid=true] { border-color: var(--pen); }
 .field-error { margin: 0; font-size: 13px; font-weight: 600; color: var(--pen); }
@@ -146,8 +163,8 @@
 .hue input:focus-visible + .hue-dot { outline: 2px solid var(--pen); outline-offset: 2px; }
 
 /* ---------- progress bar ---------- */
-.progress { height: 8px; border-radius: 99px; background: var(--bar); overflow: hidden; }
-.progress > span { display: block; height: 100%; border-radius: inherit; background: var(--fill, var(--acc)); transition: width .25s var(--ease); }
+.progress { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
+.progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--fill, var(--acc)) 70%, var(--card)), var(--fill, var(--acc))); transition: width .25s var(--ease); }
 
 /* ---------- subjects page ---------- */
 .term-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-bottom: 20px; }
@@ -165,8 +182,8 @@
 
 /* ---------- example data strip ---------- */
 .example-strip {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px clamp(16px, 4vw, 40px);
-  font-size: 14px; color: var(--ink); background: color-mix(in srgb, var(--acc) 16%, var(--bg)); border-bottom: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 18px; padding: 8px 10px 8px 18px;
+  color: var(--ink); background: color-mix(in srgb, var(--acc) 16%, var(--card)); border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent); border-radius: 20px;
 }
 .example-strip p { flex: 1 1 220px; margin: 0; }
 
@@ -243,11 +260,13 @@
 
 /* ---------- syllabus page ---------- */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+/* Filter pills: quiet until chosen, then a glass pill like v1's tabs */
 .chip {
-  min-height: 34px; padding: 5px 14px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600;
-  color: var(--soft); background: var(--card); border: 1px solid var(--line);
+  min-height: 44px; padding: 6px 14px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 15px; font-weight: 500;
+  color: var(--soft); background: none; border: 1px solid transparent;
 }
-.chip[aria-pressed=true] { color: var(--penink); background: var(--acc); border-color: transparent; }
+.chip:hover { color: var(--ink); }
+.chip[aria-pressed=true] { color: var(--ink); font-weight: 600; background: var(--glass); background-color: var(--bar); box-shadow: inset 0 1px 0 var(--hi), 0 0 0 1px var(--rim); }
 .syllabus-subject { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
 .syllabus-subject-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .syllabus-subject-name { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 19px; color: var(--ink); }
@@ -581,7 +600,7 @@
 .focus-mode-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 20px; }
 
 .breathe-stage { display: grid; place-items: center; height: 190px; }
-.breathe-circle { width: 80px; height: 80px; border-radius: 50%; background: color-mix(in srgb, var(--acc) 35%, transparent); border: 2px solid var(--acc); }
+.breathe-circle { width: 90px; height: 90px; border-radius: 50%; background: color-mix(in srgb, var(--sage) 55%, var(--bg)); }
 @media (prefers-reduced-motion: no-preference) {
   .breathe-circle { transition: transform 4s ease-in-out; }
   .breathe-circle.is-big { transform: scale(1.9); }
@@ -843,3 +862,50 @@ a.material-title:hover { text-decoration: underline; text-underline-offset: 3px;
   /* Hidden scores stay hidden on paper too */
   .hide-scores .score-zone .score { filter: blur(7px); }
 }
+
+/* ---------- the top bar's account button, the help panel, the banner picker ---------- */
+#sign-in:not(.is-signed-in) { color: var(--go-ink); background: var(--go-bg); border-color: var(--go-rim); box-shadow: var(--go-glow); }
+#sign-in.is-signed-in { gap: 8px; padding-left: 5px; }
+#sign-in.is-signed-in::before {
+  content: attr(data-initial); display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%;
+  font: 600 15px Lora, Georgia, serif; color: var(--go-ink); background: var(--gold, var(--go-bg));
+}
+@media (max-width: 400px) {
+  #sign-in:not(.is-signed-in) { padding-inline: 12px; }
+  #sign-in.is-signed-in { width: 44px; padding: 4px; font-size: 0; justify-content: center; }
+}
+.side-panel {
+  margin: 0 0 0 auto; width: min(400px, 100vw); height: 100dvh; max-height: none; border-radius: 20px 0 0 20px;
+}
+.side-panel-inner { display: flex; flex-direction: column; gap: 6px; padding: 22px 24px; }
+.side-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.side-panel-heading { margin: 16px 0 2px; font-size: 18px; color: var(--ink); }
+.side-panel p { margin: 0; }
+.scene-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.scene-option {
+  display: flex; flex-direction: column; gap: 6px; padding: 0 0 8px; overflow: hidden; cursor: pointer; text-align: center;
+  font: inherit; font-size: 14px; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 20px;
+}
+.scene-option svg { display: block; width: 100%; height: 80px; }
+.scene-option[aria-pressed=true] { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc); }
+.scene-option:hover { border-color: var(--acc); }
+
+/* Round checkboxes that fill with the accent and a tick, as in v1 */
+input[type=checkbox]:not(.switch) {
+  appearance: none; -webkit-appearance: none; display: inline-grid; place-items: center; flex: none;
+  width: 22px; height: 22px; margin: 1px 0 0; border: 1.5px solid var(--edge, var(--soft)); border-radius: 50%; background: transparent; cursor: pointer;
+}
+input[type=checkbox]:not(.switch)::before {
+  content: ""; width: 100%; height: 100%; border-radius: 50%; transform: scale(0); opacity: 0;
+  background: var(--acc);
+  transition: transform .18s var(--ease), opacity .18s var(--ease);
+}
+input[type=checkbox]:not(.switch)::after {
+  content: ""; position: absolute; width: 6px; height: 11px; margin-top: -2px; border: solid var(--penink); border-width: 0 2.2px 2.2px 0;
+  transform: rotate(45deg) scale(0); transition: transform .18s var(--ease);
+}
+input[type=checkbox]:not(.switch) { position: relative; }
+input[type=checkbox]:not(.switch):checked { border-color: var(--acc); }
+input[type=checkbox]:not(.switch):checked::before { transform: none; opacity: 1; }
+input[type=checkbox]:not(.switch):checked::after { transform: rotate(45deg) scale(1); }
+input[type=checkbox]:not(.switch):focus-visible { outline: 2px solid var(--goldc, var(--pen)); outline-offset: 3px; }

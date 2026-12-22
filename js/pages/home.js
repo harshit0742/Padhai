@@ -118,7 +118,8 @@ export default {
       {
         title: greeting(state.prefs.name),
         iconName: 'home',
-        help: `${longDate()}. Your day at a glance: today's tasks, what's due this week, a focus timer, your habits, and how far along each subject is.`,
+        lead: `${longDate()}. Here’s a calm look at today.`,
+        help: "Your day at a glance: today's tasks, what's due this week, a focus timer, your habits, and how far along each subject is.",
         action: { label: 'Add task', id: 'add-task' },
       },
       `<div class="home-grid">${todayCard(state, day)}${comingCard(state, day)}</div>

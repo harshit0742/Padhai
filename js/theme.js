@@ -35,6 +35,8 @@ export const applyTheme = choice => {
   currentChoice = choice;
   const root = document.documentElement;
   root.dataset.theme = resolveTheme(choice, Boolean(darkQuery()?.matches));
+  // Light or dark, for the few rules that care (like dimming a bright banner photo at night)
+  root.dataset.mode = THEMES.find(theme => theme.id === root.dataset.theme)?.dark ? 'dark' : 'light';
   // Colour the phone's status bar to match the page background
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = getComputedStyle(root).getPropertyValue('--bg').trim();

@@ -30,9 +30,27 @@
 :is([data-theme=dusk],[data-theme=glass]) .page-title{background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent}
 [data-theme=plum] .page-title{color:var(--head)}
 :is([data-theme=dusk],[data-theme=plum],[data-theme=glass]) .sidebar{background:var(--side);color:var(--sideink)}
-:is([data-theme=dusk],[data-theme=glass]) .btn{background:linear-gradient(180deg,#ffffff24,#ffffff08);border:1px solid #ffffff2e;border-radius:999px}
-[data-theme=plum] .btn{background:linear-gradient(180deg,#fff,#F2EADD);border:1px solid #4A1F2A26;border-radius:999px}
 .page-title{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}
 h2,h3{font-family:Lora,Georgia,serif}
 body{font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Main (primary) button: the copper or plum pill from the signature boards. Other themes use a flat --acc. */
+:root{--go-bg:var(--acc);--go-rim:transparent;--go-ink:var(--penink);--go-glow:0 8px 24px -12px var(--acc)}
+[data-theme=dusk]{--go-bg:linear-gradient(180deg,#DDB289,#B58863 55%,#8E6644);--go-rim:#E9C9A2;--go-ink:#161616;--go-glow:inset 0 1px 0 #ffffff80,inset 0 -2px 6px #0000002e,0 6px 18px #B5886340}
+[data-theme=plum]{--go-bg:linear-gradient(180deg,#6A2E3C,#4A1F2A 60%,#3A1820);--go-rim:#7A3E4C;--go-ink:#F5ECDD;--go-glow:inset 0 1px 0 #ffffff33,0 6px 16px #4A1F2A40}
+[data-theme=glass]{--go-bg:linear-gradient(180deg,#F4F7FA,#C9D3DC 60%,#A7B3BE);--go-rim:#FFFFFF;--go-ink:#1E252C;--go-glow:inset 0 1px 0 #fff,inset 0 -3px 8px #0000001f,0 8px 20px #0000004d}
+/* Glass surfaces: cards, dialogs and pills on the signature themes */
+:root{--rim:color-mix(in srgb,var(--ink) 12%,transparent);--hi:color-mix(in srgb,#fff 30%,transparent);--drop:0 1px 2px #3b36310a,0 4px 14px #3b36310a;--glass:var(--card);--backdrop:#2b241fa6}
+:is([data-theme=dusk],[data-theme=glass]){--rim:#ffffff2e;--hi:#ffffff4d;--drop:0 6px 18px #00000038;--glass:linear-gradient(180deg,#ffffff24,#ffffff08)}
+[data-theme=plum]{--rim:#4A1F2A26;--hi:#ffffff;--drop:0 1px 2px #2B1A1F0d,0 8px 24px #2B1A1F0f;--glass:linear-gradient(180deg,#fff,#F2EADD)}
+:is([data-theme=dark],[data-theme=slate],[data-theme=forest]){--drop:none}
+/* Banner scenes (js/features/banner.js): illustration colours, the same in every theme */
+.scene{--sc-b0:#A47551;--sc-b1:#8FA68E;--sc-b2:#D3B98D;--sc-b3:#C69A96;--sc-b4:#8D7A6C;--sc-leaf:#94AB92;--sc-leaf2:#7F987E;--sc-pot:#B97F5E;--sc-frame:#F6EEE2;--sc-sun:#FFF8E4;--sc-moon:#EFE3CC;--sc-shelf:#6B4C37;--sc-lamp:#E7CFA6;--sc-glow:#F0CF96;--sc-pole:#6E5645;--sc-cup:#FBF6EC;--sc-beam:#FFF6DD;--sc-hi:#FFFFFF;--sc-shade:#000000;--sc-s1:#A47551;--sc-s2:#8FA68E;--sc-s3:#E4D3B5}
+.scene-desk{--sc-wall:#E9DAC6;--sc-desk:#B58A66;--sc-sky:#F8ECD4;--sc-hill:#A9B9A2}
+.scene-rain{--sc-wall:#D6D2C8;--sc-desk:#8D7863;--sc-sky:#BFC9C9;--sc-hill:#8C9E97}
+.scene-night{--sc-wall:#43342C;--sc-desk:#5E4637;--sc-sky:#2E3038;--sc-hill:#4A5450;--sc-b0:#8A6A55;--sc-b1:#6F7D6C;--sc-b2:#A07E63;--sc-b3:#7A5C50;--sc-b4:#8D8166}
+.scene-lib{--sc-wall:#A98665;--sc-desk:#7B5A42;--sc-sky:#F3E3C6;--sc-hill:#A9B9A2}
+/* Shadows for the glass look (colours stay in this file) */
+:root{--lift:inset 0 1px 0 var(--hi),inset 0 -2px 6px #0000001f,var(--drop);--well:inset 0 2px 4px #0000001f;--card-hi:inset 0 1px 0 #ffffff0f;--pop:0 24px 60px #00000059;--ring-shadow:0 0 0 1px color-mix(in srgb,var(--sideink) 10%,transparent),inset 0 1px 0 color-mix(in srgb,var(--sideink) 20%,transparent)}
+[data-theme=plum]{--card-hi:inset 0 1px 0 #fff;--well:inset 0 1px 2px #2B1A1F14;--pop:0 24px 60px #2B1A1F33}
+:is([data-theme=light],[data-theme=sage],[data-theme=ocean],[data-theme=lav],[data-theme=rose]){--lift:var(--drop);--card-hi:none;--well:none;--pop:0 24px 60px #2b241f33}

@@ -32,8 +32,9 @@ description: Padhai's visual and writing rules — the 11 themes and their CSS v
 ## Layout and components
 - Desktop has the sidebar (Home, Subjects, Exams & Grades, Tasks, Goals, Calendar; Social; Library of subjects; More) plus the top bar (search Ctrl K, + quick add, Saved status, bell, Help, Sign in).
 - On phones (≤680 px) the sidebar is replaced by a bottom bar (Home, Subjects, Tasks, Goals, Friends) and a floating + button.
-- Page anatomy: banner → title → one-line help strip → **one** primary button → content.
-- Components: `.btn` (glass pill), `.btn.primary`, `.btn.danger` (always with Undo), `.card`, section with header, tabs, empty state (illustration + one action), toast with Undo, `<dialog>`, chip, progress bar, subject dot.
+- Page anatomy (as in v1): banner (210 px on Home, 130 px elsewhere, 150/96 px on phones) → title row: round icon over the banner's lower edge, the title, **one** primary button on the right → optional lead line → content. Each page's one-line help opens from the ? button in the top bar, not on the page.
+- The brand button folds the sidebar to a 68 px icon strip (by itself below 1100 px until the student chooses).
+- Components: `.btn` (glass pill), `.btn.primary` (the copper / plum / silver pill from `--go-bg`), `.btn.danger` (always with Undo), `.card`, section with header, tabs, empty state (illustration + one action), toast with Undo, `<dialog>`, chip, progress bar, subject dot.
 - Banner: a plain theme gradient by default, plus Morning desk, Rainy window, Evening lamp, Quiet library, or the student's own photo.
 - Test at 360, 390, 720, 1280 and 1920 px with no sideways scroll, and nothing hidden under the bottom bar, toast or reminder card.
 

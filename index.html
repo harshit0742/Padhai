@@ -29,7 +29,11 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="shell">
     <aside class="sidebar" id="sidebar" aria-label="Main menu">
-      <a class="brand" href="#home" aria-label="Padhai, go to Home"><span class="brand-mark">Padhai</span></a>
+      <button type="button" class="brand" id="brand" aria-label="Fold the sidebar" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span class="brand-mark">Padhai</span>
+      </button>
+      <button type="button" class="who" id="sidebar-who"><span class="avatar" aria-hidden="true"></span><span class="who-name">Sign in</span></button>
       <div class="term-picker" id="term-picker"></div>
       <nav class="sidebar-nav" id="sidebar-nav" aria-label="Pages"></nav>
       <nav class="sidebar-foot" id="sidebar-foot" aria-label="Settings and help"></nav>
@@ -46,7 +50,7 @@
           <span class="search-text">Search</span><kbd>Ctrl K</kbd>
         </button>
         <span class="topbar-gap"></span>
-        <button type="button" class="icon-btn hide-phone" id="quick-add" aria-label="Add task">
+        <button type="button" class="icon-btn round-btn hide-phone" id="quick-add" aria-label="Add task" title="Add task">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         </button>
         <button type="button" class="timer-pill" id="timer-pill" data-focus="mode" hidden><span data-timer-clock></span></button>
@@ -54,7 +58,9 @@
         <button type="button" class="icon-btn" id="bell" aria-label="Upcoming deadlines">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
         </button>
-        <a class="btn hide-phone" href="#help">Help</a>
+        <button type="button" class="icon-btn" id="help-btn" aria-label="Help for this page" title="Help">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 5 0c0 2-2.5 2-2.5 4M12 17h.01"/></svg>
+        </button>
         <button type="button" class="btn" id="sign-in">Sign in</button>
       </header>
       <main id="main" tabindex="-1"></main>

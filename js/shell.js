@@ -1,7 +1,8 @@
 /* ---------- shell: sidebar, top bar, phone bottom bar and menu drawer ---------- */
 import { icon } from './icons.js';
 import { esc, toast } from './ui.js';
-import { onSave } from './store.js';
+import { S, edit, onSave } from './store.js';
+import { openHelpPanel } from './features/help-panel.js';
 
 const MAIN = ['home', 'subjects', 'exams', 'tasks', 'goals', 'calendar'];
 const SOCIAL = ['friends', 'groups'];
@@ -16,7 +17,7 @@ export const LATER = {
 const $ = id => document.getElementById(id);
 
 const navLink = (pages, route) =>
-  `<a class="nav-link" href="#${route}" data-route="${route}">${icon(pages[route].iconName)}<span>${esc(pages[route].title)}</span></a>`;
+  `<a class="nav-link" href="#${route}" data-route="${route}" title="${esc(pages[route].title)}">${icon(pages[route].iconName)}<span>${esc(pages[route].title)}</span></a>`;
 
 /** Draw the sidebar and bottom bar from the page registry and wire up the top bar. Call once. */
 export const renderShell = pages => {
@@ -24,7 +25,7 @@ export const renderShell = pages => {
     ${MAIN.map(route => navLink(pages, route)).join('')}
     <p class="nav-label">Social</p>
     ${SOCIAL.map(route => navLink(pages, route)).join('')}
-    <p class="nav-label">Library</p>
+    <p class="nav-label nav-label-lib">Library</p>
     <div id="library"></div>
     <details class="nav-more" id="nav-more">
       <summary class="nav-link">${icon('more')}<span>More</span>${icon('chevron')}</summary>
@@ -33,7 +34,7 @@ export const renderShell = pages => {
   $('sidebar-foot').innerHTML = `
     ${navLink(pages, 'settings')}
     ${navLink(pages, 'help')}
-    <a class="nav-link" href="#settings" id="change-theme">${icon('palette')}<span>Change theme</span></a>`;
+    <a class="nav-link" href="#settings" id="change-theme" title="Change theme">${icon('palette')}<span>Change theme</span></a>`;
   $('bottombar').innerHTML = PHONE.map(
     route => `<a class="bottom-link" href="#${route}" data-route="${route}">${icon(pages[route].iconName)}<span>${esc(pages[route].title)}</span></a>`,
   ).join('');
@@ -43,6 +44,17 @@ export const renderShell = pages => {
   $('quick-add').addEventListener('click', quickAdd);
   $('fab').addEventListener('click', quickAdd);
   $('bell').addEventListener('click', () => window.dispatchEvent(new Event('padhai:reminders')));
+  $('help-btn').addEventListener('click', openHelpPanel);
+  // The name row in the sidebar does what the account button in the top bar does
+  $('sidebar-who').addEventListener('click', () => $('sign-in').click());
+  // On a phone the brand closes the menu; wider, it folds the sidebar down to its icons
+  $('brand').addEventListener('click', () => {
+    if (isPhone()) closeNav();
+    else edit(state => {
+      state.prefs.slim = !document.body.classList.contains('slim');
+    });
+  });
+  window.addEventListener('resize', () => applySlim(S));
 
   $('menu-btn').addEventListener('click', () => (document.body.classList.contains('nav-open') ? closeNav() : openNav()));
   $('scrim').addEventListener('click', () => closeNav());
@@ -59,6 +71,24 @@ export const renderShell = pages => {
     status.textContent = ok ? 'Saved' : 'Not saved';
     status.classList.toggle('is-error', !ok);
   });
+};
+
+const isPhone = () => window.innerWidth <= 680;
+
+/** Fold the sidebar to icons: the student's choice, or by itself on windows under 1100 px. */
+export const applySlim = state => {
+  const slim = !isPhone() && (state.prefs.slim ?? window.innerWidth < 1100);
+  document.body.classList.toggle('slim', slim);
+  $('brand').setAttribute('aria-pressed', String(slim));
+  $('brand').setAttribute('aria-label', slim ? 'Open out the sidebar' : 'Fold the sidebar');
+};
+
+/** The name row at the top of the sidebar: the student's initial and name, or Sign in. */
+export const renderWho = (name, signedIn) => {
+  const label = signedIn ? name || 'Your account' : 'Sign in';
+  $('sidebar-who').querySelector('.who-name').textContent = label;
+  $('sidebar-who').querySelector('.avatar').textContent = (signedIn ? label : name || 'You').trim().slice(0, 1).toUpperCase() || 'Y';
+  $('sidebar-who').title = label;
 };
 
 export const openNav = () => {

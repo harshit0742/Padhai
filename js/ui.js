@@ -8,16 +8,20 @@ const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&
 export const esc = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ESCAPES[char]);
 
 /**
- * The standard page: banner, icon, title, one-line help strip, at most one primary
- * button, then the content. `action` is { label, id, href? } or omitted.
+ * The standard page: banner, then a title row (round icon over the banner's edge, the title,
+ * at most one primary button on the right), an optional `lead` line, then the content.
+ * `help` isn't shown on the page: the ? button in the top bar opens it in the help panel.
+ * `action` is { label, id, href? } or omitted.
  */
-export const pageLayout = ({ title, iconName, help, action }, content) => `
-  <div class="banner" aria-hidden="true"></div>
-  <div class="page-body">
-    <div class="page-icon" aria-hidden="true">${icon(iconName ?? 'home')}</div>
-    <h1 class="page-title" tabindex="-1">${esc(title)}</h1>
-    ${help ? `<p class="help-strip">${icon('help')}<span>${esc(help)}</span></p>` : ''}
-    ${action ? primaryButton(action) : ''}
+export const pageLayout = ({ title, iconName, help, lead, action }, content) => `
+  <div class="banner"></div>
+  <div class="page-body"${help ? ` data-help="${esc(help)}"` : ''}>
+    <div class="page-head">
+      <div class="page-icon" aria-hidden="true">${icon(iconName ?? 'home')}</div>
+      <h1 class="page-title" tabindex="-1">${esc(title)}</h1>
+      ${action ? primaryButton(action) : ''}
+    </div>
+    ${lead ? `<p class="page-lead">${esc(lead)}</p>` : ''}
     <div class="page-content">${content}</div>
   </div>`;
 
