@@ -1,23 +1,33 @@
 /* ---------- #group/<id>: one study group: check in, goals and tasks, the progress board ---------- */
-import { esc, pageLayout, toast } from '../ui.js';
-import { nice, today } from '../dates.js';
+import { esc, pageLayout, progressBar, section, toast } from '../ui.js';
+import { countdown, nice, today } from '../dates.js';
 import { duration } from '../focus.js';
-import { summaryLine } from '../social.js';
-import { CHECKIN_MINUTES, ROLE_LABELS, canRemove, checkinText, itemDone, kindLabel, kindNames, latestCheckin, peopleCount, weekMinutes, youAre } from '../groups.js';
+import { avatarHue, summaryLine, syllabusAverage } from '../social.js';
+import { avatar, avatarStack, groupCover, weekDots } from '../features/people-ui.js';
+import { CHECKIN_MINUTES, ROLE_LABELS, canRemove, checkinText, groupExams, groupProgress, itemDone, kindLabel, kindNames, latestCheckin, peopleCount, sharedSubjects, weekMinutes, weekStrip, youAre } from '../groups.js';
 import { currentUser } from '../features/cloud.js';
 import { cardView } from '../features/social-ui.js';
 import { checkIn, groupPage, loadGroup, poke, setRole, tickItem } from '../features/groups.js';
 import { openAddItem, openCloseGroup, openEditGroup, openGroupShare, openLeaveGroup, openRemoveItem, openRemoveMember } from '../features/groups-ui.js';
 
+// Which tab each group shows; kept while the app is open, back to This week after a reload
+const tabs = new Map();
+const TABS = [
+  ['week', 'This week'],
+  ['progress', 'Progress'],
+  ['goals', 'Goals and tasks'],
+  ['members', 'Members'],
+];
+const tabOf = id => tabs.get(id) ?? 'week';
+
 const checkinSection = (group, me, day) => {
   const mine = latestCheckin(me?.checkins ?? [], day);
   const todays = mine?.day === day ? mine : null;
   const chosen = todays?.minutes ?? 60;
-  return `
-    <section class="settings-section" aria-labelledby="checkin-heading">
-      <h2 class="section-label" id="checkin-heading">Check in today</h2>
-      <p class="section-note" data-testid="my-checkin">${todays ? `You checked in: ${esc(checkinText(todays, day))}${todays.note ? ` · ${esc(todays.note)}` : ''}` : 'Tell the group how today went. It shows in every group you’re in.'}</p>
-      <form class="card checkin-form" id="checkin-form">
+  return section(
+    { title: 'Check in today', id: 'checkin-heading' },
+    `<p class="section-note" data-testid="my-checkin">${todays ? `You checked in: ${esc(checkinText(todays, day))}${todays.note ? ` · ${esc(todays.note)}` : ''}` : 'Tell the group how today went. It shows in every group you’re in.'}</p>
+      <form class="checkin-form" id="checkin-form">
         <div class="field">
           <label for="checkin-minutes">How long did you study?</label>
           <select id="checkin-minutes" name="minutes">
@@ -29,8 +39,52 @@ const checkinSection = (group, me, day) => {
           <input id="checkin-note" name="note" type="text" maxlength="140" autocomplete="off" value="${esc(todays?.note ?? '')}" placeholder="Finished Unit 3 of Maths">
         </div>
         <button type="submit" class="btn primary" id="check-in">${todays ? 'Update check-in' : 'Check in'}</button>
-      </form>
-    </section>`;
+      </form>`,
+  );
+};
+
+const togetherSection = (group, myId, day) => {
+  const total = group.members.reduce((sum, person) => sum + weekMinutes(person.checkins, day), 0);
+  const rows = group.members
+    .map(
+      person => `<li class="week-row" data-testid="week-row">
+        ${avatar(person, 'sm')}
+        <span class="week-row-name">${esc(person.name)}${person.id === myId ? ' (you)' : ''}</span>
+        ${weekDots(weekStrip(person.checkins, day))}
+        <span class="week-row-total">${esc(duration(weekMinutes(person.checkins, day)))}</span>
+      </li>`,
+    )
+    .join('');
+  return section(
+    { title: 'This week together', id: 'together-heading', testId: 'together' },
+    `<p class="together-total">${total ? `Together you’ve studied <strong>${esc(duration(total))}</strong> in the last 7 days.` : 'A fresh week. Check in after you study and your dot fills in.'}</p>
+     <ul class="week-rows">${rows}</ul>`,
+  );
+};
+
+const bar = (label, pct, hue) => `
+  <li class="side-row">
+    <span class="side-name">${esc(label)}</span>
+    ${progressBar(pct, 100, `${label}: ${pct}%`, `var(--h${hue})`)}
+    <span class="share-pct">${pct}%</span>
+  </li>`;
+
+const progressSections = (group, day) => {
+  const subjects = sharedSubjects(group.members);
+  const overall = group.members.map(person => ({ person, pct: syllabusAverage(person.card) })).filter(item => item.pct !== null);
+  const exams = groupExams(group.members, day);
+  const side = subjects.length || overall.length
+    ? `${subjects.map(row => `<h3 class="side-heading">${esc(row.name)}</h3><ul class="side-rows">${row.people.map(item => bar(item.name, item.pct, item.hue)).join('')}</ul>`).join('')}
+       ${overall.length ? `<h3 class="side-heading">Whole syllabus</h3><ul class="side-rows">${overall.map(item => bar(item.person.name, item.pct, avatarHue(item.person.id))).join('')}</ul>` : ''}`
+    : '<p class="section-note">Members who share their syllabus progress with this group show here, side by side.</p>';
+  return `
+    ${section({ title: 'Progress side by side', id: 'side-heading', testId: 'side-by-side' }, side)}
+    ${section(
+      { title: 'Group calendar', id: 'group-cal-heading', testId: 'group-calendar' },
+      exams.length
+        ? `<ul class="group-cal">${exams.map(exam => `<li class="group-cal-row"><span class="dot" style="--dot: var(--h${avatarHue(exam.id)})" aria-hidden="true"></span><span class="group-cal-title">${esc(exam.title)} <span class="share-muted">· ${esc(exam.who)}</span></span><span class="chip-count">${esc(countdown(exam.date, day))}</span></li>`).join('')}</ul>`
+        : '<p class="section-note">Exams that members share with this group show here.</p>',
+    )}`;
 };
 
 const itemsSection = (group, myId) => {
@@ -49,14 +103,14 @@ const itemsSection = (group, myId) => {
       </li>`;
     })
     .join('');
-  return `
-    <section class="settings-section" aria-labelledby="items-heading">
-      <div class="section-head">
-        <h2 class="section-label" id="items-heading">Goals and tasks</h2>
-        <button type="button" class="btn small" id="add-item" data-group="add-item">Add a goal or task</button>
-      </div>
-      ${rows ? `<ul class="group-items">${rows}</ul>` : '<p class="section-note">Nothing yet. Add a goal everyone works towards, like “Finish Unit 3 by Friday”.</p>'}
-    </section>`;
+  const percent = groupProgress(group.items, group.members.length);
+  return section(
+    { title: 'Goals and tasks', id: 'items-heading', right: '<button type="button" class="btn small" id="add-item" data-group="add-item">Add a goal or task</button>' },
+    rows
+      ? `<div class="group-progress" data-testid="group-progress"><p class="section-note">${percent}% done together</p>${progressBar(percent, 100, 'Goals and tasks done together', 'var(--acc)')}</div>
+         <ul class="group-items">${rows}</ul>`
+      : '<p class="section-note">Nothing yet. Add a goal everyone works towards, like “Finish Unit 3 by Friday”.</p>',
+  );
 };
 
 const memberRow = (group, person, myId, day) => {
@@ -85,8 +139,9 @@ const memberRow = (group, person, myId, day) => {
   }
   if (!isMe && canRemove(group.role, person.role)) actions.push(`<button type="button" class="link-btn danger" data-group="remove-member" data-id="${esc(person.id)}">Remove</button>`);
   const shared = cardView(person.card);
-  return `<li class="member card" data-testid="member">
+  return `<li class="member" data-testid="member">
     <div class="member-head">
+      ${avatar(person)}
       <span class="person-text"><span class="person-name">${esc(person.name)}${isMe ? ' (you)' : ''}</span><span class="person-handle">@${esc(person.handle)}</span></span>
       ${person.role !== 'member' ? `<span class="badge">${esc(ROLE_LABELS[person.role])}</span>` : ''}
     </div>
@@ -96,27 +151,11 @@ const memberRow = (group, person, myId, day) => {
   </li>`;
 };
 
-const content = (group, myId) => {
-  const day = today();
-  const me = group.members.find(person => person.id === myId);
-  return `
-    <p class="section-note" data-testid="group-meta">${esc(kindLabel(group.kind))} · ${peopleCount(group.members.length)} · ${youAre(group.role)}</p>
-    ${group.about ? `<p class="section-note group-about">${esc(group.about)}</p>` : ''}
-    <div class="invite card">
-      <span class="invite-label">Invite code</span>
-      <code class="invite-code" data-testid="invite-code">${esc(group.code)}</code>
-      <button type="button" class="btn small" data-group="copy-code">Copy code</button>
-      <span class="field-hint invite-hint">Friends join from Groups → Join with a code.</span>
-    </div>
-    ${checkinSection(group, me, day)}
-    ${itemsSection(group, myId)}
-    <section class="settings-section" aria-labelledby="board-heading">
-      <h2 class="section-label" id="board-heading">Progress board</h2>
-      <ul class="members">${group.members.map(person => memberRow(group, person, myId, day)).join('')}</ul>
-    </section>
-    <section class="settings-section" aria-labelledby="my-share-heading">
-      <h2 class="section-label" id="my-share-heading">What you share here</h2>
-      <p class="section-note" data-testid="my-group-share">You share ${esc(kindNames(group.share))} with this group.</p>
+const membersSections = (group, myId, day) => `
+  ${section({ title: 'Members', id: 'board-heading', right: `<span class="chip-count">${group.members.length}</span>` }, `<ul class="members">${group.members.map(person => memberRow(group, person, myId, day)).join('')}</ul>`)}
+  ${section(
+    { title: 'What you share here', id: 'my-share-heading' },
+    `<p class="section-note" data-testid="my-group-share">You share ${esc(kindNames(group.share))} with this group.</p>
       <div class="tt-actions group-own-actions">
         <button type="button" class="btn" id="change-group-share" data-group="share">Change what I share</button>
         ${group.role !== 'member' ? '<button type="button" class="btn" id="edit-group" data-group="edit">Edit group</button>' : ''}
@@ -124,8 +163,38 @@ const content = (group, myId) => {
       <p class="account-remove">
         <button type="button" class="link-btn danger" id="leave-group" data-group="leave">Leave group</button>
         ${group.role === 'owner' ? '<span class="share-muted" aria-hidden="true"> · </span><button type="button" class="link-btn danger" id="close-group" data-group="close">Close group</button>' : ''}
-      </p>
+      </p>`,
+  )}`;
+
+const content = (group, myId) => {
+  const day = today();
+  const me = group.members.find(person => person.id === myId);
+  const tab = tabOf(group.id);
+  const views = {
+    week: () => checkinSection(group, me, day) + togetherSection(group, myId, day),
+    progress: () => progressSections(group, day),
+    goals: () => itemsSection(group, myId),
+    members: () => membersSections(group, myId, day),
+  };
+  return `
+    <section class="card group-head">
+      ${groupCover(group, 'wide')}
+      <div class="group-head-body">
+        <p class="section-note" data-testid="group-meta">${esc(kindLabel(group.kind))} · ${peopleCount(group.members.length)} · ${youAre(group.role)}</p>
+        ${group.about ? `<p class="group-about">${esc(group.about)}</p>` : ''}
+        <div class="invite">
+          ${avatarStack(group.members)}
+          <span class="invite-label">Invite code</span>
+          <code class="invite-code" data-testid="invite-code">${esc(group.code)}</code>
+          <button type="button" class="btn small" data-group="copy-code">Copy code</button>
+          <span class="field-hint invite-hint">Friends join from Groups → Join with a code.</span>
+        </div>
+      </div>
     </section>
+    <div class="chips tabs" role="group" aria-label="Show">
+      ${TABS.map(([id, label]) => `<button type="button" class="chip" id="group-tab-${id}" data-tab="${id}" aria-pressed="${tab === id}">${esc(label)}</button>`).join('')}
+    </div>
+    ${views[tab]()}
     <p><a class="link-btn" href="#groups">Back to Groups</a></p>`;
 };
 
@@ -175,6 +244,13 @@ export default {
       run(() => tickItem(item, event.target.checked), event.target.checked ? 'Ticked off' : 'Unticked');
     });
     root.addEventListener('click', event => {
+      const tab = event.target.closest('[data-tab]')?.dataset.tab;
+      if (tab) {
+        tabs.set(id, tab);
+        window.dispatchEvent(new Event('padhai:redraw'));
+        document.getElementById(`group-tab-${tab}`)?.focus();
+        return;
+      }
       const target = event.target.closest('[data-group]');
       const current = group();
       if (!target || !current) return;

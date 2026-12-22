@@ -1,7 +1,7 @@
 /* ---------- groups: study groups' codes, check-ins, goals and the progress board ---------- */
 // Pure logic with no DOM or network access, unit-tested in tests/unit/groups.test.js.
 // Everything a group page shows came from the server, so readGroup() checks every value first.
-import { addDays } from './dates.js';
+import { addDays, weekStart } from './dates.js';
 import { duration } from './focus.js';
 import { KINDS, readCard } from './social.js';
 
@@ -123,3 +123,45 @@ export const readGroup = raw => {
       })),
   };
 };
+
+/* ---------- the v1-style group page: week dots, shared progress, the group calendar ---------- */
+
+/** Monday to Sunday of this week, each with the minutes checked in that day (null if none). */
+export const weekStrip = (checkins, today) => {
+  const monday = weekStart(today);
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = addDays(monday, index);
+    const entry = checkins.find(item => item.day === day);
+    return { day, minutes: entry ? entry.minutes : null, future: day > today };
+  });
+};
+
+/** How much of the group's goals and tasks is ticked off, as a whole percent of every tick possible. */
+export const groupProgress = (items, memberCount) => {
+  const possible = items.length * memberCount;
+  if (!possible) return 0;
+  const ticks = items.reduce((sum, item) => sum + Math.min(item.done.length, memberCount), 0);
+  return Math.round((ticks / possible) * 100);
+};
+
+/** Subjects that two or more members share their syllabus for, matched by name, side by side. */
+export const sharedSubjects = members => {
+  const rows = new Map();
+  for (const person of members) {
+    for (const subject of person.card?.progress?.subjects ?? []) {
+      const key = subject.name.trim().toLowerCase();
+      if (!key) continue;
+      if (!rows.has(key)) rows.set(key, { name: subject.name, people: [] });
+      const row = rows.get(key);
+      if (!row.people.some(item => item.id === person.id)) row.people.push({ id: person.id, name: person.name, pct: subject.pct, hue: subject.hue });
+    }
+  }
+  return [...rows.values()].filter(row => row.people.length > 1).slice(0, 12);
+};
+
+/** Everyone's shared exams from today on, soonest first, with whose they are. */
+export const groupExams = (members, today, limit = 10) =>
+  members
+    .flatMap(person => (person.card?.exams ?? []).filter(exam => exam.date >= today).map(exam => ({ ...exam, who: person.name, id: person.id })))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.who.localeCompare(b.who))
+    .slice(0, limit);

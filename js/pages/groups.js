@@ -1,5 +1,6 @@
 /* ---------- Groups: your study groups and nudges you got ---------- */
-import { esc, illustration, pageLayout } from '../ui.js';
+import { esc, illustration, pageLayout, section } from '../ui.js';
+import { avatar, groupCover } from '../features/people-ui.js';
 import { ago } from '../social.js';
 import { kindLabel, peopleCount, youAre } from '../groups.js';
 import { cloudReady, currentUser } from '../features/cloud.js';
@@ -19,36 +20,45 @@ const emptyCard = (text, note = '', testId = 'groups-empty') => `
     ${note ? `<p class="empty-note">${note}</p>` : ''}
   </section>`;
 
+const JOIN = '<button type="button" class="btn" id="join-group" data-action="join-group">Join with a code</button>';
+
+const groupTile = group => `
+  <li data-testid="group">
+    <a class="card group-tile" href="#group/${esc(group.id)}">
+      ${groupCover(group)}
+      <span class="group-tile-text">
+        <span class="group-tile-name">${esc(group.name)}</span>
+        <span class="person-summary">${esc(kindLabel(group.kind))}</span>
+        <span class="person-summary">${peopleCount(group.members)} · ${youAre(group.role)}</span>
+      </span>
+    </a>
+  </li>`;
+
 const listContent = ({ groups, pokes }) => {
-  const parts = ['<div class="tt-actions groups-join"><button type="button" class="btn" id="join-group" data-action="join-group">Join with a code</button></div>'];
+  const parts = [];
   if (pokes.length) {
-    parts.push(`
-      <section class="settings-section" aria-labelledby="nudges-heading" data-testid="nudges">
-        <h2 class="section-label" id="nudges-heading">Nudges for you</h2>
-        <ul class="people">${pokes
+    parts.push(
+      section(
+        { title: 'Nudges for you', id: 'nudges-heading', testId: 'nudges' },
+        `<ul class="people">${pokes
           .map(
             poke => `<li class="person nudge">
-              <span class="person-text"><span class="person-name">${esc(poke.name)}</span> nudged you in <a class="link-btn" href="#group/${esc(poke.gid)}">${esc(poke.group)}</a></span>
-              <span class="person-summary">${esc(ago(poke.at))}. Time for a study session?</span>
+              ${avatar({ id: poke.handle, name: poke.name })}
+              <span class="person-main">
+                <span class="person-text"><span class="person-name">${esc(poke.name)}</span> nudged you in <a class="link-btn" href="#group/${esc(poke.gid)}">${esc(poke.group)}</a></span>
+                <span class="person-summary">${esc(ago(poke.at))}. Time for a study session?</span>
+              </span>
             </li>`,
           )
-          .join('')}</ul>
-      </section>`);
+          .join('')}</ul>`,
+      ),
+    );
   }
   parts.push(
     groups.length
-      ? `<section class="settings-section" aria-labelledby="group-list-heading">
+      ? `<section class="group-list" aria-labelledby="group-list-heading">
           <h2 class="section-label" id="group-list-heading">Your groups <span class="chip-count">${groups.length}</span></h2>
-          <ul class="people">${groups
-            .map(
-              group => `<li class="person" data-testid="group">
-                <a class="person-link" href="#group/${esc(group.id)}">
-                  <span class="person-text"><span class="person-name">${esc(group.name)}</span><span class="person-handle">${esc(kindLabel(group.kind))}</span></span>
-                  <span class="person-summary">${peopleCount(group.members)} · ${youAre(group.role)}</span>
-                </a>
-              </li>`,
-            )
-            .join('')}</ul>
+          <ul class="group-grid">${groups.map(groupTile).join('')}</ul>
         </section>`
       : emptyCard('No groups yet. Start one for exam prep and check in together each day.', 'Or join a friend’s group with its invite code.'),
   );
@@ -79,15 +89,15 @@ const view = () => {
     return { content: `<section class="card empty-state" data-testid="groups-error"><p class="empty-text">${esc(list.error)}</p><button type="button" class="btn" data-action="retry">Try again</button></section>` };
   }
   if (list.status !== 'ready') return { action: { label: 'Start a group', id: 'start-group' }, content: '<p class="section-note" role="status">Loading your groups…</p>' };
-  return { action: { label: 'Start a group', id: 'start-group' }, content: listContent(list) };
+  return { action: { label: 'Start a group', id: 'start-group' }, tools: JOIN, content: listContent(list) };
 };
 
 export default {
   title: TITLE,
   iconName: 'groups',
   render: () => {
-    const { action, content } = view();
-    return pageLayout({ title: TITLE, iconName: 'groups', help: HELP, action }, content);
+    const { action, tools, content } = view();
+    return pageLayout({ title: TITLE, iconName: 'groups', help: HELP, action, tools }, content);
   },
   mount: root => {
     loadSocial();

@@ -113,6 +113,7 @@ export default {
       if (tabButton) {
         tab = tabButton.dataset.tab;
         window.dispatchEvent(new Event('padhai:redraw'));
+        document.getElementById(`exams-tab-${tab}`)?.focus();
         return;
       }
       if (event.target.closest('[data-action=add-exam]')) openTaskDialog({ defaults: { kind: 'exam' } });

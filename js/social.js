@@ -188,3 +188,20 @@ export const summaryLine = card => {
   if (!parts.length && card.marks) parts.push('Shares marks');
   return parts.join(' · ');
 };
+
+/** A steady colour (0–5) for someone's avatar, from their id, so it's the same on every page. */
+export const avatarHue = id => {
+  let sum = 0;
+  for (const char of String(id ?? '')) sum = (sum + char.charCodeAt(0)) % 997;
+  return sum % 6;
+};
+
+/** The first letter of a name for an avatar, or S for a student with no name. */
+export const initialOf = name => (String(name ?? '').trim().charAt(0) || 'S').toUpperCase();
+
+/** The average syllabus percent across the subjects someone shares, or null if they share none. */
+export const syllabusAverage = card => {
+  const subjects = card?.progress?.subjects ?? [];
+  if (!subjects.length) return null;
+  return Math.round(subjects.reduce((sum, item) => sum + item.pct, 0) / subjects.length);
+};

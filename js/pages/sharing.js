@@ -80,15 +80,20 @@ export default {
     const share = readShare(state.prefs.share);
     return pageLayout(
       { title: TITLE, iconName: 'friends', help: HELP },
-      `<section class="settings-section" aria-labelledby="choices-heading">
-        <h2 class="section-label" id="choices-heading">Choose for each kind</h2>
-        <div class="share-kinds">${choices(share)}</div>
-      </section>
-      <section class="settings-section" aria-labelledby="preview-heading">
-        <h2 class="section-label" id="preview-heading">Preview</h2>
-        ${preview(state, share)}
-      </section>
-      ${accountPart()}`,
+      `<div class="share-layout">
+        <div class="share-main">
+          <section class="settings-section" aria-labelledby="choices-heading">
+            <h2 class="section-label" id="choices-heading">Choose for each kind</h2>
+            <div class="share-kinds">${choices(share)}</div>
+            <p class="section-note">In a group, people see only what you ticked for that group.</p>
+          </section>
+          ${accountPart()}
+        </div>
+        <section class="settings-section share-side" aria-labelledby="preview-heading">
+          <h2 class="section-label" id="preview-heading">What others see</h2>
+          ${preview(state, share)}
+        </section>
+      </div>`,
     );
   },
   mount: root => {

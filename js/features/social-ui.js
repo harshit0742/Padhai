@@ -16,8 +16,13 @@ const stat = (label, value, testId) => `
 /**
  * What a card shows: stat tiles, syllabus bars, upcoming exams and marks, each only if it's
  * in the card. Returns '' for an empty card, so the caller can say so in its own words.
+ * With { board: true } each part is its own section card, as on v1's friend page.
  */
-export const cardView = card => {
+export const cardView = (card, { board = false } = {}) => {
+  const block = (title, testId, body, extra = '') =>
+    board
+      ? `<section class="card sec share-block${extra}"${testId ? ` data-testid="${testId}"` : ''}><div class="sec-bar"><h2 class="section-label">${esc(title)}</h2></div><div class="sec-body">${body}</div></section>`
+      : `<section class="share-block${extra}"${testId ? ` data-testid="${testId}"` : ''}><h3 class="share-heading">${esc(title)}</h3>${body}</section>`;
   const parts = [];
   const stats = [];
   if (card.streak) {
@@ -29,7 +34,7 @@ export const cardView = card => {
     stats.push(stat('Tasks done today', String(card.tasks.doneToday), 'card-tasks'));
     stats.push(stat('Tasks done this week', String(card.tasks.doneWeek)));
   }
-  if (stats.length) parts.push(`<div class="report-stats">${stats.join('')}</div>`);
+  if (stats.length) parts.push(board ? block('This week', '', `<div class="report-stats">${stats.join('')}</div>`, ' board-wide') : `<div class="report-stats">${stats.join('')}</div>`);
 
   if (card.progress) {
     const rows = card.progress.subjects
@@ -41,21 +46,13 @@ export const cardView = card => {
         </li>`,
       )
       .join('');
-    parts.push(`
-      <section class="share-block" data-testid="card-progress">
-        <h3 class="share-heading">Syllabus${card.progress.term ? ` · ${esc(card.progress.term)}` : ''}</h3>
-        ${rows ? `<ul class="share-list">${rows}</ul>` : '<p class="section-note">No subjects yet.</p>'}
-      </section>`);
+    parts.push(block(`Syllabus${card.progress.term ? ` · ${card.progress.term}` : ''}`, 'card-progress', rows ? `<ul class="share-list">${rows}</ul>` : '<p class="section-note">No subjects yet.</p>'));
   }
   if (card.exams) {
     const rows = card.exams
       .map(item => `<li class="share-exam"><span class="share-exam-date">${esc(nice(item.date))}</span><span>${esc(item.title)}${item.subject ? ` <span class="share-muted">· ${esc(item.subject)}</span>` : ''}</span></li>`)
       .join('');
-    parts.push(`
-      <section class="share-block" data-testid="card-exams">
-        <h3 class="share-heading">Exams in the next 30 days</h3>
-        ${rows ? `<ul class="share-list">${rows}</ul>` : '<p class="section-note">No exams in the next 30 days.</p>'}
-      </section>`);
+    parts.push(block('Exams in the next 30 days', 'card-exams', rows ? `<ul class="share-list">${rows}</ul>` : '<p class="section-note">No exams in the next 30 days.</p>'));
   }
   if (card.marks) {
     const rows = card.marks.subjects
@@ -64,11 +61,7 @@ export const cardView = card => {
     const overall = card.marks.overall
       ? `<p class="share-overall">${card.marks.overall.kind === 'gpa' ? 'SGPA so far' : 'Average so far'}: <span class="score">${esc(card.marks.overall.kind === 'gpa' ? card.marks.overall.value.toFixed(2) : `${card.marks.overall.value.toFixed(1)}%`)}</span></p>`
       : '';
-    parts.push(`
-      <section class="share-block score-zone" data-testid="card-marks">
-        <h3 class="share-heading">Marks so far</h3>
-        ${rows ? `<ul class="share-list">${rows}</ul>${overall}` : '<p class="section-note">No marks entered yet.</p>'}
-      </section>`);
+    parts.push(block('Marks so far', 'card-marks', rows ? `<ul class="share-list">${rows}</ul>${overall}` : '<p class="section-note">No marks entered yet.</p>', ' score-zone'));
   }
   return parts.join('');
 };

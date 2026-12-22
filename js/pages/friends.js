@@ -1,6 +1,6 @@
 /* ---------- Friends: your handle, requests, friends, sent requests and blocked people ---------- */
-import { esc, illustration, pageLayout, toast } from '../ui.js';
-import { summaryLine } from '../social.js';
+import { esc, illustration, pageLayout, section, toast } from '../ui.js';
+import { avatar, friendTile, personText } from '../features/people-ui.js';
 import { cloudReady, currentUser } from '../features/cloud.js';
 import { openSignIn } from '../features/account-ui.js';
 import { answerRequest, loadSocial, socialState, unblock, unfriend } from '../features/social.js';
@@ -16,15 +16,15 @@ const emptyCard = (text, note = '', testId = 'friends-empty') => `
     ${note ? `<p class="empty-note">${note}</p>` : ''}
   </section>`;
 
-const personText = person => `
-  <span class="person-name">${esc(person.name)}</span>
-  <span class="person-handle">@${esc(person.handle)}</span>`;
+const personRow = (person, testId, actions, note = '') => `
+  <li class="person" data-testid="${testId}">
+    ${avatar(person)}
+    <span class="person-main">${personText(person)}${note ? `<span class="person-summary">${esc(note)}</span>` : ''}</span>
+    <span class="person-actions">${actions}</span>
+  </li>`;
 
-const section = (id, heading, body, count) => `
-  <section class="settings-section" aria-labelledby="${id}-heading" data-testid="${id}">
-    <h2 class="section-label" id="${id}-heading">${esc(heading)}${count ? ` <span class="chip-count">${count}</span>` : ''}</h2>
-    ${body}
-  </section>`;
+const button = (action, label, person, extra = '') =>
+  `<button type="button" class="btn small${extra}" data-social="${action}" data-id="${esc(person.id)}" data-name="${esc(person.name)}">${esc(label)}</button>`;
 
 const signedInContent = social => {
   const { profile, friends, incoming, outgoing, blocked } = social;
@@ -34,70 +34,32 @@ const signedInContent = social => {
   if (incoming.length) {
     parts.push(
       section(
-        'requests',
-        'Friend requests',
-        `<ul class="people">${incoming
-          .map(
-            person => `<li class="person" data-testid="request">
-              <span class="person-text">${personText(person)}</span>
-              <span class="person-actions">
-                <button type="button" class="btn small" data-social="accept" data-id="${esc(person.id)}" data-name="${esc(person.name)}">Accept</button>
-                <button type="button" class="btn small" data-social="decline" data-id="${esc(person.id)}" data-name="${esc(person.name)}">Decline</button>
-              </span>
-            </li>`,
-          )
-          .join('')}</ul>`,
-        incoming.length,
+        { title: 'Friend requests', id: 'requests-heading', testId: 'requests', right: `<span class="chip-count">${incoming.length}</span>` },
+        `<ul class="people">${incoming.map(person => personRow(person, 'request', button('accept', 'Accept', person, ' primary') + button('decline', 'Decline', person))).join('')}</ul>`,
       ),
     );
   }
   parts.push(
     friends.length
-      ? section(
-          'friend-list',
-          'Your friends',
-          `<ul class="people">${friends
-            .map(
-              person => `<li class="person" data-testid="friend">
-                <a class="person-link" href="#friend/${esc(person.id)}">
-                  <span class="person-text">${personText(person)}</span>
-                  <span class="person-summary">${esc(summaryLine(person.card) || 'Not sharing anything with you yet')}</span>
-                </a>
-              </li>`,
-            )
-            .join('')}</ul>`,
-          friends.length,
-        )
+      ? `<section class="friend-list" aria-labelledby="friend-list-heading" data-testid="friend-list">
+          <h2 class="section-label" id="friend-list-heading">Your friends <span class="chip-count">${friends.length}</span></h2>
+          <ul class="friend-grid">${friends.map(friendTile).join('')}</ul>
+        </section>`
       : emptyCard('No friends yet. Add a friend by their handle, or give them yours.', `Your handle is <strong>@${esc(profile.handle)}</strong>.`),
   );
   if (outgoing.length) {
     parts.push(
       section(
-        'sent',
-        'Requests you sent',
-        `<ul class="people">${outgoing
-          .map(
-            person => `<li class="person" data-testid="sent-request">
-              <span class="person-text">${personText(person)}<span class="person-summary">Waiting for them to accept</span></span>
-              <span class="person-actions"><button type="button" class="btn small" data-social="cancel" data-id="${esc(person.id)}" data-name="${esc(person.name)}">Cancel request</button></span>
-            </li>`,
-          )
-          .join('')}</ul>`,
+        { title: 'Requests you sent', id: 'sent-heading', testId: 'sent' },
+        `<ul class="people">${outgoing.map(person => personRow(person, 'sent-request', button('cancel', 'Cancel request', person), 'Waiting for them to accept')).join('')}</ul>`,
       ),
     );
   }
   if (blocked.length) {
     parts.push(`
-      <details class="people-blocked" data-testid="blocked">
+      <details class="card people-blocked" data-testid="blocked">
         <summary>People you blocked (${blocked.length})</summary>
-        <ul class="people">${blocked
-          .map(
-            person => `<li class="person">
-              <span class="person-text">${personText(person)}</span>
-              <span class="person-actions"><button type="button" class="btn small" data-social="unblock" data-id="${esc(person.id)}" data-name="${esc(person.name)}">Unblock</button></span>
-            </li>`,
-          )
-          .join('')}</ul>
+        <ul class="people">${blocked.map(person => personRow(person, 'blocked-person', button('unblock', 'Unblock', person))).join('')}</ul>
       </details>`);
   }
   return parts.join('');

@@ -177,6 +177,7 @@ export default {
       if (tabButton) {
         tab = tabButton.dataset.tab;
         window.dispatchEvent(new Event('padhai:redraw'));
+        document.getElementById(`goals-tab-${tab}`)?.focus();
         return;
       }
       if (event.target.closest('[data-action=apply-targets]')) applyTargets();

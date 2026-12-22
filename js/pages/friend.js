@@ -1,6 +1,7 @@
 /* ---------- #friend/<id>: what one person shares with you ---------- */
 import { esc, pageLayout, redrawWhenFree, toast } from '../ui.js';
-import { ago } from '../social.js';
+import { ago, summaryLine } from '../social.js';
+import { avatar } from '../features/people-ui.js';
 import { currentUser } from '../features/cloud.js';
 import { answerRequest, askFriend, getFriend, socialVersion, unfriend } from '../features/social.js';
 import { cardView, openBlock, openReport, openUnfriend } from '../features/social-ui.js';
@@ -29,20 +30,20 @@ const STATUS = {
 };
 
 const actions = person => {
+  if (person.status === 'me') return '<a class="link-btn" href="#sharing">Choose who sees what</a>';
   const main = {
-    none: '<button type="button" class="btn" data-friend="ask">Send friend request</button>',
-    received: '<button type="button" class="btn" data-friend="accept">Accept request</button>',
+    none: '<button type="button" class="btn primary" data-friend="ask">Send friend request</button>',
+    received: '<button type="button" class="btn primary" data-friend="accept">Accept request</button>',
     sent: '<button type="button" class="btn" data-friend="cancel">Cancel request</button>',
     friends: '<button type="button" class="btn" data-friend="unfriend" id="unfriend">Unfriend</button>',
   }[person.status] ?? '';
-  if (person.status === 'me') return '<p class="section-note"><a class="link-btn" href="#sharing">Choose who sees what</a></p>';
   return `
-    <div class="tt-actions">${main}</div>
-    <p class="account-remove">
+    ${main}
+    <span class="person-head-links">
       <button type="button" class="link-btn danger" data-friend="block" id="block-person">Block</button>
       <span class="share-muted" aria-hidden="true"> · </span>
       <button type="button" class="link-btn danger" data-friend="report" id="report-person">Report</button>
-    </p>`;
+    </span>`;
 };
 
 const body = id => {
@@ -51,14 +52,20 @@ const body = id => {
   if (!entry || entry.status === 'loading') return '<p class="section-note" role="status">Loading…</p>';
   if (entry.status === 'error') return `<p class="section-note" data-testid="friend-error">${esc(entry.error)}</p><p><a class="link-btn" href="#friends">Back to Friends</a></p>`;
   const { person } = entry;
-  const shown = cardView(person.card);
+  const shown = cardView(person.card, { board: true });
   const updated = person.at ? ` · Updated ${esc(ago(person.at))}` : '';
   return `
-    <p class="section-note" data-testid="friend-status">@${esc(person.handle)} · ${esc(STATUS[person.status])}${updated}</p>
-    <div class="card share-card" data-testid="friend-card">
-      ${shown || `<p class="section-note share-empty" data-testid="friend-shares-nothing">${esc(person.name)} isn’t sharing anything with you yet.</p>`}
+    <section class="card person-head" aria-label="${esc(person.name)}">
+      ${avatar(person, 'xl')}
+      <div class="person-head-text">
+        <p class="section-note" data-testid="friend-status">@${esc(person.handle)} · ${esc(STATUS[person.status])}${updated}</p>
+        ${summaryLine(person.card) ? `<p class="person-summary">${esc(summaryLine(person.card))}</p>` : ''}
+      </div>
+      <div class="person-head-actions">${actions(person)}</div>
+    </section>
+    <div class="board" data-testid="friend-card">
+      ${shown || `<section class="card share-empty-card"><p class="section-note share-empty" data-testid="friend-shares-nothing">${esc(person.name)} isn’t sharing anything with you right now, and that’s fine.</p></section>`}
     </div>
-    ${actions(person)}
     <p><a class="link-btn" href="#friends">Back to Friends</a></p>`;
 };
 
