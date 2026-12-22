@@ -2,7 +2,7 @@
 import { S, edit } from '../store.js';
 import { esc, toast } from '../ui.js';
 import { today } from '../dates.js';
-import { evaluate, formatNumber, neededForGrades } from '../marks.js';
+import { SCHEME_GROUPS, evaluate, formatNumber, libraryScheme, neededForGrades } from '../marks.js';
 import { icon } from '../icons.js';
 
 /** The subject's marking scheme (the first scheme if its own has gone missing). */
@@ -145,7 +145,7 @@ const whatIfText = (scheme, subject, tried) => {
 };
 
 /** For each grade: the marks it needs, or that it's secured or out of reach. */
-const gradeList = (scheme, subject) => `
+const gradeList = (scheme, subject) => !scheme.grades.length ? '' : `
   <div class="grade-plan">
     <h3 class="plan-heading">Marks for each grade</h3>
     <ul class="grade-list" data-testid="grade-list">
@@ -235,5 +235,20 @@ export const bindMarks = root => {
 };
 
 /** <option>s for the marking scheme select in the subject dialog. */
-export const schemeOptions = (state, chosenId) =>
-  state.schemes.map(scheme => `<option value="${esc(scheme.id)}"${scheme.id === chosenId ? ' selected' : ''}>${esc(scheme.name)}</option>`).join('');
+export const schemeOptions = (state, chosenId, { library = false } = {}) => {
+  const own = state.schemes.map(scheme => `<option value="${esc(scheme.id)}"${scheme.id === chosenId ? ' selected' : ''}>${esc(scheme.name)}</option>`).join('');
+  if (!library) return own;
+  // The rest of the library, for school boards and entrance exams; picking one copies it in
+  const owned = new Set(state.schemes.map(scheme => scheme.id));
+  return `<optgroup label="Your schemes">${own}</optgroup>${libraryOptions(chosenId, owned)}`;
+};
+
+/** The scheme library as <optgroup>s, leaving out the ids in `skip`. */
+export const libraryOptions = (chosenId, skip = new Set()) =>
+  SCHEME_GROUPS.map(group => {
+    const options = group.ids
+      .filter(id => !skip.has(id))
+      .map(id => `<option value="${esc(id)}"${id === chosenId ? ' selected' : ''}>${esc(libraryScheme(id).name)}</option>`)
+      .join('');
+    return options ? `<optgroup label="${esc(group.label)}">${options}</optgroup>` : '';
+  }).join('');

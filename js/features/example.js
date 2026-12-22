@@ -221,26 +221,31 @@ export const exampleStrip = state =>
       </div>`
     : '';
 
+/**
+ * Take the example data out of a state (pure: no saving), leaving one empty term and
+ * anything the student added. Start with my own and Guided setup both use it.
+ */
+export const dropExample = (state, makeId) => {
+  const termId = makeId();
+  state.terms = [{ id: termId, name: 'Semester 1', kind: 'pct', target: 75 }];
+  state.subjects = [];
+  // Example items have ids starting 'ex-'; anything the student added stays
+  const own = item => !String(item.id ?? item.uid ?? '').startsWith('ex-');
+  // The student's own items lose a link to an example subject, but are kept
+  const unlink = item => (String(item.subjectId).startsWith('ex-') ? { ...item, subjectId: null } : item);
+  state.tasks = state.tasks.filter(own).map(unlink);
+  for (const key of ['cards', 'notes', 'res', 'books']) state[key] = state[key].filter(own).map(unlink);
+  state.slots = state.slots.filter(own);
+  state.ev = state.ev.filter(own);
+  state.habits = state.habits.filter(own);
+  state.focus = state.focus.filter(own);
+  state.journal = Object.fromEntries(Object.entries(state.journal).filter(([, entry]) => !entry.example));
+  state.prefs.termId = termId;
+  state.example = false;
+};
+
 /** Clear the example data and start with one empty term. Undo brings the examples back. */
-export const startWithMyOwn = () =>
-  edit(state => {
-    const termId = newId();
-    state.terms = [{ id: termId, name: 'Semester 1', kind: 'pct', target: 75 }];
-    state.subjects = [];
-    // Example items have ids starting 'ex-'; anything the student added stays
-    const own = item => !String(item.id ?? item.uid ?? '').startsWith('ex-');
-    // The student's own items lose a link to an example subject, but are kept
-    const unlink = item => (String(item.subjectId).startsWith('ex-') ? { ...item, subjectId: null } : item);
-    state.tasks = state.tasks.filter(own).map(unlink);
-    for (const key of ['cards', 'notes', 'res', 'books']) state[key] = state[key].filter(own).map(unlink);
-    state.slots = state.slots.filter(own);
-    state.ev = state.ev.filter(own);
-    state.habits = state.habits.filter(own);
-    state.focus = state.focus.filter(own);
-    state.journal = Object.fromEntries(Object.entries(state.journal).filter(([, entry]) => !entry.example));
-    state.prefs.termId = termId;
-    state.example = false;
-  }, 'Cleared the example data');
+export const startWithMyOwn = () => edit(state => dropExample(state, newId), 'Cleared the example data');
 
 export const keepExamples = () =>
   edit(state => {

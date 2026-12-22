@@ -3,7 +3,7 @@ import { KEY, S, isFirstVisit, load, replace, subscribe } from './store.js';
 import { applyTheme, watchDeviceTheme } from './theme.js';
 import { renderShell, setCurrent, closeNav, applySlim } from './shell.js';
 import { bindBanner } from './features/banner.js';
-import { comingSoon, notFound } from './pages/coming.js';
+import { notFound } from './pages/coming.js';
 import settings from './pages/settings.js';
 import subjects from './pages/subjects.js';
 import subject from './pages/subject.js';
@@ -27,6 +27,9 @@ import friend from './pages/friend.js';
 import sharing from './pages/sharing.js';
 import groups from './pages/groups.js';
 import group from './pages/group.js';
+import help from './pages/help.js';
+import { isOnboarded, openSetup } from './features/setup-ui.js';
+import { currentUser } from './features/cloud.js';
 import { initFocus } from './features/focus.js';
 import { initSounds } from './features/sounds.js';
 import { initAccount, updateAccountButton } from './features/account-ui.js';
@@ -69,7 +72,7 @@ export const PAGES = {
   friend,
   sharing,
   group,
-  help: comingSoon({ title: 'Help', iconName: 'help', phase: 8, help: 'How to use every part of Padhai.', empty: 'A full guide, tips and a short tour will live here.' }),
+  help,
 };
 
 /** '#subject/abc' → { name: 'subject', params: ['abc'] }. An empty hash is Home. */
@@ -144,6 +147,12 @@ const start = () => {
   initTermPicker();
   initLibrary();
   refresh();
+  // A first visit on this device opens Guided setup (not for someone signing in from an email link)
+  if (isFirstVisit && !isOnboarded() && !currentUser() && !/access_token|error_description/.test(location.hash)) {
+    setTimeout(() => {
+      if (!document.querySelector('dialog[open]')) openSetup();
+    }, 400);
+  }
 
   window.addEventListener('hashchange', () => {
     closeNav({ restoreFocus: false });

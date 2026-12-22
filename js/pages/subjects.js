@@ -5,6 +5,7 @@ import { icon } from '../icons.js';
 import { progress } from '../chapters.js';
 import { currentTerm, formatTarget, openTermDialog, termOptions, termSelect } from '../features/terms.js';
 import { schemeOptions } from '../features/marks-ui.js';
+import { adoptScheme, libraryScheme } from '../marks.js';
 import { subjectTile } from '../features/subject-card.js';
 import { bindReorder } from '../features/reorder.js';
 
@@ -53,8 +54,8 @@ const subjectForm = (subject, state) => `
   </div>
   <div class="field">
     <label for="subject-scheme">Marking scheme</label>
-    <select id="subject-scheme" name="schemeId" aria-describedby="subject-scheme-hint">${schemeOptions(state, subject.schemeId)}</select>
-    <p class="field-hint" id="subject-scheme-hint">How your college turns exam marks into a final %. Marks you've entered are kept if you switch.</p>
+    <select id="subject-scheme" name="schemeId" aria-describedby="subject-scheme-hint">${schemeOptions(state, subject.schemeId, { library: true })}</select>
+    <p class="field-hint" id="subject-scheme-hint">How your college, board or exam turns marks into a final %. The list also has school boards and exams like JEE, NEET, CAT, GATE, CA and UPSC. Marks you've entered are kept if you switch.</p>
   </div>`;
 
 /** Read and check the form. Returns the values, or null after showing errors. */
@@ -71,7 +72,9 @@ const readSubjectForm = form => {
   ];
   if (checks.includes(false)) return null;
   const termId = S.terms.some(term => term.id === form.elements.termId.value) ? form.elements.termId.value : currentTerm().id;
-  const schemeId = S.schemes.some(scheme => scheme.id === form.elements.schemeId.value) ? form.elements.schemeId.value : S.schemes[0].id;
+  // A scheme from the library is copied into the save when the subject is saved
+  const picked = form.elements.schemeId.value;
+  const schemeId = S.schemes.some(scheme => scheme.id === picked) || libraryScheme(picked) ? picked : S.schemes[0].id;
   return { name, credits, target, termId, schemeId, hue: Number(form.elements.hue.value) || 0 };
 };
 
@@ -98,6 +101,7 @@ export const openSubjectDialog = (subjectId, { afterDelete } = {}) => {
       if (!values) return false;
       if (!existing) {
         edit(state => {
+          adoptScheme(state, values.schemeId);
           state.subjects.push({ id: newId(), scores: {}, scoreDates: {}, chapters: [], ...values });
         }, `Added ${values.name}`);
         return;
@@ -105,6 +109,7 @@ export const openSubjectDialog = (subjectId, { afterDelete } = {}) => {
       const moved = values.termId !== existing.termId;
       edit(
         state => {
+          adoptScheme(state, values.schemeId);
           Object.assign(state.subjects.find(item => item.id === subjectId), values);
         },
         moved ? `Moved ${values.name} to ${S.terms.find(item => item.id === values.termId).name}` : 'Saved',

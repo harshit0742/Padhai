@@ -2,7 +2,8 @@
 import { S, edit, newId } from '../store.js';
 import { dialog, esc, field, fieldError, toast } from '../ui.js';
 import { icon } from '../icons.js';
-import { GRADE_TABLES, MAX_PARTS, checkScheme, compileFormula, formatNumber, gradeTableId, keyFor, presetSchemes } from '../marks.js';
+import { GRADE_TABLES, MAX_PARTS, checkScheme, compileFormula, formatNumber, gradeTableId, keyFor, libraryScheme } from '../marks.js';
+import { libraryOptions } from './marks-ui.js';
 
 const usersOf = (schemeId, state = S) => state.subjects.filter(subject => subject.schemeId === schemeId);
 const names = subjects => {
@@ -34,6 +35,17 @@ const gradeOptions = grades => {
     table => `<option value="${table.id}"${table.id === chosen ? ' selected' : ''}>${esc(table.name)}</option>`,
   ).join('')}`;
 };
+
+/** A new scheme starts as a copy of one from the library: school boards, JEE, NEET, CA and more. */
+const startField = chosen => `
+  <div class="field">
+    <label for="scheme-start">Start from</label>
+    <select id="scheme-start" name="startFrom" aria-describedby="scheme-start-hint">${libraryOptions(chosen)}</select>
+    <p class="field-hint" id="scheme-start-hint">Pick the closest one, then change any number to match your college, board or exam.</p>
+  </div>`;
+
+/** A fresh copy of a library scheme to edit as a new one. */
+const startingPoint = (id, named) => ({ ...libraryScheme(id), id: newId(), name: named ? libraryScheme(id).name : '', ...(named ? {} : { note: '' }) });
 
 const schemeForm = (scheme, { sharedWith, subject }) => `
   ${field({ id: 'scheme-name', name: 'name', label: 'Scheme name', value: scheme.name, attrs: 'maxlength="60" placeholder="TCET theory with viva"' })}
@@ -146,9 +158,7 @@ const checkFormula = form => {
 export const openSchemeDialog = ({ schemeId, subjectId } = {}) => {
   const existing = S.schemes.find(scheme => scheme.id === schemeId);
   const subject = S.subjects.find(item => item.id === subjectId);
-  const original = existing
-    ? structuredClone(existing)
-    : { ...presetSchemes().find(scheme => scheme.id === 'eng-theory'), id: newId(), name: '', note: '' };
+  let original = existing ? structuredClone(existing) : startingPoint('eng-theory', false);
   const sharedWith = existing && subject ? usersOf(existing.id).filter(item => item.id !== subject.id) : [];
   let mode = original.mode;
 
@@ -156,7 +166,7 @@ export const openSchemeDialog = ({ schemeId, subjectId } = {}) => {
     title: existing ? 'Edit marking scheme' : 'New marking scheme',
     submitLabel: existing ? 'Save' : 'Add scheme',
     deleteLabel: 'Delete scheme',
-    body: schemeForm(original, { sharedWith, subject }),
+    body: `${existing ? '' : startField('eng-theory')}${schemeForm(original, { sharedWith, subject })}`,
     mount: form => {
       const rows = form.querySelector('.part-rows');
       const redrawRows = parts => {
@@ -181,6 +191,15 @@ export const openSchemeDialog = ({ schemeId, subjectId } = {}) => {
         }
       });
       form.addEventListener('change', event => {
+        // A new starting point fills the whole form in again
+        if (event.target.name === 'startFrom') {
+          original = startingPoint(event.target.value, true);
+          mode = original.mode;
+          form.querySelector('.dialog-body').innerHTML = startField(event.target.value) + schemeForm(original, { sharedWith, subject });
+          checkFormula(form);
+          form.querySelector('#scheme-start').focus();
+          return;
+        }
         if (event.target.name !== 'mode') return;
         const scheme = readScheme(form, original);
         mode = event.target.value;

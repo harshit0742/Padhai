@@ -19,13 +19,16 @@ const card = (id, name, paintedAs, chosen) => `
     <span class="swatch-name">${esc(name)}</span>
   </label>`;
 
+/** Every theme as a card to pick, Auto last; `chosen` is checked. Also used by Guided setup. */
+export const themeCards = chosen =>
+  `<fieldset class="swatches"><legend class="sr-only">Colour theme</legend>${THEMES.map(theme => card(theme.id, theme.name, theme.id, chosen)).join('')}${card('auto', AUTO_NAME, AUTO.light, chosen)}</fieldset>`;
+
 export const openThemeDialog = () => {
   const before = S.prefs.theme ?? 'dusk';
   let kept = false;
-  const cards = THEMES.map(theme => card(theme.id, theme.name, theme.id, before)).join('') + card('auto', AUTO_NAME, AUTO.light, before);
   const api = dialog({
     title: 'Choose your colours',
-    body: `<fieldset class="swatches"><legend class="sr-only">Colour theme</legend>${cards}</fieldset>`,
+    body: themeCards(before),
     submitLabel: 'Done',
     onSubmit: form => {
       kept = true;

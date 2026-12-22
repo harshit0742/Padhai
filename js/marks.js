@@ -36,6 +36,11 @@ export const GRADES_SCHOOL = [
 ];
 
 const part = (id, name, max, weight, key = name) => ({ id, name, max, weight, key });
+// Pass or fail on the whole, for the CA exams (each paper also needs 40: see the scheme's note)
+export const GRADES_CA = [
+  { letter: 'Pass', min: 50, points: 0 },
+  { letter: 'Fail', min: 0, points: 0 },
+];
 const CHECK_IITM = "Assignments (GAA) don't count toward the total here; IIT Madras uses them to decide who can sit the end term. Check this formula against your course's grading document: IIT Madras changes them between terms.";
 
 /**
@@ -81,6 +86,96 @@ export const presetSchemes = () => [
     grades: structuredClone(GRADES_MU),
   },
 ];
+
+// ---------- the scheme library ----------
+// More starting points, copied into a save only when a student picks one (in Guided setup,
+// the subject window or Add a scheme), so saves don't fill up with schemes nobody uses.
+// Entrance exams have no grades: Padhai shows marks and %, since ranks and percentiles
+// depend on everyone else's marks. Patterns change: each note says what to check.
+const ENTRANCE = 'Enter your marks after negative marking. A total below 0 counts as 0. Your rank or percentile depends on everyone who sat the paper, so Padhai shows marks and % only.';
+const CA_RULE = 'You also need at least 40 in each paper. A paper with 60 or more is exempt in later attempts. Check the rules for your attempt on icai.org.';
+const caScheme = (id, name, papers) => ({
+  id, name, mode: 'weighted', formula: '', note: CA_RULE,
+  parts: papers.map(([key, title], index) => part(`p${index + 1}`, title, 100, 100, key)),
+  grades: structuredClone(GRADES_CA),
+});
+const moreSchemes = () => [
+  {
+    id: 'school-70-30', name: 'School with practicals (70 + 30)', mode: 'weighted', formula: '', note: 'Most boards need 33% to pass, in theory and practical separately.',
+    parts: [part('practical', 'Practical', 30, 30), part('board', 'Board paper', 70, 70, 'Board')],
+    grades: structuredClone(GRADES_SCHOOL),
+  },
+  {
+    id: 'jee-main', name: 'JEE Main (300)', mode: 'weighted', formula: '', note: `+4 for a right answer, −1 for a wrong one. ${ENTRANCE}`,
+    parts: [part('phy', 'Physics', 100, 100, 'Phy'), part('chem', 'Chemistry', 100, 100, 'Chem'), part('maths', 'Maths', 100, 100, 'Maths')],
+    grades: [],
+  },
+  {
+    id: 'jee-adv', name: 'JEE Advanced (both papers)', mode: 'weighted', formula: '', note: `The marks change every year: in 2025 each paper was 180, so 120 per subject over both papers. Change the maximums to match your year. ${ENTRANCE}`,
+    parts: [part('phy', 'Physics', 120, 120, 'Phy'), part('chem', 'Chemistry', 120, 120, 'Chem'), part('maths', 'Maths', 120, 120, 'Maths')],
+    grades: [],
+  },
+  {
+    id: 'neet-ug', name: 'NEET UG (720)', mode: 'weighted', formula: '', note: `+4 for a right answer, −1 for a wrong one. ${ENTRANCE}`,
+    parts: [part('phy', 'Physics', 180, 180, 'Phy'), part('chem', 'Chemistry', 180, 180, 'Chem'), part('bot', 'Botany', 180, 180, 'Bot'), part('zoo', 'Zoology', 180, 180, 'Zoo')],
+    grades: [],
+  },
+  {
+    id: 'cat', name: 'CAT (204)', mode: 'weighted', formula: '', note: `+3 for a right answer, −1 for a wrong multiple-choice answer, nothing off for typed answers. ${ENTRANCE}`,
+    parts: [part('varc', 'Verbal and reading (VARC)', 72, 72, 'VARC'), part('dilr', 'Data and reasoning (DILR)', 66, 66, 'DILR'), part('qa', 'Quantitative (QA)', 66, 66, 'QA')],
+    grades: [],
+  },
+  {
+    id: 'gate', name: 'GATE (100)', mode: 'weighted', formula: '', note: `Wrong multiple-choice answers lose a third of their marks. Your GATE score out of 1000 is worked out from everyone's marks. ${ENTRANCE}`,
+    parts: [part('ga', 'General aptitude', 15, 15, 'GA'), part('subject', 'Your subject', 85, 85, 'Subject')],
+    grades: [],
+  },
+  {
+    id: 'upsc-pre', name: 'UPSC prelims', mode: 'weighted', formula: '', note: `CSAT only needs 33% (66 of 200) and doesn't count toward your score. Wrong answers lose a third of their marks. The cut-off changes every year. ${ENTRANCE}`,
+    parts: [part('gs', 'General Studies I', 200, 200, 'GS'), part('csat', 'CSAT', 200, 0, 'CSAT')],
+    grades: [],
+  },
+  {
+    id: 'upsc-mains', name: 'UPSC mains and interview (out of 2025)', mode: 'weighted', formula: '', note: 'The two language papers only need to be passed (25% each) and don’t count toward your rank. Check the notification for your year.',
+    parts: [
+      part('essay', 'Essay', 250, 250, 'Essay'), part('gs1', 'GS I', 250, 250, 'GS1'), part('gs2', 'GS II', 250, 250, 'GS2'), part('gs3', 'GS III', 250, 250, 'GS3'),
+      part('gs4', 'GS IV', 250, 250, 'GS4'), part('opt1', 'Optional I', 250, 250, 'Opt1'), part('opt2', 'Optional II', 250, 250, 'Opt2'),
+      part('interview', 'Interview', 275, 275, 'Interview'), part('lang', 'Indian language', 300, 0, 'Lang'), part('english', 'English', 300, 0, 'English'),
+    ],
+    grades: [],
+  },
+  caScheme('ca-foundation', 'CA Foundation', [['Acc', 'Accounting'], ['Law', 'Business laws'], ['Quant', 'Quantitative aptitude'], ['Eco', 'Business economics']]),
+  caScheme('ca-inter-1', 'CA Intermediate, group I', [['Acc', 'Advanced accounting'], ['Law', 'Corporate and other laws'], ['Tax', 'Taxation']]),
+  caScheme('ca-inter-2', 'CA Intermediate, group II', [['Cost', 'Cost and management accounting'], ['Audit', 'Auditing and ethics'], ['FMSM', 'Financial and strategic management']]),
+  caScheme('ca-final-1', 'CA Final, group I', [['FR', 'Financial reporting'], ['AFM', 'Advanced financial management'], ['Audit', 'Advanced auditing and ethics']]),
+  caScheme('ca-final-2', 'CA Final, group II', [['DT', 'Direct tax and international taxation'], ['IDT', 'Indirect tax laws'], ['IBS', 'Integrated business solutions']]),
+];
+
+/** The library's groups, in the order pickers show them. */
+export const SCHEME_GROUPS = [
+  { label: 'College', ids: ['eng-theory', 'eng-150', 'iitm-foundation', 'iitm-python'] },
+  { label: 'School', ids: ['school', 'school-70-30'] },
+  { label: 'Entrance and competitive exams', ids: ['jee-main', 'jee-adv', 'neet-ug', 'cat', 'gate', 'upsc-pre', 'upsc-mains', 'ca-foundation', 'ca-inter-1', 'ca-inter-2', 'ca-final-1', 'ca-final-2'] },
+  { label: 'Other', ids: ['blank'] },
+];
+
+/** Every scheme a student can start from, as fresh copies: the presets, then the rest. */
+export const schemeLibrary = () => [...presetSchemes(), ...moreSchemes()];
+
+/** A fresh copy of one library scheme, or null. */
+export const libraryScheme = id => schemeLibrary().find(scheme => scheme.id === id) ?? null;
+
+/**
+ * Make sure a save has the library scheme `id`, adding a copy if it doesn't (a scheme the
+ * student already has, even an edited one, is kept as it is). Returns the scheme's id, or null.
+ */
+export const adoptScheme = (state, id) => {
+  if (state.schemes.some(scheme => scheme.id === id)) return id;
+  const scheme = libraryScheme(id);
+  if (!scheme) return null;
+  state.schemes.push(scheme);
+  return id;
+};
 
 // ---------- the formula calculator ----------
 // Reads formulas like 0.1*GAA + max(0.6*F, 0.4*F + 0.3*Qz2) without eval(): it only
@@ -331,6 +426,8 @@ export const GRADE_TABLES = [
   { id: 'mu', name: 'Mumbai University 10-point (O, A+ … F)', grades: GRADES_MU },
   { id: 'iitm', name: 'IIT Madras BS (S, A … U)', grades: GRADES_IITM },
   { id: 'school', name: 'CBSE school (A1, A2 … E)', grades: GRADES_SCHOOL },
+  { id: 'ca', name: 'CA: pass at 50% overall', grades: GRADES_CA },
+  { id: 'none', name: 'No grades (marks and % only)', grades: [] },
 ];
 
 /** Which of GRADE_TABLES a grade list is, or null if it's a custom one. */

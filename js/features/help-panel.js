@@ -1,6 +1,8 @@
 /* ---------- help panel: the ? button opens help for the page you're on ----------
    Each page passes its one-line help to pageLayout(), which keeps it on .page-body as data-help. */
 import { esc } from '../ui.js';
+import { openSetup } from './setup-ui.js';
+import { startTour } from './tour.js';
 
 const SHORTCUTS = 'N to add a task, + to add anything else, Ctrl K to search, Esc to close a window.';
 
@@ -24,6 +26,10 @@ export const openHelpPanel = () => {
       <h3 class="side-panel-heading">${esc(title)}</h3>
       <p id="help-text">${esc(help)}</p>
       <p><a href="#help" id="help-guide">Read the user guide</a></p>
+      <div class="tt-actions">
+        <button type="button" class="btn" id="help-tour">Take the tour</button>
+        <button type="button" class="btn" id="help-setup">Guided setup</button>
+      </div>
       <h3 class="side-panel-heading">Shortcuts</h3>
       <p>${esc(SHORTCUTS)}</p>
     </div>`;
@@ -31,10 +37,21 @@ export const openHelpPanel = () => {
   const close = () => panel.close();
   panel.addEventListener('close', () => {
     panel.remove();
-    document.getElementById('help-btn')?.focus();
+    if (!panel.dataset.handedOn) document.getElementById('help-btn')?.focus();
   });
   panel.querySelector('#help-close').addEventListener('click', close);
   panel.querySelector('#help-guide').addEventListener('click', close);
+  // Close the panel first, so focus doesn't go back to the ? button after the next one opens
+  panel.querySelector('#help-tour').addEventListener('click', () => {
+    panel.dataset.handedOn = '1';
+    panel.close();
+    startTour();
+  });
+  panel.querySelector('#help-setup').addEventListener('click', () => {
+    panel.dataset.handedOn = '1';
+    panel.close();
+    openSetup();
+  });
   // A click on the dimmed page outside the panel closes it
   panel.addEventListener('click', event => {
     if (event.target === panel) close();

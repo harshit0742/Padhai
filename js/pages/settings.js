@@ -10,6 +10,7 @@ import { bindSchemes, schemeItems } from '../features/scheme-editor.js';
 import { openThemeDialog, themeName } from '../features/theme-ui.js';
 import { downloadCalendar } from './calendar.js';
 import { bindTrash, trashSection } from '../features/trash-ui.js';
+import { openSetup } from '../features/setup-ui.js';
 
 /** v1's You card: name and colour theme side by side, then the switches and text size. */
 const you = prefs => `
@@ -30,7 +31,7 @@ const you = prefs => `
       <label for="text-size">Text size</label>
       <select id="text-size">${TEXT_SIZES.map(size => `<option value="${size.id}"${size.id === (prefs.textSize ?? 'm') ? ' selected' : ''}>${size.label}</option>`).join('')}</select>
     </div>
-    <div class="tt-actions"><a href="#sharing">Sharing and account</a></div>
+    <div class="tt-actions"><button type="button" class="btn" id="open-setup">Guided setup</button><a href="#sharing">Sharing and account</a></div>
   </section>`;
 
 /** A switch, as in v1: a checkbox drawn as a sliding pill. */
@@ -126,6 +127,7 @@ export default {
     bindSchemes(root);
     root.addEventListener('click', event => {
       if (event.target.closest('#colour-theme')) openThemeDialog();
+      if (event.target.closest('#open-setup')) openSetup();
       else if (event.target.closest('#show-reminders')) window.dispatchEvent(new CustomEvent('padhai:reminders'));
       else if (event.target.closest('#reminders-calendar')) downloadCalendar();
     });
