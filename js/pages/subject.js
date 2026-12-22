@@ -1,5 +1,7 @@
 /* ---------- subject: one subject's chapters and topics (#subject/<id>) ---------- */
 import { esc, illustration, pageLayout, progressBar } from '../ui.js';
+import { S, edit } from '../store.js';
+import { inlineEdit } from '../features/inline-edit.js';
 import { icon } from '../icons.js';
 import { progress } from '../chapters.js';
 import { bindSyllabus, chapterCard, findSubject, openAddChapters } from '../features/syllabus.js';
@@ -72,6 +74,32 @@ export default {
   },
   mount: (root, [subjectId]) => {
     bindSyllabus(root);
+    // As in v1, click the subject's name (or press Enter on it) to rename it where it is
+    const title = root.querySelector('.page-title');
+    const subject = S.subjects.find(item => item.id === subjectId);
+    if (title && subject) {
+      title.id = 'subject-title';
+      title.tabIndex = 0;
+      title.title = 'Click to rename';
+      title.classList.add('is-renamable');
+      const rename = () =>
+        inlineEdit(title, {
+          value: subject.name,
+          label: 'Subject name',
+          max: 80,
+          returnTo: 'subject-title',
+          onSave: name => edit(state => {
+            const target = state.subjects.find(item => item.id === subjectId);
+            if (target) target.name = name;
+          }, 'Renamed'),
+        });
+      title.addEventListener('click', rename);
+      title.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        rename();
+      });
+    }
     bindMarks(root);
     bindSchemes(root);
     bindResources(root);

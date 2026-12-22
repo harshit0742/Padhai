@@ -6,6 +6,8 @@ import { nice, parseYmd, today, weekStart, shortDate } from '../dates.js';
 import { MAX_STARS, MAX_TASKS, MAX_TASK_TITLE, checkTask, dueDate, isOverdue, makeTask, moveToTomorrow, setDone } from '../tasks.js';
 import { currentTerm } from './terms.js';
 import { hueOf } from '../pages/subjects.js';
+import { inlineEdit } from './inline-edit.js';
+import { bindReorder, grip } from './reorder.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -21,23 +23,31 @@ export const whenText = (task, day = today()) => {
 
 const stars = count => `${'★'.repeat(count)}${'☆'.repeat(MAX_STARS - count)}`;
 
-/** One task in a list: tick box, title, details, star, edit; overdue ones offer Move to tomorrow. */
-export const taskRow = (task, state = S, day = today()) => {
+/**
+ * One task in a list: tick box, title, details, star, edit; overdue ones offer Move to tomorrow.
+ * As in v1, clicking the title renames it and clicking a day task's date changes the date.
+ * With `reorder`, a grip lets you drag it (or move it with the arrow keys) within its list.
+ */
+export const taskRow = (task, state = S, day = today(), { reorder = false } = {}) => {
   const subject = state.subjects.find(item => item.id === task.subjectId);
   const late = isOverdue(task, day);
   const id = `task-done-${task.id}`;
   const details = [
     task.kind === 'exam' ? '<span class="badge">Exam</span>' : '',
     subject ? `<span class="task-subject" style="--dot: var(--h${hueOf(subject)})"><span class="subject-dot" aria-hidden="true"></span>${esc(subject.name)}</span>` : '',
-    late ? '' : `<span>${esc(whenText(task, day))}</span>`,
+    late
+      ? ''
+      : task.scope === 'day'
+        ? `<button type="button" class="task-date" id="task-date-${esc(task.id)}" data-task-action="date" data-id="${esc(task.id)}" title="Click to change the date" aria-label="Due ${esc(whenText(task, day))}. Change the date">${esc(whenText(task, day))}</button>`
+        : `<span>${esc(whenText(task, day))}</span>`,
     task.repeat ? `<span>${task.repeat === 'daily' ? 'Repeats daily' : 'Repeats weekly'}</span>` : '',
   ].filter(Boolean);
   const starCount = task.star ?? 0;
   return `
-    <li class="task-row${task.done ? ' is-done' : ''}${late ? ' is-overdue' : ''}" data-testid="task-row" data-id="${esc(task.id)}">
-      <input type="checkbox" class="task-check" id="${esc(id)}" data-task-action="done" data-id="${esc(task.id)}"${task.done ? ' checked' : ''}>
+    <li class="task-row${task.done ? ' is-done' : ''}${late ? ' is-overdue' : ''}${reorder ? ' has-grip' : ''}" data-testid="task-row" data-id="${esc(task.id)}"${reorder ? ' data-reorder="task"' : ''}>
+      <input type="checkbox" class="task-check" id="${esc(id)}" data-task-action="done" data-id="${esc(task.id)}" aria-label="${esc(task.title)}"${task.done ? ' checked' : ''}>
       <div class="task-main">
-        <label class="task-title" for="${esc(id)}">${esc(task.title)}</label>
+        <button type="button" class="task-title" id="task-name-${esc(task.id)}" data-task-action="rename" data-id="${esc(task.id)}" title="Click to rename" aria-label="${esc(task.title)}. Rename">${esc(task.title)}</button>
         ${details.length ? `<span class="task-meta">${details.join('')}</span>` : ''}
         ${
           late
@@ -49,15 +59,17 @@ export const taskRow = (task, state = S, day = today()) => {
       <button type="button" class="star-btn${starCount ? ' is-starred' : ''}" id="task-star-${esc(task.id)}" data-task-action="star" data-id="${esc(task.id)}"
         aria-label="Priority ${starCount} of ${MAX_STARS} stars for ${esc(task.title)}. Press to change">${stars(starCount)}</button>
       <button type="button" class="icon-btn" id="task-edit-${esc(task.id)}" data-task-action="edit" data-id="${esc(task.id)}" aria-label="Edit ${esc(task.title)}">${icon('edit')}</button>
+      ${reorder ? grip('task', task.id, task.title) : ''}
     </li>`;
 };
 
 /** A list of task rows, or nothing. */
-export const taskList = (tasks, state = S, day = today()) =>
-  tasks.length ? `<ul class="task-list">${tasks.map(task => taskRow(task, state, day)).join('')}</ul>` : '';
+export const taskList = (tasks, state = S, day = today(), options = {}) =>
+  tasks.length ? `<ul class="task-list">${tasks.map(task => taskRow(task, state, day, options)).join('')}</ul>` : '';
 
-/** Tick boxes, stars, Move to tomorrow and edit buttons inside a page root. */
+/** Tick boxes, stars, Move to tomorrow, rename, date and edit buttons, and grips, inside a page root. */
 export const bindTasks = root => {
+  bindReorder(root);
   root.addEventListener('change', event => {
     const box = event.target.closest('[data-task-action=done]');
     if (!box) return;
@@ -80,6 +92,33 @@ export const bindTasks = root => {
     if (!task) return;
     const action = button.dataset.taskAction;
     if (action === 'edit') openTaskDialog({ taskId: task.id });
+    if (action === 'rename') {
+      inlineEdit(button, {
+        value: task.title,
+        label: 'Task name',
+        max: MAX_TASK_TITLE,
+        returnTo: `task-name-${task.id}`,
+        onSave: title => edit(state => {
+          const target = state.tasks.find(item => item.id === task.id);
+          if (target) target.title = title;
+        }, 'Renamed'),
+      });
+    }
+    if (action === 'date') {
+      inlineEdit(button, {
+        type: 'date',
+        value: task.date,
+        label: `Date for ${task.title}`,
+        returnTo: `task-date-${task.id}`,
+        onSave: date => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return window.dispatchEvent(new Event('padhai:redraw'));
+          edit(state => {
+            const target = state.tasks.find(item => item.id === task.id);
+            if (target) target.date = date;
+          }, `Moved to ${nice(date)}`);
+        },
+      });
+    }
     if (action === 'star') {
       edit(state => {
         const target = state.tasks.find(item => item.id === task.id);

@@ -6,6 +6,7 @@ import { toast } from './ui.js';
 import { presetSchemes } from './marks.js';
 import { today } from './dates.js';
 import { fileAway, readTrash, vanished } from './trash.js';
+import { readOrder } from './order.js';
 
 export const KEY = 'padhai-v2';
 
@@ -137,6 +138,11 @@ export const migrations = [
   /* 13 */ state => {
     // From v1: Recently deleted. Deleted items wait here for 30 days (see js/trash.js).
     state.trash = readTrash(state.trash);
+  },
+  /* 14 */ state => {
+    // From v1: drag to reorder. A task keeps the place you dragged it to (1, 2, 3…);
+    // null means it follows the automatic order, as every task did before.
+    state.tasks = (state.tasks ?? []).map(task => (task && typeof task === 'object' ? { ...task, order: readOrder(task.order) } : task));
   },
 ];
 

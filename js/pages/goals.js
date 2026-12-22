@@ -98,7 +98,7 @@ const monthGoals = state => {
         <h2 class="section-label" id="month-goals-heading">This month’s goals</h2>
         <button type="button" class="btn" id="add-month-goal" data-action="add-month-goal">Add a goal</button>
       </div>
-      ${goals.length ? taskList(goals, state, day) : '<p class="empty-note home-empty">Goals for the whole month, like “Finish Matrices before the End sem”. They show on the Tasks page too.</p>'}
+      ${goals.length ? taskList(goals, state, day, { reorder: true }) : '<p class="empty-note home-empty">Goals for the whole month, like “Finish Matrices before the End sem”. They show on the Tasks page too.</p>'}
     </section>`;
 };
 

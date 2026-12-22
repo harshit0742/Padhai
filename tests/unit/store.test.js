@@ -154,7 +154,8 @@ test('migration 4: tasks, a name and reminder settings, keeping what is there', 
     schemes: [{ id: 's', parts: [], grades: [] }],
     tasks: [{ id: 'a', title: 'Keep me' }, null, 'junk', { title: 'no id' }],
   });
-  assert.deepEqual(kept.tasks, [{ id: 'a', title: 'Keep me' }]);
+  // (migration 14 later adds order: null to every task)
+  assert.deepEqual(kept.tasks, [{ id: 'a', title: 'Keep me', order: null }]);
   assert.equal(kept.prefs.name, 'Harshit');
   assert.deepEqual(kept.prefs.reminders, { on: false, days: 14, kinds: { exams: true, tasks: true, topics: false } });
   assert.equal(migrate({ version: 3, prefs: { reminders: { days: 5 } }, terms: [], subjects: [], schemes: [{ id: 's' }] }).prefs.reminders.days, 3, 'an unknown window goes back to 3 days');
@@ -317,6 +318,16 @@ test('migration 13: Recently deleted starts empty, and keeps only well-formed en
   assert.deepEqual(mixed.trash, [good]);
   assert.deepEqual(migrate({ version: 12, ...base, trash: 'junk' }).trash, []);
   assert.deepEqual(migrate(structuredClone(mixed)), mixed, 'running it again changes nothing');
+});
+
+test('migration 14: every task gets an order, null unless it was a whole number from 1', () => {
+  const base = { prefs: {}, terms: [], subjects: [], schemes: [{ id: 's' }], books: [], trash: [] };
+  const upgraded = migrate({ version: 13, ...base, tasks: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B', order: 4 }, { id: 'c', title: 'C', order: 'top' }] });
+  assert.deepEqual(upgraded.tasks.map(task => task.order), [null, 4, null]);
+  assert.equal(upgraded.tasks[0].title, 'A', 'nothing else about a task changes');
+  assert.deepEqual(migrate(structuredClone(upgraded)), upgraded, 'running it again changes nothing');
+  const fromOne = migrate({ version: 1, prefs: {} });
+  assert.deepEqual(fromOne.tasks, [], 'a version-1 save upgrades all the way');
 });
 
 test('adopt takes in a copy from elsewhere: saved, migrated, keeps its time, and isn’t a local change', async () => {

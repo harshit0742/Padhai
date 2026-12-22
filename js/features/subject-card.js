@@ -1,6 +1,7 @@
 /* ---------- subject-card: the v1 subject tile (ring, tasks left, score, status chip), for Home and Subjects ---------- */
 import { esc } from '../ui.js';
 import { icon } from '../icons.js';
+import { grip } from './reorder.js';
 import { progress } from '../chapters.js';
 import { resultFor, scoreLine, standing } from './marks-ui.js';
 
@@ -60,8 +61,11 @@ export const subjectTile = (subject, state, { hue, editable = false } = {}) => {
     return `<a class="card tile" href="#subject/${esc(subject.id)}" data-testid="ring" style="--dot: ${color}" aria-label="${esc(subject.name)}: ${done} of ${total} topics done, ${percent}%">${body}</a>`;
   }
   return `
-    <article class="card tile" data-testid="subject-card" data-id="${esc(subject.id)}" style="--dot: ${color}">
+    <article class="card tile" data-testid="subject-card" data-id="${esc(subject.id)}" data-reorder="subject" style="--dot: ${color}">
       ${body}
-      <button type="button" class="icon-btn tile-edit" id="edit-subject-${esc(subject.id)}" data-action="edit-subject" data-id="${esc(subject.id)}" aria-label="Edit ${esc(subject.name)}">${icon('edit')}</button>
+      <span class="tile-tools">
+        ${grip('subject', subject.id, subject.name)}
+        <button type="button" class="icon-btn tile-edit" id="edit-subject-${esc(subject.id)}" data-action="edit-subject" data-id="${esc(subject.id)}" aria-label="Edit ${esc(subject.name)}">${icon('edit')}</button>
+      </span>
     </article>`;
 };

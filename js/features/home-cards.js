@@ -115,7 +115,7 @@ export const tasksCard = (state, day) => {
       <button type="submit" class="btn">Add</button>
     </form>`;
   const list = tasks.length
-    ? taskList(tasks.slice(0, TASK_LIMIT), state, day) + (tasks.length > TASK_LIMIT ? `<a class="link-btn home-more" href="#tasks">See all ${tasks.length} tasks</a>` : '')
+    ? taskList(tasks.slice(0, TASK_LIMIT), state, day, { reorder: taskTab !== 'done' }) + (tasks.length > TASK_LIMIT ? `<a class="link-btn home-more" href="#tasks">See all ${tasks.length} tasks</a>` : '')
     : `<p class="empty-note home-empty" data-testid="${taskTab}-empty">${esc(EMPTY[taskTab])}</p>`;
   return section(
     { title: 'Tasks', id: 'home-tasks', right: `<span class="sec-right">${note}<a href="#tasks">All tasks</a></span>`, testId: 'home-tasks' },

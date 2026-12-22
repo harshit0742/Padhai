@@ -3,6 +3,7 @@ import { esc } from '../ui.js';
 import { icon } from '../icons.js';
 import { statusLabel } from '../chapters.js';
 import { currentTerm } from './terms.js';
+import { bindReorder } from './reorder.js';
 
 // Which subjects are open in the sidebar. A device-only view choice, so it isn't saved.
 const open = new Set();
@@ -19,10 +20,10 @@ const subjectItem = (subject, { name, params }) => {
   const expanded = open.has(subject.id);
   const listId = `lib-${subject.id}`;
   return `
-    <li class="lib-item" style="--dot: var(--h${Number.isInteger(subject.hue) ? subject.hue : 0})">
+    <li class="lib-item" data-reorder="subject" data-id="${esc(subject.id)}" style="--dot: var(--h${Number.isInteger(subject.hue) ? subject.hue : 0})">
       <div class="lib-row">
         <button type="button" class="lib-toggle" data-lib-toggle="${esc(subject.id)}" aria-expanded="${expanded}" aria-controls="${esc(listId)}" aria-label="${expanded ? 'Hide' : 'Show'} chapters of ${esc(subject.name)}">${icon('chevron')}</button>
-        <a class="nav-link lib-link" href="#subject/${esc(subject.id)}"${name === 'subject' && isCurrent ? ' aria-current="page"' : ''}>
+        <a class="nav-link lib-link" href="#subject/${esc(subject.id)}" draggable="false" data-drag-row${name === 'subject' && isCurrent ? ' aria-current="page"' : ''}>
           <span class="subject-dot" aria-hidden="true"></span><span class="lib-text">${esc(subject.name)}</span>
         </a>
       </div>
@@ -61,7 +62,9 @@ export const renderLibrary = (state, route) => {
 };
 
 /** Listen for the open and close buttons. Call once. */
-export const initLibrary = () =>
+export const initLibrary = () => {
+  // As in v1, drag a subject up or down the Library with the mouse to change the order
+  bindReorder(document.getElementById('library'));
   document.getElementById('library').addEventListener('click', event => {
     const toggle = event.target.closest('[data-lib-toggle]');
     if (!toggle) return;
@@ -70,3 +73,4 @@ export const initLibrary = () =>
     else open.add(id);
     renderLibrary(lastState, lastRoute);
   });
+};

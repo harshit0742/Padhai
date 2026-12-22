@@ -2,6 +2,7 @@
 // No DOM. Every date is a local 'YYYY-MM-DD' string from dates.js, and "today" is always
 // passed in, so tests can use any date.
 import { addDays, parseYmd, weekStart, ymd } from './dates.js';
+import { readOrder } from './order.js';
 
 export const SCOPES = ['day', 'week', 'month'];
 export const KINDS = ['task', 'exam'];
@@ -58,13 +59,16 @@ export const inTab = (task, tab, today) => {
   return own.start <= range.end && own.end >= range.start;
 };
 
-/** Order for a list: overdue first, then by due date, starred before plain, exams before tasks; done last. */
+/** Order for a list: overdue first, then the ones you arranged by hand, then by due date, starred before plain, exams before tasks; done last. */
 export const sortTasks = (tasks, today) =>
   [...tasks].sort((a, b) => {
     if (a.done !== b.done) return a.done ? 1 : -1;
     if (a.done) return String(b.doneAt ?? '').localeCompare(String(a.doneAt ?? ''));
     const overdue = Number(isOverdue(b, today)) - Number(isOverdue(a, today));
     if (overdue) return overdue;
+    // Tasks you arranged by hand come first, in your order; the rest follow by date
+    const placed = (a.order ?? Infinity) - (b.order ?? Infinity);
+    if (placed) return placed;
     const due = dueDate(a).localeCompare(dueDate(b));
     if (due) return due;
     if ((b.star ?? 0) !== (a.star ?? 0)) return (b.star ?? 0) - (a.star ?? 0);
@@ -127,6 +131,8 @@ export const makeTask = (values, id) => {
     done: Boolean(values.done),
     doneAt: values.done ? values.doneAt ?? null : null,
     series: values.series ?? null,
+    // Where you dragged it in a list (1, 2, 3…), or null to follow the automatic order
+    order: readOrder(values.order),
   };
 };
 

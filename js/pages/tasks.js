@@ -22,7 +22,7 @@ const section = (title, tasks, state, day, testId, extra = '') =>
   tasks.length
     ? `<section class="task-section" data-testid="${testId}" aria-label="${esc(title)}">
         <div class="section-head"><h2 class="section-label">${esc(title)} <span class="count">${tasks.length}</span></h2>${extra}</div>
-        ${taskList(tasks, state, day)}
+        ${taskList(tasks, state, day, { reorder: testId !== 'tasks-done' })}
       </section>`
     : '';
 

@@ -6,6 +6,7 @@ import { progress } from '../chapters.js';
 import { currentTerm, formatTarget, openTermDialog, termOptions, termSelect } from '../features/terms.js';
 import { schemeOptions } from '../features/marks-ui.js';
 import { subjectTile } from '../features/subject-card.js';
+import { bindReorder } from '../features/reorder.js';
 
 // The six subject colours from design/themes.css (--h0 … --h5)
 export const HUES = ['Copper', 'Rose', 'Sage', 'Blue', 'Gold', 'Lilac'];
@@ -141,6 +142,8 @@ export default {
     );
   },
   mount: root => {
+    // Drag a tile by its grip, or move it with the arrow keys, to change the order
+    bindReorder(root);
     root.addEventListener('click', event => {
       const button = event.target.closest('[data-action]');
       if (!button) return;

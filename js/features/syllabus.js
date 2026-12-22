@@ -4,6 +4,7 @@
 import { S, edit, newId } from '../store.js';
 import { dialog, esc, field, fieldError } from '../ui.js';
 import { icon } from '../icons.js';
+import { bindReorder, grip } from './reorder.js';
 import { DIFFICULTIES, MAX_TITLE, MAX_TOPICS, STATUSES, chapterChanges, makeChapter, move, parseChapters, parseTopics, progress, statusChanges } from '../chapters.js';
 import { nice, today } from '../dates.js';
 
@@ -58,7 +59,7 @@ export const chapterCard = (subject, chapter, index, { tools = true, topics = ch
   const { done, total } = progress({ chapters: [chapter] });
   const ids = data(subject.id, chapter.id);
   return `
-    <section class="card chapter" data-testid="chapter" data-id="${esc(chapter.id)}">
+    <section class="card chapter" data-testid="chapter" data-id="${esc(chapter.id)}"${tools ? ` data-reorder="chapter" data-subject="${esc(subject.id)}"` : ''}>
       <div class="chapter-head">
         ${
           chapter.topics.length
@@ -70,6 +71,7 @@ export const chapterCard = (subject, chapter, index, { tools = true, topics = ch
         ${
           tools
             ? `<span class="row-tools">
+                ${grip('chapter', chapter.id, chapter.title)}
                 ${arrows('chapter', chapter.id, chapter.title, index, subject.chapters.length, ids)}
                 <button type="button" class="icon-btn small" id="chapter-edit-${esc(chapter.id)}" data-action="chapter-edit" ${ids} aria-label="Rename or delete ${esc(chapter.title)}">${icon('edit')}</button>
               </span>`
@@ -201,6 +203,8 @@ const moveItem = (kind, button, step) => {
 
 /** Handle syllabus clicks and changes inside a page. Call from the page's mount(). */
 export const bindSyllabus = root => {
+  // Chapter grips: drag, or the arrow keys, to move a chapter
+  bindReorder(root);
   root.addEventListener('click', event => {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
