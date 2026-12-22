@@ -7,6 +7,18 @@ import { test as base, expect } from '@playwright/test';
 
 export const APP = 'http://localhost:8300';
 
+/**
+ * Serve js/config.js with the Supabase settings empty, so no test can reach the real project
+ * once it's filled in. The Google Client ID stays. A spec that needs accounts calls
+ * server.attach(page), whose later route wins and points config.js at the fake Supabase.
+ */
+const accountsOff = page =>
+  page.route('**/js/config.js', async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/SUPABASE_URL = '[^']*'/, "SUPABASE_URL = ''").replace(/SUPABASE_KEY = '[^']*'/, "SUPABASE_KEY = ''");
+    await route.fulfill({ response, body });
+  });
+
 export const test = base.extend({
   // A spec that tests failing network calls can allow the browser's own
   // "Failed to load resource" lines with test.use({ allowedConsoleErrors: [/.../] })
@@ -22,6 +34,7 @@ export const test = base.extend({
     await page.route(/fonts\.(googleapis|gstatic)\.com/, route =>
       route.fulfill({ status: 200, contentType: 'text/css', body: '' }),
     );
+    await accountsOff(page);
     await page.addInitScript(() => {
       localStorage.setItem('padhai-v2-onboarded', '1');
       // Snoozed far into the future, unless a test already chose reminder state
@@ -62,6 +75,7 @@ export const secondDevice = async (browser, server, state) => {
   page.on('console', message => message.type() === 'error' && !/^Failed to load resource/.test(message.text()) && problems.push(message.text()));
   await page.route('**/*', route => (route.request().url().startsWith(APP) ? route.continue() : route.abort()));
   await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  await accountsOff(page);
   await page.addInitScript(() => {
     localStorage.setItem('padhai-v2-onboarded', '1');
     if (!localStorage.getItem('padhai-v2-reminders')) localStorage.setItem('padhai-v2-reminders', JSON.stringify({ snoozedUntil: 8.64e15 }));
