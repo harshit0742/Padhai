@@ -104,26 +104,26 @@ test('notes: write a note, keep it after a reload, delete it with Undo; topic no
   await page.locator('dialog[open] button[type=submit]').click();
   await expect(page).toHaveURL(/#note\/[\w-]+$/);
   await expect(page.locator('h1')).toHaveText('Fourier series');
-  await page.locator('#note-body').fill('a0/2 + Σ (an cos nx + bn sin nx)');
+  await page.locator('#note-body-b0').fill('a0/2 + Σ (an cos nx + bn sin nx)');
   await page.locator('#note-title').click();
-  expect((await saved(page)).notes[0]).toMatchObject({ title: 'Fourier series', subjectId: 'ex-maths', body: 'a0/2 + Σ (an cos nx + bn sin nx)', updated: '2026-12-16' });
+  await expect.poll(async () => (await saved(page)).notes[0]).toMatchObject({ title: 'Fourier series', subjectId: 'ex-maths', body: 'a0/2 + Σ (an cos nx + bn sin nx)', updated: '2026-12-16' });
 
   // A change saves when the tab is hidden, without clicking away
-  await page.locator('#note-body').fill('Half-range series next');
+  await page.locator('#note-body-b0').fill('Half-range series next');
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
   expect((await saved(page)).notes[0].body).toBe('Half-range series next');
   await page.reload();
-  await expect(page.locator('#note-body')).toHaveValue('Half-range series next');
+  await expect(page.locator('#note-body-b0')).toHaveText('Half-range series next');
 
   await page.locator('#delete-note').click();
   await expect(page).toHaveURL(/#notes$/);
   await toastWith(page, 'Deleted Fourier series').getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByTestId('note-card')).toHaveCount(1);
   await page.getByTestId('note-card').click();
-  await expect(page.locator('#note-body')).toHaveValue('Half-range series next');
+  await expect(page.locator('#note-body-b0')).toHaveText('Half-range series next');
 });
 
 test('a missing note says so', async ({ page }) => {

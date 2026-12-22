@@ -121,12 +121,17 @@ test('the topic page saves status, due date, difficulty and notes', async ({ pag
   await page.locator('label.segment', { hasText: 'In progress' }).click();
   await page.getByLabel('Due date').fill('2031-03-15');
   await page.getByLabel('Difficulty').selectOption('hard');
-  await page.getByLabel('Notes').fill('Lens formula: 1/f = 1/v - 1/u\n<b>not bold</b>');
-  // Leaving the box saves the notes
+  await page.locator('#topic-notes-b0').click();
+  await page.keyboard.type('Lens formula: 1/f = 1/v - 1/u');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('<b>not bold</b>');
+  // Leaving the notes saves them
   await page.getByLabel('Due date').focus();
   await expect(page.locator('.topic-card .badge')).toHaveText(['Due Sat, 15 Mar 2031', 'Hard']);
+  await expect.poll(async () => (await savedSubject(page)).chapters[0].topics[0].notes).toBe('Lens formula: 1/f = 1/v - 1/u\n<b>not bold</b>');
   await page.reload();
-  await expect(page.getByLabel('Notes')).toHaveValue('Lens formula: 1/f = 1/v - 1/u\n<b>not bold</b>');
+  await expect(page.locator('#topic-notes .blk-text')).toHaveText(['Lens formula: 1/f = 1/v - 1/u', '<b>not bold</b>']);
+  await expect(page.locator('#topic-notes b')).toHaveCount(0);
   await expect(page.locator('#status-doing')).toBeChecked();
   const saved1 = (await savedSubject(page)).chapters[0].topics[0];
   expect(saved1).toMatchObject({ status: 'doing', due: '2031-03-15', difficulty: 'hard' });

@@ -176,7 +176,7 @@ const start = () => {
       return;
     }
     // N adds a task, unless you're typing somewhere or a window is open
-    const typing = event.target.closest?.('input, textarea, select, [contenteditable=true]');
+    const typing = event.target.closest?.('input, textarea, select, [contenteditable]');
     if (event.key.toLowerCase() === 'n' && !event.ctrlKey && !event.metaKey && !event.altKey && !typing && !document.querySelector('dialog[open]')) {
       event.preventDefault();
       openTaskDialog({ defaults: quickAddDefaults() });

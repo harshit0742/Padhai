@@ -1,6 +1,7 @@
 /* ---------- materials: notes, resources (links) and books ---------- */
 // No DOM. Checks what the student types, and keeps links safe: only http and https
 // addresses are ever saved, so a link can never run code when it's opened.
+import { plainLines } from './blocks.js';
 
 export const MAX_NOTES = 500;
 export const MAX_NOTE_TITLE = 100;
@@ -34,10 +35,13 @@ export const makeNote = (values, id, today) => ({
 });
 
 /** A note's name for lists: its title, or the start of its first line. */
-export const noteTitle = note => note.title || note.body.trim().split('\n')[0].slice(0, 60) || 'Untitled note';
+export const noteTitle = note => note.title || plainLines(note.body).map(line => line.trim()).find(Boolean)?.slice(0, 60) || 'Untitled note';
 
 /** The first ~140 characters after the title, on one line. */
-export const excerpt = note => note.body.replace(/\s+/g, ' ').trim().slice(0, 140);
+export const excerpt = note => plainText(note.body).slice(0, 140);
+
+/** A note's words on one line, without the block marks (# - [ ] > ---). */
+export const plainText = text => plainLines(text).join(' ').replace(/\s+/g, ' ').trim();
 
 /* ---------- resources ---------- */
 

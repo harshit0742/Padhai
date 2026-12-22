@@ -5,6 +5,7 @@ import { S, edit } from '../store.js';
 import { icon } from '../icons.js';
 import { MAX_NOTE_BODY, MAX_NOTE_TITLE, noteTitle } from '../materials.js';
 import { subjectOptions } from '../features/materials-ui.js';
+import { bindBlockEditor, blockEditor } from '../features/block-editor.js';
 
 // When the student switches tabs or closes the app mid-sentence, leave the box so its
 // change event fires and the note is saved. Runs once, when this module loads.
@@ -40,7 +41,7 @@ export default {
     const note = state.notes.find(item => item.id === noteId);
     if (!note) return missing();
     return pageLayout(
-      { title: noteTitle(note), iconName: 'notes', help: 'Your note saves by itself whenever you click away.' },
+      { title: noteTitle(note), iconName: 'notes', help: 'Your note saves by itself whenever you click away. Type / at the start of a line for a heading, bullet, to-do, quote or divider.' },
       `<section class="card note-editor" aria-label="Note">
         <a class="back-link" href="#notes">${icon('back')}<span>Notes</span></a>
         <div class="field-row note-head">
@@ -53,10 +54,7 @@ export default {
             <select id="note-subject" data-note-field="subjectId">${subjectOptions(state, note.subjectId)}</select>
           </div>
         </div>
-        <div class="field">
-          <label for="note-body">Note</label>
-          <textarea id="note-body" class="note-body" data-note-field="body" rows="16" maxlength="${MAX_NOTE_BODY}" placeholder="Write anything: definitions, steps, a worked example…">${esc(note.body)}</textarea>
-        </div>
+        ${blockEditor({ id: 'note-body', text: note.body, label: 'Note', max: MAX_NOTE_BODY, placeholder: 'Write anything: definitions, steps, a worked example…' })}
         <div class="note-foot">
           <span class="home-note" data-testid="note-updated">Edited ${esc(nice(note.updated))}</span>
           <button type="button" class="btn danger" id="delete-note" data-action="delete-note">Delete note</button>
@@ -65,6 +63,7 @@ export default {
     );
   },
   mount: (root, [noteId]) => {
+    bindBlockEditor(root, { id: 'note-body', max: MAX_NOTE_BODY, onSave: text => save(noteId, 'body', text) });
     root.addEventListener('change', event => {
       const field = event.target.dataset?.noteField;
       if (field) save(noteId, field, event.target.value);

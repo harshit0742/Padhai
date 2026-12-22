@@ -4,14 +4,9 @@ import { icon } from '../icons.js';
 import { DIFFICULTIES, STATUSES } from '../chapters.js';
 import { findSubject, findTopic, openEditTopic, setTopic, topicBadges } from '../features/syllabus.js';
 import { hueOf } from './subjects.js';
+import { bindBlockEditor, blockEditor } from '../features/block-editor.js';
 
 export const MAX_NOTES = 20000;
-
-// When the student switches tabs or closes the app, leave the notes box so its
-// change event fires and the notes are saved. Runs once, when this module loads.
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden' && document.activeElement?.id === 'topic-notes') document.activeElement.blur();
-});
 
 const missing = subjectId =>
   pageLayout(
@@ -49,7 +44,7 @@ export default {
     if (!subject || !found) return missing(subject && subjectId);
     const { chapter, topic } = found;
     return pageLayout(
-      { title: topic.title, iconName: 'syllabus', help: 'Track this topic: its status, when it’s due, how hard it is, and your notes. Changes save by themselves.' },
+      { title: topic.title, iconName: 'syllabus', help: 'Track this topic: its status, when it’s due, how hard it is, and your notes. Changes save by themselves. In the notes, type / at the start of a line for a heading, bullet, to-do, quote or divider.' },
       `<div class="card topic-card" style="--dot: var(--h${hueOf(subject)})">
         <a class="back-link" href="#subject/${esc(subject.id)}">${icon('back')}<span>${esc(subject.name)}</span></a>
         <p class="subject-meta"><span class="subject-dot" aria-hidden="true"></span>${esc(chapter.title)}<span class="topic-badges">${topicBadges(topic)}</span></p>
@@ -67,10 +62,7 @@ export default {
             </select>
           </div>
         </div>
-        <div class="field">
-          <label for="topic-notes">Notes</label>
-          <textarea id="topic-notes" name="notes" rows="8" maxlength="${MAX_NOTES}" placeholder="Formulas, doubts to ask, page numbers…">${esc(topic.notes)}</textarea>
-        </div>
+        ${blockEditor({ id: 'topic-notes', text: topic.notes, label: 'Notes', max: MAX_NOTES, placeholder: 'Formulas, doubts to ask, page numbers…' })}
         <div class="topic-actions">
           <button type="button" class="btn" id="edit-topic" data-action="edit-topic">Rename or delete</button>
         </div>
@@ -83,7 +75,13 @@ export default {
       if (name === 'status') setTopic(subjectId, topicId, { status: value });
       if (name === 'due') setTopic(subjectId, topicId, { due: /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null });
       if (name === 'difficulty') setTopic(subjectId, topicId, { difficulty: value || null });
-      if (name === 'notes') setTopic(subjectId, topicId, { notes: value.slice(0, MAX_NOTES) });
+    });
+    bindBlockEditor(root, {
+      id: 'topic-notes',
+      max: MAX_NOTES,
+      onSave: text => {
+        if (findTopic(subjectId, topicId)?.topic.notes !== text) setTopic(subjectId, topicId, { notes: text });
+      },
     });
     root.addEventListener('click', event => {
       if (event.target.closest('#edit-topic')) {

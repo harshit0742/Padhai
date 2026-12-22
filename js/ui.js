@@ -156,7 +156,7 @@ if (typeof document !== 'undefined') {
  */
 export const redrawWhenFree = (stillWanted = () => true, tries = 20) => {
   if (!stillWanted()) return;
-  const typing = document.activeElement?.matches?.('input, textarea, select')
+  const typing = document.activeElement?.matches?.('input, textarea, select, [contenteditable]')
     || Date.now() - lastFieldChange < FIELD_QUIET_MS;
   if (!typing && !document.querySelector('dialog[open]')) {
     window.dispatchEvent(new Event('padhai:redraw'));

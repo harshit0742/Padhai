@@ -1,7 +1,7 @@
 /* ---------- notes: notes for each subject, plus every topic's notes in one place ---------- */
 import { esc, illustration, pageLayout } from '../ui.js';
 import { nice } from '../dates.js';
-import { excerpt, noteTitle } from '../materials.js';
+import { excerpt, noteTitle, plainText } from '../materials.js';
 import { currentTerm, termSelect } from '../features/terms.js';
 import { matchesSubject, openNoteDialog, subjectFilter, subjectTag, validFilter } from '../features/materials-ui.js';
 
@@ -37,7 +37,7 @@ const topicNotes = (state, chosen) => {
           <li class="note-card" data-testid="topic-note">
             <a class="note-link" href="#topic/${esc(subject.id)}/${esc(topic.id)}">
               <span class="material-title">${esc(topic.title)}</span>
-              <span class="note-excerpt">${esc(topic.notes.replace(/\s+/g, ' ').trim().slice(0, 140))}</span>
+              <span class="note-excerpt">${esc(plainText(topic.notes).slice(0, 140))}</span>
               <span class="material-meta"><span>${esc(chapter.title)}</span>${subjectTag(state, subject.id)}</span>
             </a>
           </li>`,

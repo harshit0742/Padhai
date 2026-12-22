@@ -1288,3 +1288,49 @@ body.reordering, body.reordering * { cursor: grabbing !important; -webkit-user-s
   .task-row.has-grip > .icon-btn { grid-area: edit; margin-top: 0; }
   .task-row.has-grip > .grip { grid-area: grip; margin-top: 4px; }
 }
+
+/* ---------- "/" blocks in notes (features/block-editor.js) ---------- */
+.block-field { gap: 6px; }
+.block-field-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.block-field-head label, .block-field-head .field-label { font-size: 14px; font-weight: 600; color: var(--ink); }
+.block-mode { font-size: 13px; }
+.block-editor {
+  position: relative; min-height: 220px; padding: 10px 14px 18px; border: 1px solid var(--edge, var(--line)); border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 55%, var(--card)); box-shadow: var(--well); cursor: text;
+}
+.block-editor:focus-within { border-color: var(--acc); }
+.note-editor .block-editor { min-height: 320px; }
+.block-plain { min-height: 320px; font-size: 16px; }
+.blocks { display: flex; flex-direction: column; gap: 2px; }
+.blk { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.blk-text {
+  flex: 1; min-width: 0; min-height: 1.6em; padding: 3px 2px; border-radius: 6px; font-size: 16px; line-height: 1.6; color: var(--ink);
+  white-space: pre-wrap; overflow-wrap: anywhere; outline: none;
+}
+.blk-text:focus-visible, .blk-text:focus { background: color-mix(in srgb, var(--acc) 7%, transparent); }
+/* The hint shows in an empty line you're on, and in a note with nothing in it yet */
+.blk-text[data-blank]:focus::before, .block-editor.is-single .blk-text[data-blank]::before {
+  content: attr(data-placeholder); color: var(--soft); pointer-events: none;
+}
+.blk-h .blk-text { margin-top: 8px; font-family: Lora, Georgia, serif; font-size: 20px; font-weight: 600; line-height: 1.35; }
+.blk-b .blk-mark { flex: none; width: 14px; padding-top: 3px; line-height: 1.6; font-size: 16px; text-align: center; color: var(--pen); }
+.blk-t .blk-check { flex: none; width: 18px; height: 18px; margin: 7px 0 0 0; accent-color: var(--acc); cursor: pointer; }
+.blk-t.is-done .blk-text { color: var(--soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 70%, transparent); }
+.blk-q .blk-text { padding-left: 12px; border-left: 3px solid var(--pen); border-radius: 0 6px 6px 0; font-style: italic; color: var(--soft); }
+.blk-d { padding: 8px 0; border-radius: 6px; cursor: default; }
+.blk-d hr { flex: 1; margin: 0; border: 0; border-top: 1px solid var(--line); }
+.blk-d:focus-visible { outline-offset: 0; }
+.slash-menu {
+  position: absolute; left: 10px; z-index: 5; width: min(280px, calc(100% - 20px)); max-height: min(370px, 60vh); overflow-y: auto; padding: 6px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: var(--pop);
+}
+.slash-opt { display: flex; flex-direction: column; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+.slash-opt.is-active, .slash-opt:hover { background: var(--bar); }
+.slash-name { font-size: 15px; font-weight: 600; color: var(--ink); }
+.slash-hint { font-size: 13px; color: var(--soft); }
+/* On a phone, scrolling the menu into view stops above the bottom bar and the + button */
+@media (max-width: 680px) { .slash-menu { scroll-margin-bottom: calc(var(--bottombar-h) + var(--safe-bottom) + 84px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .slash-menu:not([hidden]) { animation: slash-in .15s var(--ease); }
+  @keyframes slash-in { from { opacity: 0; transform: translateY(-4px); } }
+}
