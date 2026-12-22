@@ -32,7 +32,7 @@ export default {
         title: 'Resources',
         iconName: 'resources',
         help: 'Links to videos, PDFs and sites, tagged by subject. They open in a new tab.',
-        action: { label: 'Add link', id: 'add-link' },
+        action: { label: 'Add resource', id: 'add-link' },
       },
       `<div class="page-toolbar">${chips}${subjectFilter(state, 'res-filter', filter)}</div>${list}`,
     );

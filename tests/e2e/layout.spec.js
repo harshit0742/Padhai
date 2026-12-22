@@ -114,9 +114,10 @@ test('on a phone, the end of the page is never hidden under the bottom bar or + 
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/#settings');
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const lastOption = await page.getByTestId('theme-forest').boundingBox();
+  const last = await page.getByTestId('where').boundingBox();
   const fab = await page.locator('#fab').boundingBox();
-  expect(lastOption.y + lastOption.height).toBeLessThanOrEqual(fab.y);
+  const bottomBar = await page.locator('#bottombar').boundingBox();
+  expect(last.y + last.height).toBeLessThanOrEqual(Math.min(fab.y, bottomBar.y));
 });
 
 test('on a phone, toasts sit above the + button', async ({ page }) => {

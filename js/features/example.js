@@ -214,9 +214,10 @@ export const exampleState = (now = new Date()) => {
 export const exampleStrip = state =>
   state.example
     ? `<div class="example-strip" role="note" data-testid="example-strip">
-        <p>These are example subjects. Try anything.</p>
-        <button type="button" class="btn" id="example-start">Start with my own</button>
+        <p>These are example subjects and marks. Try anything.</p>
         <button type="button" class="link-btn" id="example-keep">Keep these as mine</button>
+        <button type="button" class="link-btn" id="example-sign-in">Sign in</button>
+        <button type="button" class="btn" id="example-start">Start with my own</button>
       </div>`
     : '';
 
@@ -251,4 +252,6 @@ export const bindExampleStrip = root =>
   root.addEventListener('click', event => {
     if (event.target.closest('#example-start')) startWithMyOwn();
     else if (event.target.closest('#example-keep')) keepExamples();
+    // The same as the Sign in button in the top bar
+    else if (event.target.closest('#example-sign-in')) document.getElementById('sign-in')?.click();
   });

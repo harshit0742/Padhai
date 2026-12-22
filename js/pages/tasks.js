@@ -103,7 +103,7 @@ export default {
         title: 'Tasks',
         iconName: 'tasks',
         help: 'To-dos for today, this week and this month. Star what matters most, and move anything overdue to tomorrow with one tap.',
-        action: { label: 'Add task', id: 'add-task' },
+        action: { label: 'New task', id: 'add-task' },
       },
       `<div class="task-toolbar">${tabs}${filter}</div>${quickAdd()}${lists}${tab === 'month' ? '<p class="section-note"><a href="#calendar">See this month on the calendar</a></p>' : ''}`,
     );

@@ -70,7 +70,7 @@ export default {
         iconName: 'notes',
         tools: state.terms.length > 1 ? termSelect(state) : '',
         help: 'Notes for each subject, plus the notes you’ve written on topics. Everything saves by itself.',
-        action: { label: 'Add note', id: 'add-note' },
+        action: { label: 'New note', id: 'add-note' },
       },
       `<div class="page-toolbar">${subjectFilter(state, 'notes-filter', filter)}</div>${list}${topics}`,
     );

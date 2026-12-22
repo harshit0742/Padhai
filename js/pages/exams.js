@@ -65,7 +65,6 @@ const upcoming = (state, day) => {
   const next = exams.filter(task => !task.done && task.date >= day).sort((a, b) => a.date.localeCompare(b.date));
   const past = sortTasks(exams.filter(task => task.done || task.date < day), day).reverse();
   return `
-    <div class="tab-tools"><button type="button" class="btn" id="add-exam" data-action="add-exam">Add exam</button></div>
     ${next.length
       ? `<div class="tile-grid exam-grid">${next.map(task => examCard(task, state, day)).join('')}</div>`
       : `<section class="card empty-state" data-testid="exams-none">${illustration()}<p class="empty-text">No exams coming up.</p><p class="empty-note">Add your next exam to see a countdown here, on Home and in your reminders.</p></section>`}
@@ -98,7 +97,7 @@ export default {
         iconName: 'exams',
         tools: termSelect(state),
         help: 'Upcoming shows your next exams with a countdown. In Scores, type each mark as it comes in and leave the rest blank. Padhai works out your grade under each subject’s marking scheme and the marks you still need. Change a scheme with its pencil button.',
-        action: subjects.length ? null : { label: 'Go to Subjects', id: 'go-subjects', href: '#subjects' },
+        action: subjects.length ? { label: 'New exam', id: 'add-exam' } : { label: 'Go to Subjects', id: 'go-subjects', href: '#subjects' },
       },
       `${subjects.length ? termSummary(term, subjects, state) : ''}${tabsBar()}${shown}`,
     );

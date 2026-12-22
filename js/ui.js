@@ -14,11 +14,12 @@ export const esc = (value = '') => String(value ?? '').replace(/[&<>"']/g, char 
  * `action` is { label, id, href? } or omitted.
  * `tools` is HTML from our own code (such as the term picker), shown on the right of the title row.
  */
-export const pageLayout = ({ title, iconName, help, lead, action, tools }, content) => `
+// Every page wears v1's graduation cap beside its title; iconName is only for the sidebar.
+export const pageLayout = ({ title, help, lead, action, tools }, content) => `
   <div class="banner"></div>
   <div class="page-body"${help ? ` data-help="${esc(help)}"` : ''}>
     <div class="page-head">
-      <div class="page-icon" aria-hidden="true">${icon(iconName ?? 'home')}</div>
+      <div class="page-icon" aria-hidden="true">${icon('cap')}</div>
       <h1 class="page-title" tabindex="-1">${esc(title)}</h1>
       ${tools ? `<div class="page-tools">${tools}</div>` : ''}
       ${action ? primaryButton(action) : ''}

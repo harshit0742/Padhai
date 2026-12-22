@@ -123,7 +123,7 @@ export default {
         title: 'Flashcards',
         iconName: 'flashcards',
         help: 'Question on the front, answer on the back. Review what’s due each day: cards you know come back less often, ones you miss come back soon.',
-        action: { label: 'Add card', id: 'add-card' },
+        action: { label: 'New flashcard', id: 'add-card' },
       },
       `<div class="page-toolbar">${subjectFilter(state, 'cards-filter', filter)}</div>${reviewCard(state, day)}${list}`,
     );

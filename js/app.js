@@ -30,7 +30,8 @@ import group from './pages/group.js';
 import { initFocus } from './features/focus.js';
 import { initSounds } from './features/sounds.js';
 import { initAccount, updateAccountButton } from './features/account-ui.js';
-import { initSync } from './features/sync.js';
+import { initSync, whereText } from './features/sync.js';
+import { esc } from './ui.js';
 import { initSocial } from './features/social.js';
 import { initGroups } from './features/groups.js';
 import { bindReminders, initReminders, openReminders, reminderCard, updateBell } from './features/reminders.js';
@@ -101,6 +102,7 @@ const render = ({ focusTitle = false } = {}) => {
   // The reminder card goes inside the page, under its main button, so it never covers anything
   const card = page === notFound ? '' : reminderCard(S);
   if (card) view.querySelector('.page-content')?.insertAdjacentHTML('afterbegin', card);
+  view.querySelector('.page-body')?.insertAdjacentHTML('beforeend', `<p class="where" id="where" data-testid="where">${esc(whereText())}</p>`);
   main.replaceChildren(view);
   bindExampleStrip(view);
   bindBanner(view, S);

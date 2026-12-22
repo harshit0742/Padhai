@@ -245,13 +245,8 @@ export const openSchemeDialog = ({ schemeId, subjectId } = {}) => {
 };
 
 /** The list of schemes on the Exams page, each with how many subjects use it. */
-export const schemeList = (state = S) => `
-  <section class="settings-section scheme-section" aria-labelledby="schemes-heading">
-    <div class="section-head">
-      <h2 class="section-label" id="schemes-heading">Marking schemes</h2>
-      <button type="button" class="btn" id="new-scheme" data-action="new-scheme">New scheme</button>
-    </div>
-    <p class="section-note">How each college turns exam marks into a final %. Choose one for a subject in Edit subject.</p>
+/** The schemes as a list with an edit button each, then New scheme. Used by Exams and Settings. */
+export const schemeItems = (state = S) => `
     <ul class="scheme-list">
       ${state.schemes
         .map(scheme => {
@@ -264,7 +259,16 @@ export const schemeList = (state = S) => `
           </li>`;
         })
         .join('')}
-    </ul>
+    </ul>`;
+
+export const schemeList = (state = S) => `
+  <section class="settings-section scheme-section" aria-labelledby="schemes-heading">
+    <div class="section-head">
+      <h2 class="section-label" id="schemes-heading">Marking schemes</h2>
+      <button type="button" class="btn" id="new-scheme" data-action="new-scheme">New scheme</button>
+    </div>
+    <p class="section-note">How each college turns exam marks into a final %. Choose one for a subject in Edit subject.</p>
+    ${schemeItems(state)}
   </section>`;
 
 /** Handle New scheme and the edit buttons inside a page root. */

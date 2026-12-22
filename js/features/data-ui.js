@@ -1,4 +1,4 @@
-/* ---------- data-ui: Settings → Text and banner, and Your data (Back up, Restore, Clear everything) ---------- */
+/* ---------- data-ui: text size and banner light (drawn in Settings → You), and Your data (Back up, Restore, Clear everything) ---------- */
 import { S, edit } from '../store.js';
 import { dialog, esc, field, fieldError, toast } from '../ui.js';
 import { today } from '../dates.js';
@@ -16,17 +16,6 @@ export const applyLook = state => {
   document.documentElement.dataset.text = TEXT_SIZES.some(size => size.id === state.prefs.textSize) ? state.prefs.textSize : 'm';
   document.body.classList.toggle('ambient', state.prefs.ambient === true);
 };
-
-export const lookSection = prefs => `
-  <section class="settings-section" aria-labelledby="look-heading">
-    <h2 class="section-label" id="look-heading">Text and banner</h2>
-    <div class="field settings-form">
-      <label for="text-size">Text size</label>
-      <select id="text-size">${TEXT_SIZES.map(size => `<option value="${size.id}"${size.id === (prefs.textSize ?? 'm') ? ' selected' : ''}>${size.label}</option>`).join('')}</select>
-    </div>
-    <label class="choice"><input type="checkbox" id="ambient"${prefs.ambient ? ' checked' : ''}> Slow light across the banner</label>
-    <p class="section-note">The light drifts gently across the picture at the top of each page. It stays still if your device asks for less motion.</p>
-  </section>`;
 
 export const dataSection = () => `
   <section class="settings-section" aria-labelledby="data-heading" data-testid="your-data">

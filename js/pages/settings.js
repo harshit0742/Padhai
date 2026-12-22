@@ -1,82 +1,41 @@
-/* ---------- settings: Settings page (Phase 0: theme) ---------- */
+/* ---------- settings: Settings page, laid out like v1's ---------- */
 import { S, edit } from '../store.js';
-import { THEMES, AUTO } from '../theme.js';
 import { WINDOWS } from '../reminders.js';
 import { esc, field, pageLayout } from '../ui.js';
-import { icon } from '../icons.js';
 import { BREAK_LIMITS, STUDY_LIMITS, focusSettings } from '../focus.js';
 import { accountSection, bindAccount } from '../features/account-ui.js';
 import { applyFocusSettings } from '../features/focus.js';
-import { bindData, dataSection, lookSection } from '../features/data-ui.js';
+import { TEXT_SIZES, bindData, dataSection } from '../features/data-ui.js';
+import { bindSchemes, schemeItems } from '../features/scheme-editor.js';
+import { openThemeDialog, themeName } from '../features/theme-ui.js';
+import { downloadCalendar } from './calendar.js';
+import { bindTrash, trashSection } from '../features/trash-ui.js';
 
-const GROUPS = [
-  { id: 'signature', label: 'Signature' },
-  { id: 'light', label: 'Light' },
-  { id: 'dark', label: 'Dark' },
-];
-
-// A tiny drawing of the app (sidebar, title, card, button) in the theme's own colours.
-// data-theme on the drawing makes the CSS variables inside it resolve to that theme.
-const miniApp = themeId => `
-  <span class="tp-face" data-theme="${esc(themeId)}">
-    <span class="tp-side"></span>
-    <span class="tp-main"><span class="tp-title"></span><span class="tp-card"></span><span class="tp-btn"></span></span>
-  </span>`;
-
-const option = ({ id, name, mode, preview }, chosen) => `
-  <label class="theme-option" data-testid="theme-${esc(id)}">
-    <input class="sr-only" type="radio" name="theme" id="theme-${esc(id)}" value="${esc(id)}" ${chosen === id ? 'checked' : ''}>
-    <span class="theme-preview${id === 'auto' ? ' auto' : ''}" aria-hidden="true">${preview}</span>
-    <span class="theme-meta"><span class="theme-name">${esc(name)}</span><span class="theme-mode">${esc(mode)}</span></span>
-    <span class="theme-check" aria-hidden="true">${icon('check')}</span>
-  </label>`;
-
-const themePicker = chosen => {
-  const auto = option(
-    { id: 'auto', name: 'Automatic', mode: 'Follows your device', preview: miniApp(AUTO.dark) + miniApp(AUTO.light) },
-    chosen,
-  );
-  const groups = GROUPS.map(group => {
-    const options = THEMES.filter(theme => theme.group === group.id)
-      .map(theme =>
-        option(
-          { id: theme.id, name: theme.name, mode: `${theme.dark ? 'Dark' : 'Light'}${theme.id === 'dusk' ? ' · default' : ''}`, preview: miniApp(theme.id) },
-          chosen,
-        ),
-      )
-      .join('');
-    return `<h3 class="theme-group">${esc(group.label)}</h3><div class="theme-grid">${options}</div>`;
-  }).join('');
-  return `
-    <section class="settings-section" aria-labelledby="theme-heading">
-      <h2 class="section-label" id="theme-heading">Theme</h2>
-      <p class="section-note">Your choice applies straight away. Automatic uses Dusk Copper when your device is dark and Plum &amp; Cream when it's light.</p>
-      <fieldset class="theme-picker">
-        <legend class="sr-only">Theme</legend>
-        <div class="theme-grid">${auto}</div>
-        ${groups}
-      </fieldset>
-    </section>`;
-};
-
-const profile = prefs => `
+/** v1's You card: name and colour theme side by side, then the switches and text size. */
+const you = prefs => `
   <section class="settings-section" aria-labelledby="profile-heading">
     <h2 class="section-label" id="profile-heading">You</h2>
-    <form class="settings-form" id="profile-form" novalidate>
-      ${field({ id: 'profile-name', name: 'name', label: 'Your name', value: prefs.name ?? '', attrs: 'maxlength="40" autocomplete="given-name" placeholder="Harshit"' })}
-    </form>
-    <p class="section-note">Home greets you by this name.</p>
+    <div class="you-grid">
+      <form class="settings-form" id="profile-form" novalidate>
+        ${field({ id: 'profile-name', name: 'name', label: 'Your name', value: prefs.name ?? '', attrs: 'maxlength="40" autocomplete="given-name"' })}
+      </form>
+      <div class="field">
+        <span class="field-label" id="colour-theme-label">Colour theme</span>
+        <div><button type="button" class="btn" id="colour-theme" aria-describedby="colour-theme-label">${esc(themeName(prefs.theme))}</button></div>
+      </div>
+    </div>
+    ${toggle('hide-scores', 'Hide scores', prefs.hideScores)}
+    ${toggle('ambient', 'Slow light across the banner', prefs.ambient)}
+    <div class="field settings-form">
+      <label for="text-size">Text size</label>
+      <select id="text-size">${TEXT_SIZES.map(size => `<option value="${size.id}"${size.id === (prefs.textSize ?? 'm') ? ' selected' : ''}>${size.label}</option>`).join('')}</select>
+    </div>
+    <div class="tt-actions"><a href="#sharing">Sharing and account</a></div>
   </section>`;
 
-const privacy = prefs => `
-  <section class="settings-section" aria-labelledby="privacy-heading">
-    <h2 class="section-label" id="privacy-heading">Privacy</h2>
-    <label class="choice">
-      <input type="checkbox" id="hide-scores" name="hideScores"${prefs.hideScores ? ' checked' : ''}>
-      Hide scores
-    </label>
-    <p class="section-note">Blurs your marks, grades and SGPA until you point at them or move into them with the keyboard. Handy in class or on a shared screen.</p>
-  </section>`;
+/** A switch, as in v1: a checkbox drawn as a sliding pill. */
+const toggle = (id, label, on, attrs = '') =>
+  `<label class="switch-row"><input type="checkbox" class="switch" role="switch" id="${id}"${on ? ' checked' : ''}${attrs ? ` ${attrs}` : ''}> <span>${esc(label)}</span></label>`;
 
 const saveName = value => {
   const name = value.trim().slice(0, 40);
@@ -88,25 +47,39 @@ const saveName = value => {
 
 const reminderSettings = prefs => {
   const settings = prefs.reminders ?? { on: true, days: 3, kinds: {} };
-  const kind = (id, label) => `
-    <label class="choice"><input type="checkbox" id="remind-${id}" data-remind-kind="${id}"${settings.kinds?.[id] !== false ? ' checked' : ''}${settings.on ? '' : ' disabled'}> ${label}</label>`;
+  const off = settings.on ? '' : ' disabled';
   return `
   <section class="settings-section" aria-labelledby="reminders-heading">
     <h2 class="section-label" id="reminders-heading">Reminders</h2>
-    <label class="choice"><input type="checkbox" id="reminders-on"${settings.on ? ' checked' : ''}> Remind me about what's coming up when I open Padhai</label>
-    <div class="field settings-form">
-      <label for="reminder-days">Look ahead</label>
-      <select id="reminder-days"${settings.on ? '' : ' disabled'}>
-        ${WINDOWS.map(days => `<option value="${days}"${days === settings.days ? ' selected' : ''}>${days === 1 ? 'Until tomorrow' : `${days} days`}</option>`).join('')}
-      </select>
+    ${toggle('reminders-on', 'Pop-up reminders', settings.on)}
+    <div class="remind-grid"${settings.on ? '' : ' hidden'}>
+      <div class="field settings-form">
+        <label for="reminder-days">Show things coming up in</label>
+        <select id="reminder-days"${off}>
+          ${WINDOWS.map(days => `<option value="${days}"${days === settings.days ? ' selected' : ''}>${days} day${days === 1 ? '' : 's'}</option>`).join('')}
+        </select>
+      </div>
+      <fieldset class="field">
+        <legend>Remind me about</legend>
+        ${[['exams', 'Exams'], ['tasks', 'Tasks'], ['topics', 'Topic due dates']].map(([id, label]) => toggle(`remind-${id}`, label, settings.kinds?.[id] !== false, `data-remind-kind="${id}"${off}`)).join('')}
+      </fieldset>
     </div>
-    <fieldset class="field">
-      <legend>Include</legend>
-      <div class="choice-row">${kind('exams', 'Exams')}${kind('tasks', 'Tasks')}${kind('topics', 'Topic due dates')}</div>
-    </fieldset>
-    <p class="section-note">Tasks are included when they're starred, overdue, or due today or tomorrow. The bell in the top bar opens the list any time.</p>
+    <p class="section-note">Exams and topic due dates show for all of those days. Tasks show when they're starred, overdue, or due today or tomorrow.</p>
+    <div class="tt-actions">
+      <button type="button" class="btn" id="show-reminders">Show reminders now</button>
+      <button type="button" class="btn" id="reminders-calendar">Add to my calendar</button>
+    </div>
+    <p class="section-note">Pop-ups need Padhai open. Your calendar reminds you even when it's closed.</p>
   </section>`;
 };
+
+const grading = state => `
+  <section class="settings-section" aria-labelledby="grading-heading">
+    <h2 class="section-label" id="grading-heading">Grading system</h2>
+    <p class="section-note">Set up how your college counts marks. Each subject uses one of these, so copy the numbers from your own exam rules.</p>
+    ${schemeItems(state)}
+    <div class="tt-actions"><button type="button" class="btn" id="new-scheme" data-action="new-scheme">Add a scheme</button></div>
+  </section>`;
 
 const focusSection = prefs => {
   const settings = focusSettings(prefs);
@@ -117,7 +90,7 @@ const focusSection = prefs => {
       ${field({ id: 'focus-study', name: 'study', label: 'Focus (minutes)', type: 'number', value: settings.study, attrs: `min="${STUDY_LIMITS[0]}" max="${STUDY_LIMITS[1]}" inputmode="numeric"` })}
       ${field({ id: 'focus-break', name: 'break', label: 'Break (minutes)', type: 'number', value: settings.break, attrs: `min="${BREAK_LIMITS[0]}" max="${BREAK_LIMITS[1]}" inputmode="numeric"` })}
     </div>
-    <label class="choice"><input type="checkbox" id="focus-chime"${settings.chime ? ' checked' : ''}> Play a soft chime when a session or break ends</label>
+    ${toggle('focus-chime', 'Play a soft chime when a session or break ends', settings.chime)}
     <p class="section-note">The classic is 25 minutes of focus and a 5-minute break. Focus can be ${STUDY_LIMITS[0]} to ${STUDY_LIMITS[1]} minutes, a break ${BREAK_LIMITS[0]} to ${BREAK_LIMITS[1]}.</p>
   </section>`;
 };
@@ -143,12 +116,19 @@ export default {
   iconName: 'settings',
   render: state =>
     pageLayout(
-      { title: 'Settings', iconName: 'settings', help: 'Choose how Padhai looks and what it shows, and back up, restore or clear your data.' },
-      accountSection() + profile(state.prefs) + themePicker(state.prefs.theme) + lookSection(state.prefs) + reminderSettings(state.prefs) + focusSection(state.prefs) + privacy(state.prefs) + dataSection(),
+      { title: 'Settings', iconName: 'settings', help: 'Your account, name, colours, reminders, grading and backups. Bring back something you deleted in the last 30 days, or back up, restore or clear your data.' },
+      accountSection() + you(state.prefs) + reminderSettings(state.prefs) + grading(state) + focusSection(state.prefs) + trashSection(state) + dataSection(),
     ),
   mount: root => {
     bindAccount(root);
     bindData(root);
+    bindTrash(root);
+    bindSchemes(root);
+    root.addEventListener('click', event => {
+      if (event.target.closest('#colour-theme')) openThemeDialog();
+      else if (event.target.closest('#show-reminders')) window.dispatchEvent(new CustomEvent('padhai:reminders'));
+      else if (event.target.closest('#reminders-calendar')) downloadCalendar();
+    });
     root.addEventListener('submit', event => {
       if (event.target.id !== 'profile-form') return;
       event.preventDefault();
@@ -199,11 +179,6 @@ export default {
         }, hide ? 'Scores hidden' : 'Scores shown');
         return;
       }
-      if (event.target.name !== 'theme') return;
-      const choice = event.target.value;
-      edit(state => {
-        state.prefs.theme = choice;
-      });
     });
   },
 };

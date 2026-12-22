@@ -4,6 +4,7 @@ import { esc } from './ui.js';
 import { S, edit, onSave } from './store.js';
 import { openHelpPanel } from './features/help-panel.js';
 import { openSearch } from './features/search-ui.js';
+import { openThemeDialog } from './features/theme-ui.js';
 
 const MAIN = ['home', 'subjects', 'exams', 'tasks', 'goals', 'calendar'];
 const SOCIAL = ['friends', 'groups'];
@@ -31,7 +32,7 @@ export const renderShell = pages => {
   $('sidebar-foot').innerHTML = `
     ${navLink(pages, 'settings')}
     ${navLink(pages, 'help')}
-    <a class="nav-link" href="#settings" id="change-theme" title="Change theme">${icon('palette')}<span>Change theme</span></a>`;
+    <button type="button" class="nav-link" id="change-theme" title="Change theme">${icon('moon')}<span>Change theme</span></button>`;
   $('bottombar').innerHTML = PHONE.map(
     route => `<a class="bottom-link" href="#${route}" data-route="${route}">${icon(pages[route].iconName)}<span>${esc(pages[route].title)}</span></a>`,
   ).join('');
@@ -42,6 +43,10 @@ export const renderShell = pages => {
   $('fab').addEventListener('click', quickAdd);
   $('bell').addEventListener('click', () => window.dispatchEvent(new Event('padhai:reminders')));
   $('help-btn').addEventListener('click', openHelpPanel);
+  $('change-theme').addEventListener('click', () => {
+    closeNav({ restoreFocus: false });
+    openThemeDialog();
+  });
   // The name row in the sidebar does what the account button in the top bar does
   $('sidebar-who').addEventListener('click', () => $('sign-in').click());
   // On a phone the brand closes the menu; wider, it folds the sidebar down to its icons

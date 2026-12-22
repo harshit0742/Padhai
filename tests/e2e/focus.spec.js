@@ -105,12 +105,16 @@ test('focus mode fills the screen, ticks off the task, and Esc is a way out', as
 test('sounds play and stop from either set of controls, and the volume is remembered', async ({ page }) => {
   await seed(page, own());
   await page.goto('/#home');
-  await page.locator('#home-sound-rain').click();
-  await expect(page.locator('#home-sound-rain')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('#home-sound-lofi').click();
-  await expect(page.locator('#home-sound-rain')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#home-sound-lofi')).toHaveAttribute('aria-pressed', 'true');
+  // Home has v1's controls: choose a sound, then Play or Stop
+  await expect(page.locator('#home-sound')).toHaveValue('rain');
+  await page.locator('#home-sound-play').click();
+  await expect(page.locator('#home-sound-play')).toHaveText('Stop');
+  await expect(page.locator('#home-sound-play')).toHaveAttribute('aria-pressed', 'true');
+  // Choosing another sound while one plays switches to it
+  await page.locator('#home-sound').selectOption('lofi');
+  await expect(page.locator('#home-sound-play')).toHaveText('Stop');
   await page.locator('#focus-mode-open').click();
+  await expect(page.locator('#fm-sound-rain')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#fm-sound-lofi')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#fm-sound-lofi').click();
   await expect(page.locator('#fm-sound-lofi')).toHaveAttribute('aria-pressed', 'false');
@@ -118,6 +122,7 @@ test('sounds play and stop from either set of controls, and the volume is rememb
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('padhai-v2-sound')))).toEqual({ volume: 0.2 });
   await page.keyboard.press('Escape');
   await expect(page.locator('#home-volume')).toHaveValue('0.2');
+  await expect(page.locator('#home-sound-play')).toHaveText('Play');
 });
 
 test('breathing walks through in, hold, out and hold', async ({ page }) => {
@@ -157,6 +162,9 @@ test('timer lengths come from Settings and stay within limits', async ({ page })
 test('habits: tick today, keep a streak, add, edit and delete with Undo', async ({ page }) => {
   await seed(page, own());
   await page.goto('/#home');
+  // Habits sit behind Show habits and notes, as in v1
+  await expect(page.getByTestId('habits-card')).toHaveCount(0);
+  await page.locator('#home-show-more').click();
   const card = page.getByTestId('habits-card');
   const revise = card.getByTestId('habit-row').filter({ hasText: 'Revise 30 min' });
   await expect(revise.getByTestId('habit-streak')).toHaveText('4-day streak');

@@ -7,7 +7,7 @@ import { esc, toast } from '../ui.js';
 import { today } from '../dates.js';
 import { inTab, setDone, sortTasks } from '../tasks.js';
 import { addToLog, advance, clock, duration, focusSettings, logEntry, minutesOn, newTimer, pause, readTimer, remaining, reset, skip, start } from '../focus.js';
-import { chime, paintSounds, soundControls, unlockAudio } from './sounds.js';
+import { chime, paintSounds, soundControls, soundPicker, unlockAudio } from './sounds.js';
 import { openBreathe } from './breathe.js';
 
 export const TIMER_KEY = 'padhai-v2-timer';
@@ -91,6 +91,11 @@ const change = next => {
 
 /** Start the engine once at start-up. */
 export const initFocus = () => {
+  // The time of day on Home's Focus card moves on by itself
+  setInterval(() => {
+    const text = timeOfDay();
+    for (const element of document.querySelectorAll('[data-now-clock]')) if (element.textContent !== text) element.textContent = text;
+  }, 15_000);
   timer = readTimer(localStorage.getItem(TIMER_KEY)) ?? newTimer(settingsNow());
   catchUp();
   ensureTicking();
@@ -194,26 +199,36 @@ const buttons = ({ withMode = true } = {}) => {
     </div>`;
 };
 
-/** The Focus card on Home. */
+/** The time of day, as v1's Focus card shows it ('8:51 pm'). */
+const timeOfDay = () => new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+
+/** The Focus card on Home, laid out like v1's: the time, the timer, Start and Skip, a sound, Focus mode and Take a breath. Working on (which task the minutes count for) is kept from v2. */
 export const focusCard = state => {
   if (!timer) return '';
   const minutes = minutesOn(state.focus, today());
-  const settings = settingsNow();
+  const running = timer.status === 'running';
+  const label = timer.phase === 'break' ? 'Break' : timer.status === 'paused' ? 'Paused' : 'Focus';
   return `
-    <section class="card home-card focus-card" aria-labelledby="home-focus" data-testid="focus-card">
-      <div class="section-head">
+    <section class="card sec focus-card" aria-labelledby="home-focus" data-testid="focus-card">
+      <div class="sec-bar">
         <h2 class="section-label" id="home-focus">Focus</h2>
-        <span class="home-note" data-testid="focus-today">${minutes ? `${esc(duration(minutes))} today` : `${settings.study} min focus, ${settings.break} min break`}</span>
+        ${minutes ? `<span class="home-note" data-testid="focus-today">${esc(duration(minutes))} today</span>` : ''}
       </div>
-      <div class="focus-body">
-        ${dial()}
-        <div class="focus-side">
-          ${taskPicker(state, 'focus-task')}
-          ${buttons()}
+      <div class="sec-body focus-v1">
+        <p class="focus-now" data-now-clock>${esc(timeOfDay())}</p>
+        <p class="focus-label">${label}</p>
+        <p class="focus-big" role="timer" aria-label="Time left" data-timer-clock>${clock(remaining(timer, Date.now()))}</p>
+        <div class="focus-buttons">
+          <button type="button" class="btn" data-focus="${running ? 'pause' : 'start'}" id="focus-toggle">${running ? 'Pause' : timer.status === 'paused' ? 'Resume' : 'Start'}</button>
+          <button type="button" class="btn" data-focus="skip" id="focus-skip">${timer.phase === 'break' ? 'Skip break' : 'Skip'}</button>
+        </div>
+        ${taskPicker(state, 'focus-task')}
+        ${soundPicker('home')}
+        <div class="focus-stack">
+          <button type="button" class="btn" data-focus="mode" id="focus-mode-open">Focus mode</button>
+          <button type="button" class="btn" data-focus="breathe" id="breathe-open">Take a breath</button>
         </div>
       </div>
-      ${soundControls('home')}
-      <button type="button" class="link-btn focus-breathe" data-focus="breathe" id="breathe-open">Breathe for a minute</button>
     </section>`;
 };
 

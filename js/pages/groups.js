@@ -88,8 +88,8 @@ const view = () => {
   if (list.status === 'error' && !list.loadedAt) {
     return { content: `<section class="card empty-state" data-testid="groups-error"><p class="empty-text">${esc(list.error)}</p><button type="button" class="btn" data-action="retry">Try again</button></section>` };
   }
-  if (list.status !== 'ready') return { action: { label: 'Start a group', id: 'start-group' }, content: '<p class="section-note" role="status">Loading your groups…</p>' };
-  return { action: { label: 'Start a group', id: 'start-group' }, tools: JOIN, content: listContent(list) };
+  if (list.status !== 'ready') return { action: { label: 'Create a group', id: 'start-group' }, content: '<p class="section-note" role="status">Loading your groups…</p>' };
+  return { action: { label: 'Create a group', id: 'start-group' }, tools: JOIN, content: listContent(list) };
 };
 
 export default {

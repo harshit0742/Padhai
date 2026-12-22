@@ -210,19 +210,50 @@ export const soundControls = prefix => {
     </div>`;
 };
 
+/** v1's sound controls for Home: a sound to choose, Play or Stop, and the volume. */
+export const soundPicker = prefix => {
+  const playing = playingSound();
+  return `
+    <div class="sound-picker">
+      <div class="sound-pick-row">
+        <label class="sr-only" for="${prefix}-sound">Background sound</label>
+        <select id="${prefix}-sound" data-sound-pick>${SOUNDS.map(sound => `<option value="${sound.id}"${sound.id === (playing ?? 'rain') ? ' selected' : ''}>${sound.label}</option>`).join('')}</select>
+        <button type="button" class="btn" id="${prefix}-sound-play" data-sound-play aria-pressed="${Boolean(playing)}">${playing ? 'Stop' : 'Play'}</button>
+      </div>
+      <label class="sr-only" for="${prefix}-volume">Volume</label>
+      <input type="range" class="sound-range" id="${prefix}-volume" data-sound-volume min="0" max="1" step="0.05" value="${readVolume()}">
+    </div>`;
+};
+
 /** Keep every copy of the controls showing the same state. */
 export const paintSounds = () => {
   const playing = playingSound();
   for (const chip of document.querySelectorAll('[data-sound]')) chip.setAttribute('aria-pressed', String(chip.dataset.sound === playing));
+  for (const button of document.querySelectorAll('[data-sound-play]')) {
+    button.textContent = playing ? 'Stop' : 'Play';
+    button.setAttribute('aria-pressed', String(Boolean(playing)));
+  }
+  if (playing) for (const select of document.querySelectorAll('[data-sound-pick]')) select.value = playing;
 };
 
 /** One listener for every sound control, wherever it is drawn. Call once. */
 export const initSounds = () => {
   document.addEventListener('click', event => {
     const chip = event.target.closest('[data-sound]');
-    if (!chip) return;
-    toggleSound(chip.dataset.sound);
+    const play = event.target.closest('[data-sound-play]');
+    if (chip) toggleSound(chip.dataset.sound);
+    // Play starts the chosen sound; Stop stops whatever is playing
+    else if (play) toggleSound(playingSound() ?? play.closest('.sound-picker')?.querySelector('[data-sound-pick]')?.value);
+    else return;
     paintSounds();
+  });
+  // Choosing another sound while one plays switches to it
+  document.addEventListener('change', event => {
+    if (!event.target.matches?.('[data-sound-pick]')) return;
+    if (playingSound() && playingSound() !== event.target.value) {
+      toggleSound(event.target.value);
+      paintSounds();
+    }
   });
   document.addEventListener('input', event => {
     if (!event.target.matches?.('[data-sound-volume]')) return;

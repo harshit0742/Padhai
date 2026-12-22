@@ -81,6 +81,14 @@ const setStatus = (status, extra = {}) => {
     const line = document.getElementById('sync-status');
     if (line) line.textContent = statusText();
   }
+  const where = document.getElementById('where');
+  if (where) where.textContent = whereText();
+};
+
+/** v1's line at the foot of every page: where your data is kept. */
+export const whereText = () => {
+  if (!currentUser()) return 'Saved on this device only. Sign in to open it on your other devices.';
+  return current.status === 'synced' || current.status === 'off' ? 'Saved to your account.' : statusText() || 'Saving to your account.';
 };
 
 /** One sentence for Settings → Your account. */

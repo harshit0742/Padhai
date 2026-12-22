@@ -262,9 +262,9 @@ export const accountSection = () => {
     ? `<p class="section-note" data-testid="account-not-set-up">${esc(NOT_SET_UP)}</p>`
     : user
       ? signedInBody(user)
-      : `<p class="section-note">Sign in to open the same subjects, marks and tasks on your phone and laptop. Padhai works fully without an account, and everything stays on this device either way.</p>
+      : `<p class="section-note">Sign in to open your subjects, marks and tasks on any phone or laptop.</p>
          <div class="tt-actions">
-           <button type="button" class="btn" id="account-sign-in" data-account="sign-in">Sign in</button>
+           <button type="button" class="btn primary" id="account-sign-in" data-account="sign-in">Sign in</button>
            <button type="button" class="btn" id="account-sign-up" data-account="sign-up">Create account</button>
          </div>`;
   return `

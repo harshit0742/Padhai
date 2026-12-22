@@ -157,7 +157,7 @@ export default {
       }
       const action = event.target.closest('[data-action]')?.dataset.action;
       if (action === 'add-task' || action === 'add-on-day') openTaskDialog({ defaults: { date: picked } });
-      if (action === 'download-ics') download();
+      if (action === 'download-ics') downloadCalendar();
     });
     root.addEventListener('keydown', event => {
       const dayButton = event.target.closest('[data-day]');
@@ -174,8 +174,8 @@ export default {
   },
 };
 
-/** Download exams and starred tasks as an .ics file. */
-const download = () => {
+/** Download exams and starred tasks as an .ics file. Also Settings → Reminders → Add to my calendar. */
+export const downloadCalendar = () => {
   const events = examEvents(S, today());
   if (!events.length) {
     toast('No exams or starred tasks coming up yet. Add an exam on the Tasks page first.');
