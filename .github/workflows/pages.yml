@@ -34,8 +34,8 @@ jobs:
       - name: Collect the app's files
         run: |
           mkdir -p _site/design
-          cp index.html _site/
-          cp -r css js _site/
+          cp index.html sw.js manifest.webmanifest _site/
+          cp -r css js icons _site/
           cp design/themes.css _site/design/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

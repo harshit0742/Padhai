@@ -68,3 +68,12 @@ test('install mode: installed, the browser’s offer, iPhone and iPad, or the br
   assert.equal(installMode({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Firefox/133.0' }), 'manual');
   assert.equal(installMode(), 'manual');
 });
+
+test('the publish workflow copies every file the offline copy needs, and the service worker and manifest themselves', () => {
+  // GitHub Pages gets only what .github/workflows/pages.yml copies into _site
+  const workflow = read('.github/workflows/pages.yml');
+  const copies = [...workflow.matchAll(/^\s*cp (?:-r )?(.+) _site\/(\S*)$/gm)].flatMap(([, sources, into]) => sources.trim().split(/\s+/).map(source => (into ? `${into}${source.split('/').at(-1)}` : source)));
+  const published = file => copies.some(copy => file === copy || file.startsWith(`${copy}/`));
+  const needed = [...listed.filter(file => file !== './'), 'sw.js', 'manifest.webmanifest'];
+  assert.deepEqual(needed.filter(file => !published(file)), [], 'copy these in pages.yml, or the live site is missing them');
+});
