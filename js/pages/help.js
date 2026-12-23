@@ -4,6 +4,7 @@
 import { pageLayout } from '../ui.js';
 import { openSetup } from '../features/setup-ui.js';
 import { startTour } from '../features/tour.js';
+import { markWhatsNewSeen, unseenWhatsNew, whatsNewSection } from '../features/whatsnew-ui.js';
 
 const GUIDE = [
   ['Welcome', `<p>Padhai keeps your subjects, syllabus, marks, tasks, timetable and study tools in one calm place. You don’t need to set everything up at once: start small and add more when you like.</p>
@@ -46,6 +47,7 @@ const GUIDE = [
     <li><b>Add a task:</b> press <b>New task</b>, or type in the box on Tasks and press Enter.</li>
     <li><b>Views:</b> Today, This week and This month. Overdue tasks show everywhere until they’re done.</li>
     <li><b>Stars</b> mark what matters most. <b>Repeat</b> makes a daily or weekly task: the next one appears when you tick this one.</li>
+    <li><b>Drafts:</b> close a new task, exam or note window without saving and what you typed waits there next time, on this device. <b>Start fresh</b> clears it.</li>
     <li><b>Reminder times:</b> give a one-day task or an exam a time with <b>Remind me at</b>, and Padhai reminds you then. Turn on <b>Notify me on this device</b> in Settings → Reminders to get a notification while Padhai is in the background (it needs to be open or installed).</li>
     <li><b>The bell</b> shows what’s coming up soon, plus new cheers and nudges from friends.</li>
     <li><b>Missed one?</b> Move it to tomorrow in one tap. There’s no penalty.</li>
@@ -66,6 +68,7 @@ const GUIDE = [
   ['Friends and groups', `<ul>
     <li>Sign in, then set up your profile with a handle, like @harshit.</li>
     <li><b>Friends:</b> press <b>Add a friend</b> and type their handle. Once they accept, you see what they chose to share.</li>
+    <li><b>Invite a friend</b> (on Friends) sends a link: on a phone it opens your share sheet, on a laptop it copies the link. Whoever opens it gets Add a friend filled in with your handle, after signing in. A group’s <b>Share invite link</b> works the same way for joining.</li>
     <li><b>Groups:</b> <b>Create a group</b> and share its invite code, or <b>Join with a code</b>. Check in each week, tick off shared goals, and nudge someone who’s gone quiet.</li>
     <li><b>Cheers:</b> press <b>Cheer</b> on a friend’s page, or next to someone on a group’s Members tab, and pick one of five kind messages. You can send each person one a day. Cheers you get show on the Friends page for a week.</li></ul>`],
   ['Privacy and sharing', `<p>Nothing is shared until you choose. In <a href="#sharing">Who sees what</a>, pick Only me, Friends or Everyone for your progress, streak, tasks, exams and marks. The preview shows exactly what others see.</p>
@@ -117,6 +120,7 @@ export default {
         <input id="guide-search" type="search" autocomplete="off" placeholder="Try “weightage”, “JEE” or “friends”">
       </div>
       <div class="guide" id="guide">
+        ${whatsNewSection({ open: unseenWhatsNew() > 0 || location.hash === '#help/new' })}
         ${GUIDE.map(([title, body], index) => `
           <details class="card guide-section" id="guide-${index}" data-testid="guide-section"${index < 2 ? ' open' : ''}>
             <summary><h2 class="guide-title">${title}</h2></summary>
@@ -126,6 +130,7 @@ export default {
       <p class="section-note" id="guide-empty" role="status" hidden>Nothing found. Try another word.</p>`,
     ),
   mount: root => {
+    markWhatsNewSeen();
     const sections = [...root.querySelectorAll('.guide-section')];
     const opened = sections.map(section => section.open);
     root.querySelector('#guide-search')?.addEventListener('input', event => {

@@ -37,7 +37,7 @@ test('Home greets you and shows v1’s dashboard: subjects, timetable, exams, ta
   await page.keyboard.press('Escape');
 
   await expect(page.getByTestId('ring')).toHaveCount(5);
-  await expect(page.getByTestId('ring').first()).toHaveAttribute('aria-label', 'Engineering Mathematics-I: 3 of 10 topics done, 30%');
+  await expect(page.getByTestId('ring').first()).toHaveAccessibleName(/^Engineering Mathematics-I ?: 3 of 10 topics done, 30%/);
   await expect(page.getByTestId('ring').first()).toContainText('Now 77.5% · A+');
   // v1's status chip compares where you stand with the subject's own target
   await expect(page.getByTestId('ring').first().getByTestId('subject-status')).toHaveText(/On track|Needs attention|A little behind/);

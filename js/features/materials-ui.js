@@ -1,6 +1,7 @@
 /* ---------- materials-ui: dialogs and rows for flashcards, notes, links and books ---------- */
 // Shared by the Flashcards, Notes, Resources and Books pages and the subject page.
 import { S, edit, newId } from '../store.js';
+import { keepDraft } from './drafts.js';
 import { dialog, esc, field, fieldError } from '../ui.js';
 import { today } from '../dates.js';
 import { currentTerm } from './terms.js';
@@ -106,13 +107,18 @@ export const openCardDialog = ({ cardId, subjectId = null } = {}) => {
 /* ---------- notes ---------- */
 
 /** Ask for a title and subject, make the note, then open it to write. */
-export const openNoteDialog = ({ subjectId = null } = {}) =>
-  dialog({
+export const openNoteDialog = ({ subjectId = null } = {}) => {
+  let draft = null;
+  return dialog({
     title: 'Add note',
     submitLabel: 'Add note',
     body: `
       ${field({ id: 'note-new-title', name: 'title', label: 'Title', attrs: `maxlength="${MAX_NOTE_TITLE}" placeholder="Rank and systems of equations"` })}
       ${subjectField('note-new-subject', subjectId)}`,
+    // What was typed is kept as a draft on this device; a subject chosen by the page wins over it
+    mount: form => {
+      draft = keepDraft(form, 'note', { names: ['title', 'subjectId'], keep: subjectId ? ['subjectId'] : [] });
+    },
     onSubmit: form => {
       const note = makeNote({ title: form.elements.title.value, subjectId: form.elements.subjectId.value }, newId(), today());
       if (!fieldError(form, 'title', note.title ? '' : 'Give the note a title.')) return false;
@@ -120,12 +126,14 @@ export const openNoteDialog = ({ subjectId = null } = {}) =>
         fieldError(form, 'title', `You have ${MAX_NOTES} notes, the most Padhai keeps. Join a few short ones together to make room.`);
         return false;
       }
+      draft?.saved();
       edit(state => {
         state.notes.push(note);
       }, `Added ${note.title}`);
       location.hash = `#note/${note.id}`;
     },
   });
+};
 
 export const noteRow = (state, note) => `
   <li class="material-row" data-testid="note-row">

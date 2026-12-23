@@ -1,45 +1,154 @@
 # Padhai
 
-A calm study tracker for college students: subjects and syllabus, marks under your college's own marking scheme, the marks you still need for your target, tasks, timetable, focus tools, and friends and study groups.
+**A calm, all-in-one study companion for students.**
 
-This is **v2**, rebuilt from scratch with Claude Code, one phase at a time.
+[![Test](https://github.com/harshit0742/Padhai/actions/workflows/test.yml/badge.svg)](https://github.com/harshit0742/Padhai/actions/workflows/test.yml)
+[![Publish to GitHub Pages](https://github.com/harshit0742/Padhai/actions/workflows/pages.yml/badge.svg)](https://github.com/harshit0742/Padhai/actions/workflows/pages.yml)
 
-**Use it:** https://harshit0742.github.io/Padhai/ (published by `.github/workflows/pages.yml` after the tests pass on `main`). Until accounts arrive in Phase 6, everything you enter stays in your own browser.
+**Live app:** [harshit0742.github.io/Padhai](https://harshit0742.github.io/Padhai/)
 
-- Plan: `docs/PLAN.md`
-- Product spec: `docs/SPEC.md`
-- Themes: open `design/preview.html` in a browser to see all 11
+Padhai puts a student's subjects, syllabus, marks, tasks, timetable and focus tools in one place, so they can see exactly where they stand before an exam. It works out grades under each college's own marking scheme and tells you the marks you still need to reach your target.
 
-## Start
+It runs in any modern browser, installs like an app on phones and laptops, and keeps working offline.
 
-1. Install Node.js 22 or newer and Claude Code. Then run `npm install` and `npx playwright install chromium` once.
-2. Open Claude Code in this folder and send:
-   `Read CLAUDE.md, docs/PLAN.md and docs/SPEC.md. Explain back to me in simple words what we're building and how phase 0 will work. Don't write code yet.`
-3. Run `/padhai-phase 0`, approve the plan, and keep going phase by phase.
+---
 
-## Skills
+## Features
 
-`/padhai-phase`, `/padhai-new-feature`, `/padhai-fix-bug`, `/padhai-design-system`, `/padhai-data-migration`, `/padhai-supabase-change`, `/padhai-release` (in `.claude/skills/`).
+**Academics**
+- Terms, subjects, chapters and topics, with progress tracked by topic. You can paste a whole syllabus in one go.
+- Marks entered under each subject's own marking scheme. Presets cover TCET and IIT Madras, school boards, JEE, NEET, CAT, GATE, CA and UPSC.
+- The marks still needed for a target grade, what-if sliders, an SGPA or average, and trend charts.
+- Weekly and whole-term reports that print to PDF.
 
-## Connect Google Calendar (one-time setup)
+**Planning**
+- Tasks for a day, a week or a month, with repeats, priorities and drag-to-reorder.
+- A reminder time on each task, with optional notifications on the device.
+- A calendar, and a weekly timetable with clash warnings.
+- Import and export of `.ics` calendar files, and a read-only Google Calendar connection.
 
-Padhai reads Google Calendar with the read-only `calendar.readonly` permission. Until a Client ID is set, the Timetable page explains how to import a calendar file instead.
+**Focus**
+- A focus timer with a distraction-free mode and ambient sounds (rain, lo-fi, café, white noise).
+- Habits with streaks, a daily journal, flashcards with spaced review, notes with `/` blocks, links and a reading list.
 
-1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API** (APIs & Services → Library).
-2. Set up the **OAuth consent screen**: External, in Testing mode, and add yourself and your friends as test users (up to 100).
-3. Create an **OAuth client ID** of type *Web application*, with Authorised JavaScript origins `http://localhost:8300` and `https://harshit0742.github.io`. No redirect URI is needed.
-4. Paste the Client ID (it ends in `.apps.googleusercontent.com`) into `GOOGLE_CLIENT_ID` in `js/config.js`. It is public by design; there is no client secret to keep.
+**Together**
+- Friends and study groups with check-ins, shared goals, nudges and cheers.
+- Invite links that add a friend or open a group.
+- Sharing that is off by default: each student chooses who sees each kind of data.
 
-## Set up accounts and sync (Supabase, one-time setup)
+**Everyday use**
+- Sign in to sync across devices. Without an account, everything stays on the device.
+- Guided setup, a short tour, a searchable user guide and a What's new list.
+- 11 colour themes, a text size setting, undo for every change, and a Recently deleted bin that keeps items for 30 days.
 
-Until the Supabase details are in `js/config.js`, Padhai says accounts aren't set up and keeps everything on the device.
+---
 
-1. Go to [supabase.com](https://supabase.com), sign in, and create a **new project** (not v1's). Pick the Mumbai (ap-south-1) region. Supabase asks you for a database password: save it in your password manager and **never put it in this repo or in a chat**.
-2. Open **SQL Editor**, paste all of `supabase/schema.sql`, and press **Run**. It's safe to run again whenever the file changes, and it always goes **before** pushing app code that needs it.
-3. **Authentication → Sign In / Providers → Email**: leave **Confirm email** on.
-4. **Authentication → URL Configuration**: set **Site URL** to `https://harshit0742.github.io/Padhai/`, and add `http://localhost:8300/` under **Redirect URLs** so links from emails also work while testing.
-5. **Project Settings → API Keys** (or the **Connect** button): copy the **Project URL** and the **publishable** key (it starts with `sb_publishable_`). Paste them into `SUPABASE_URL` and `SUPABASE_KEY` in `js/config.js`. The publishable key is safe in a browser; the database rules decide what it can do.
+## Built with
 
-Never copy the **secret** key (`sb_secret_…`) or the database password anywhere in this project.
+| Layer | Choice |
+| --- | --- |
+| App | Plain HTML, CSS and JavaScript ES modules. No framework and no build step; the browser loads the files directly. |
+| Offline and install | A service worker (`sw.js`) and a web app manifest. |
+| Accounts and sync | [Supabase](https://supabase.com) (Postgres with row-level security), called over plain `fetch`. |
+| Calendar | Google Calendar API, read-only. |
+| Tests | Node's built-in test runner, [Playwright](https://playwright.dev), [PGlite](https://pglite.dev) and [axe-core](https://github.com/dequelabs/axe-core). |
+| Hosting | GitHub Pages, published by GitHub Actions only after every test passes. |
 
-Supabase's built-in email sender allows only a few emails an hour, which is fine for you and a few friends. For more, add your own email provider later under Authentication → Emails.
+The app itself has no dependencies. npm is used only to run the tests.
+
+---
+
+## Getting started
+
+**Requirements:** Node.js 22 or newer.
+
+```bash
+git clone https://github.com/harshit0742/Padhai.git
+cd Padhai
+npm install
+npx playwright install chromium
+npm run serve          # http://localhost:8300
+```
+
+Open `http://localhost:8300` in a browser. Use the local server rather than opening `index.html` as a file, because browser storage isn't reliable on `file://` pages.
+
+### Running the tests
+
+```bash
+npm test                                      # everything: unit, database and browser tests
+npm run test:unit                             # pure logic (marks maths, dates, .ics parsing, migrations)
+npm run test:db                               # Supabase functions and privacy rules, against a local Postgres
+npm run test:e2e                              # the app in a real browser
+npx playwright test tests/e2e/marks.spec.js   # a single spec
+```
+
+Every outside service (Supabase and Google) is mocked, so the tests never touch the internet. The browser tests check each screen at phone and desktop widths in a dark and a light theme, and an axe check covers WCAG 2.1 AA.
+
+---
+
+## Project structure
+
+```
+index.html              App shell
+sw.js                   Service worker: offline copy of every app file
+manifest.webmanifest    Install details and icons
+css/                    Base styles and components
+design/                 The 11 themes (themes.css, themes.json, preview.html)
+js/                     App code: one module per feature (see js/CLAUDE.md)
+  pages/                One file per page
+  features/             Cross-page features (sync, reminders, focus, friends…)
+supabase/               schema.sql: tables, privacy rules and functions
+tests/                  Unit, database and browser tests, with a mock Supabase
+tools/                  Icon generator
+docs/                   Product spec (SPEC.md) and build plan (PLAN.md)
+```
+
+---
+
+## Configuration
+
+Padhai works without any setup: everything is saved in the browser. Accounts, friends and Google Calendar need the two one-time steps below.
+
+`js/config.js` holds only values that are safe to publish: the Supabase project URL, the Supabase **publishable** key and the Google OAuth **Client ID**. Never commit a Supabase secret key (`sb_secret_…`) or a database password.
+
+### Accounts and sync (Supabase)
+
+1. Create a project at [supabase.com](https://supabase.com). The Mumbai (ap-south-1) region is closest for students in India. Keep the database password in a password manager.
+2. In **SQL Editor**, paste all of `supabase/schema.sql` and press **Run**. The script is safe to run again, and it should be run **before** pushing app code that depends on it.
+3. Under **Authentication → Sign In / Providers → Email**, leave **Confirm email** on.
+4. Under **Authentication → URL Configuration**, set the **Site URL** to the deployed address. Add `http://localhost:8300/` to **Redirect URLs** so links in emails also work during development.
+5. From **Project Settings → API Keys**, copy the **Project URL** and the **publishable** key (`sb_publishable_…`) into `SUPABASE_URL` and `SUPABASE_KEY` in `js/config.js`.
+
+Supabase's built-in email sender allows only a few emails an hour. For wider use, add your own email provider under **Authentication → Emails**.
+
+### Google Calendar (optional)
+
+Padhai asks only for the read-only `calendar.readonly` permission. Until a Client ID is set, the Timetable page offers `.ics` import instead.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
+2. Configure the **OAuth consent screen** as External, in Testing mode, and add test users (up to 100).
+3. Create an **OAuth client ID** of type *Web application*. Set its authorised JavaScript origins to `http://localhost:8300` and your deployed origin. No redirect URI is needed.
+4. Paste the Client ID (`….apps.googleusercontent.com`) into `GOOGLE_CLIENT_ID` in `js/config.js`. A Client ID is public by design, and there is no client secret.
+
+---
+
+## Privacy and data
+
+- **Saved on the device first.** Data lives in the browser's storage. When a student signs in, a copy syncs to their account.
+- **Private by default.** Friends and groups see only what each student chooses to share, and never notes or task names. Every database table has row-level security, and all access goes through checked server functions.
+- **Safe across updates.** Changes to the saved data's shape go through numbered migrations, so old saves, backups and other devices keep working.
+- **In the student's control.** Back up, restore or clear everything from Settings, and delete a friends profile completely at any time.
+
+---
+
+## Development
+
+Padhai v2 was rebuilt from scratch in phases. Each phase ended with a working, tested app; the plan and its progress are in [`docs/PLAN.md`](docs/PLAN.md). The guidelines in `CLAUDE.md`, `js/CLAUDE.md`, `tests/CLAUDE.md` and `supabase/CLAUDE.md` describe the conventions: one module per feature, pure logic kept separate from the page so it can be unit-tested, all outside text escaped, and theme variables for every colour.
+
+Each push to `main` runs the full test suite. GitHub Pages publishes the site only when every test passes.
+
+---
+
+## Author
+
+Built by **Harshit Jaiswal**, a Computer Engineering student at TCET Mumbai who also studies the IIT Madras BS online.

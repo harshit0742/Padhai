@@ -63,16 +63,16 @@ export const openCreateGroup = () =>
   });
 
 /** Join with a code: first find the group, then show it and ask what to share before joining. */
-export const openJoinGroup = () => {
+export const openJoinGroup = ({ code: invited = '' } = {}) => {
   let found = null;
-  dialog({
+  const api = dialog({
     title: 'Join a group',
     submitLabel: 'Find group',
     body: `
       <p class="section-note dialog-note">Ask whoever started the group for its 8-letter invite code.</p>
       <div class="field">
         <label for="join-code">Invite code</label>
-        <input id="join-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="K7MQ2XRP">
+        <input id="join-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="K7MQ2XRP" value="${esc(invited)}">
         <p class="field-error" id="join-code-error" hidden></p>
       </div>`,
     onSubmit: (form, api) => {
@@ -116,6 +116,8 @@ export const openJoinGroup = () => {
       return false;
     },
   });
+  // From an invite link: look the group up straight away
+  if (invited) api.form.requestSubmit();
 };
 
 export const openGroupShare = group =>

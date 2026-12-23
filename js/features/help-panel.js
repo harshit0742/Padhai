@@ -3,6 +3,7 @@
 import { esc } from '../ui.js';
 import { openSetup } from './setup-ui.js';
 import { startTour } from './tour.js';
+import { latestWhatsNew, markWhatsNewSeen, unseenWhatsNew } from './whatsnew-ui.js';
 
 const SHORTCUTS = 'N to add a task, + to add anything else, Ctrl K to search, Esc to close a window.';
 
@@ -11,6 +12,8 @@ export const openHelpPanel = () => {
   const body = document.querySelector('#main .page-body');
   const title = document.querySelector('#main h1')?.textContent.trim() || 'Padhai';
   const help = body?.dataset.help || 'Add, change or remove things here. Everything saves by itself.';
+  // Something new since this device last looked: say what, once, then the dot goes
+  const fresh = unseenWhatsNew() > 0 ? latestWhatsNew() : null;
   const panel = document.createElement('dialog');
   panel.className = 'dialog side-panel';
   panel.id = 'help-panel';
@@ -26,6 +29,7 @@ export const openHelpPanel = () => {
       <h3 class="side-panel-heading">${esc(title)}</h3>
       <p id="help-text">${esc(help)}</p>
       <p><a href="#help" id="help-guide">Read the user guide</a></p>
+      ${fresh ? `<h3 class="side-panel-heading">New in Padhai</h3><p data-testid="help-new">${esc(fresh.title)}. <a href="#help/new" id="help-new">See what’s new</a></p>` : ''}
       <div class="tt-actions">
         <button type="button" class="btn" id="help-tour">Take the tour</button>
         <button type="button" class="btn" id="help-setup">Guided setup</button>
@@ -41,6 +45,7 @@ export const openHelpPanel = () => {
   });
   panel.querySelector('#help-close').addEventListener('click', close);
   panel.querySelector('#help-guide').addEventListener('click', close);
+  panel.querySelector('#help-new')?.addEventListener('click', close);
   // Close the panel first, so focus doesn't go back to the ? button after the next one opens
   panel.querySelector('#help-tour').addEventListener('click', () => {
     panel.dataset.handedOn = '1';
@@ -57,4 +62,5 @@ export const openHelpPanel = () => {
     if (event.target === panel) close();
   });
   panel.showModal();
+  markWhatsNewSeen();
 };

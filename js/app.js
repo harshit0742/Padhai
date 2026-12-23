@@ -35,6 +35,8 @@ import { initSounds } from './features/sounds.js';
 import { initAccount, updateAccountButton } from './features/account-ui.js';
 import { initSync, whereText } from './features/sync.js';
 import { esc } from './ui.js';
+import { initInvites, pendingInvite, takeInviteFromAddress } from './features/invite.js';
+import { initWhatsNew } from './features/whatsnew-ui.js';
 import { initSocial } from './features/social.js';
 import { initGroups } from './features/groups.js';
 import { bindReminders, initReminders, openReminders, reminderCard, updateBell } from './features/reminders.js';
@@ -80,7 +82,8 @@ export const PAGES = {
 
 /** '#subject/abc' → { name: 'subject', params: ['abc'] }. An empty hash is Home. */
 export const parseRoute = (hash = location.hash) => {
-  let path = hash.replace(/^#\/?/, '');
+  // '#friends?add=riya_k' is the Friends page: what follows '?' is for the page to read
+  let path = hash.replace(/^#\/?/, '').split('?')[0];
   try {
     path = decodeURIComponent(path);
   } catch {
@@ -158,9 +161,12 @@ const start = () => {
   initAccount();
   initTermPicker();
   initLibrary();
+  // An invite link waits on this device until its page can open it
+  takeInviteFromAddress();
   refresh();
-  // A first visit on this device opens Guided setup (not for someone signing in from an email link)
-  if (isFirstVisit && !isOnboarded() && !currentUser() && !/access_token|error_description/.test(location.hash)) {
+  // A first visit on this device opens Guided setup (not for someone signing in from an email link,
+  // or arriving with an invite: their page explains the next step instead)
+  if (isFirstVisit && !isOnboarded() && !currentUser() && !pendingInvite() && !/access_token|error_description/.test(location.hash)) {
     setTimeout(() => {
       if (!document.querySelector('dialog[open]')) openSetup();
     }, 400);
@@ -169,6 +175,7 @@ const start = () => {
   window.addEventListener('hashchange', () => {
     closeNav({ restoreFocus: false });
     window.scrollTo(0, 0);
+    takeInviteFromAddress();
     render({ focusTitle: true });
   });
   subscribe(refresh);
@@ -183,6 +190,10 @@ const start = () => {
   initNotify();
   // Cheers and nudges for the bell, when signed in
   initNews();
+  // After signing in, go to the page a waiting invite is for
+  initInvites();
+  // The dot on ? when Padhai has changed since this device last looked
+  initWhatsNew({ firstVisit: isFirstVisit });
   // The + buttons in the top bar and on phones add a task from any page
   window.addEventListener('padhai:reminders', openReminders);
   // The + buttons ask what to add (v1's Add something); N adds a task straight away

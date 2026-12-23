@@ -9,6 +9,7 @@ import { loadSocial, socialState } from '../features/social.js';
 import { openProfileDialog } from '../features/social-ui.js';
 import { groupsState, loadGroups } from '../features/groups.js';
 import { openCreateGroup, openJoinGroup } from '../features/groups-ui.js';
+import { inviteNote, takeInvite } from '../features/invite.js';
 
 const TITLE = 'Groups';
 const HELP = 'Study groups with shared goals, daily check-ins and gentle nudges. Each group sees only what you agree to share with it.';
@@ -70,7 +71,7 @@ const view = () => {
   if (!currentUser()) {
     return {
       action: { label: 'Sign in', id: 'groups-sign-in' },
-      content: emptyCard('Sign in to study with a group.', 'Groups share goals, check in each day and nudge each other, seeing only what each person agrees to.', 'groups-signed-out'),
+      content: inviteNote('group', 'sign-in') + emptyCard('Sign in to study with a group.', 'Groups share goals, check in each day and nudge each other, seeing only what each person agrees to.', 'groups-signed-out'),
     };
   }
   const social = socialState();
@@ -81,7 +82,7 @@ const view = () => {
   if (!social.profile) {
     return {
       action: { label: 'Set up my profile', id: 'set-up-profile' },
-      content: emptyCard('Groups use your Padhai profile. Choose a handle first.', 'You pick exactly what is shared. Nothing is shared until you say so.', 'groups-no-profile'),
+      content: inviteNote('group', 'profile') + emptyCard('Groups use your Padhai profile. Choose a handle first.', 'You pick exactly what is shared. Nothing is shared until you say so.', 'groups-no-profile'),
     };
   }
   const list = groupsState();
@@ -102,6 +103,14 @@ export default {
   mount: root => {
     loadSocial();
     if (socialState().profile) loadGroups();
+    // An invite link opens Join a group with its code, and looks the group up (joining is still a press away)
+    const social = socialState();
+    if (currentUser() && social.status === 'ready' && social.userId === currentUser().id && social.profile) {
+      setTimeout(() => {
+        const invite = root.isConnected && takeInvite('group');
+        if (invite) openJoinGroup({ code: invite.value });
+      });
+    }
     root.addEventListener('click', event => {
       const action = event.target.closest('[data-action]')?.dataset.action;
       if (action === 'groups-sign-in') openSignIn();

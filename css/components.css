@@ -301,7 +301,8 @@ select, input, textarea { accent-color: var(--acc); }
   display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
   font-size: 14px; font-weight: 600; color: var(--soft); border: 1px solid var(--line); background: var(--bg);
 }
-.segment input:checked + span { color: var(--penink); background: var(--acc); border-color: transparent; }
+/* Small text on a fill uses --pen: --penink on --acc is under 4.5:1 in the light themes (a unit test checks) */
+.segment input:checked + span { color: var(--penink); background: var(--pen); border-color: transparent; }
 .segment input:focus-visible + span { outline: 2px solid var(--pen); outline-offset: 2px; }
 .topic-actions { display: flex; gap: 8px; }
 
@@ -552,7 +553,7 @@ select, input, textarea { accent-color: var(--acc); }
 .cal-day.is-outside { color: var(--soft); opacity: .6; }
 .cal-day.is-today .cal-num { color: var(--pen); font-weight: 700; }
 .cal-day.is-today { border-color: var(--line); }
-.cal-day.is-picked { color: var(--penink); background: var(--acc); opacity: 1; }
+.cal-day.is-picked { color: var(--penink); background: var(--pen); opacity: 1; }
 .cal-day.is-picked .cal-num { color: var(--penink); }
 .cal-num { font-size: 15px; font-variant-numeric: tabular-nums; }
 .cal-dot { width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid currentColor; }
@@ -1375,6 +1376,16 @@ body.reordering, body.reordering * { cursor: grabbing !important; -webkit-user-s
 .guide-title { margin: 0; font-family: Lora, Georgia, serif; font-size: 18px; font-weight: 600; }
 .guide-body { padding: 0 18px 16px; max-width: 75ch; line-height: 1.6; }
 .guide-body p { margin: 0 0 10px; }
+.whats-new-entry + .whats-new-entry { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.whats-new-title { margin: 0; font-size: 17px; color: var(--ink); }
+.guide-body .whats-new-date { margin: 0 0 4px; font-size: 13px; color: var(--soft); }
+
+/* ---------- the dot on ? (What's new), drafts, invites ---------- */
+#help-btn { position: relative; }
+.help-dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--pen); box-shadow: 0 0 0 2px var(--card); }
+.draft-note { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; font-size: 14px; color: var(--ink); background: var(--bar); }
+.draft-note .link-btn { margin-left: 4px; font-size: 14px; }
+.invite-note { margin: 0 0 14px; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--acc) 45%, var(--line)); border-radius: 14px; color: var(--ink); background: var(--card); }
 .guide-body ul, .guide-body ol { margin: 0 0 10px; padding-left: 22px; }
 .guide-body li { margin-bottom: 6px; }
 

@@ -9,6 +9,7 @@ import { hueOf } from '../pages/subjects.js';
 import { inlineEdit } from './inline-edit.js';
 import { bindReorder, grip } from './reorder.js';
 import { niceTime } from '../timetable.js';
+import { keepDraft } from './drafts.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -151,6 +152,8 @@ const announce = message => {
 
 // ---------- the dialog ----------
 
+const TASK_FIELDS = ['title', 'kind', 'scope', 'date', 'subjectId', 'star', 'repeat', 'remind'];
+
 const DATE_LABELS = { day: 'Date', week: 'Any day in that week', month: 'Any day in that month' };
 
 const subjectOptions = (state, chosenId) => {
@@ -213,6 +216,8 @@ export const openTaskDialog = ({ taskId, defaults = {} } = {}) => {
   const existing = S.tasks.find(item => item.id === taskId);
   const start = existing ?? makeTask({ title: '', date: today(), ...defaults }, null);
   if (!existing && defaults.scope && defaults.scope !== 'day') start.date = today();
+  // A new task or exam keeps a draft on this device; what the opener chose (a day, a subject) wins over it
+  let draft = null;
   dialog({
     title: existing ? 'Edit task' : start.scope === 'month' ? 'Add a goal for the month' : 'Add task',
     submitLabel: existing ? 'Save' : 'Add task',
@@ -230,9 +235,10 @@ export const openTaskDialog = ({ taskId, defaults = {} } = {}) => {
       form.addEventListener('change', event => {
         if (event.target.name === 'kind' || event.target.name === 'scope') sync();
       });
+      if (!existing) draft = keepDraft(form, start.kind === 'exam' ? 'exam' : 'task', { names: TASK_FIELDS, keep: Object.keys(defaults).filter(name => defaults[name] != null && defaults[name] !== ''), onChange: sync });
     },
     onSubmit: form => {
-      const values = Object.fromEntries(['title', 'kind', 'scope', 'date', 'subjectId', 'star', 'repeat', 'remind'].map(name => [name, form.elements[name]?.value ?? '']));
+      const values = Object.fromEntries(TASK_FIELDS.map(name => [name, form.elements[name]?.value ?? '']));
       const task = makeTask({ ...existing, ...values, done: existing?.done, doneAt: existing?.doneAt }, existing?.id ?? newId());
       const errors = checkTask(task);
       const ok = [fieldError(form, 'title', errors.find(error => error.field === 'title')?.message ?? ''), fieldError(form, 'date', errors.find(error => error.field === 'date')?.message ?? '')];
@@ -242,6 +248,7 @@ export const openTaskDialog = ({ taskId, defaults = {} } = {}) => {
           fieldError(form, 'title', `You have ${MAX_TASKS} tasks. Delete some finished ones to add more.`);
           return false;
         }
+        draft?.saved();
         edit(state => {
           state.tasks.push(task);
         }, `Added ${task.title}`);

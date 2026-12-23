@@ -82,7 +82,7 @@ export const applySlim = state => {
   const slim = !isPhone() && (state.prefs.slim ?? window.innerWidth < 1100);
   document.body.classList.toggle('slim', slim);
   $('brand').setAttribute('aria-pressed', String(slim));
-  $('brand').setAttribute('aria-label', slim ? 'Open out the sidebar' : 'Fold the sidebar');
+  $('brand').setAttribute('aria-label', slim ? 'Padhai: open out the sidebar' : 'Padhai: fold the sidebar');
 };
 
 /** The name row at the top of the sidebar: the student's initial and name, or Sign in. */

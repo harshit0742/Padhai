@@ -5,6 +5,7 @@ import { cloudReady, currentUser } from '../features/cloud.js';
 import { openSignIn } from '../features/account-ui.js';
 import { answerRequest, loadSocial, socialState, unblock, unfriend } from '../features/social.js';
 import { cheersSection, openAddFriend, openProfileDialog } from '../features/social-ui.js';
+import { inviteNote, shareInvite, takeInvite } from '../features/invite.js';
 
 const TITLE = 'Friends';
 const HELP = 'Friends keep each other going. They see only what you choose to share, never your notes or task names.';
@@ -74,7 +75,7 @@ const view = () => {
   if (!currentUser()) {
     return {
       action: { label: 'Sign in', id: 'friends-sign-in' },
-      content: emptyCard(
+      content: inviteNote('friend', 'sign-in') + emptyCard(
         'Sign in to add friends who keep you on track.',
         'Friends see only what you choose, like your streak or syllabus progress. Your marks stay private unless you share them.',
         'friends-signed-out',
@@ -96,10 +97,14 @@ const view = () => {
   if (!social.profile) {
     return {
       action: { label: 'Set up my profile', id: 'set-up-profile' },
-      content: emptyCard('Choose a handle so friends can add you.', 'You pick exactly what friends see. Nothing is shared until you say so.', 'friends-no-profile'),
+      content: inviteNote('friend', 'profile') + emptyCard('Choose a handle so friends can add you.', 'You pick exactly what friends see. Nothing is shared until you say so.', 'friends-no-profile'),
     };
   }
-  return { action: { label: 'Add a friend', id: 'add-friend' }, content: signedInContent(social) };
+  return {
+    action: { label: 'Add a friend', id: 'add-friend' },
+    tools: '<button type="button" class="btn" id="invite-friend" data-action="invite-friend">Invite a friend</button>',
+    content: signedInContent(social),
+  };
 };
 
 const ACTIONS = {
@@ -113,11 +118,19 @@ export default {
   title: TITLE,
   iconName: 'friends',
   render: () => {
-    const { action, content } = view();
-    return pageLayout({ title: TITLE, iconName: 'friends', help: HELP, action }, content);
+    const { action, tools, content } = view();
+    return pageLayout({ title: TITLE, iconName: 'friends', help: HELP, action, tools }, content);
   },
   mount: root => {
     loadSocial();
+    // An invite link opens Add a friend filled in, once there's a profile to send it from
+    const social = socialState();
+    if (currentUser() && social.status === 'ready' && social.userId === currentUser().id && social.profile) {
+      setTimeout(() => {
+        const invite = root.isConnected && takeInvite('friend');
+        if (invite) openAddFriend({ handle: invite.value });
+      });
+    }
     root.addEventListener('click', event => {
       const target = event.target.closest('[data-action], [data-social]');
       if (!target) return;
@@ -125,6 +138,11 @@ export default {
       if (action === 'friends-sign-in') return openSignIn();
       if (action === 'set-up-profile') return openProfileDialog();
       if (action === 'add-friend') return openAddFriend();
+      if (action === 'invite-friend') {
+        const { profile } = socialState();
+        if (profile) shareInvite({ kind: 'friend', value: profile.handle, name: profile.name });
+        return;
+      }
       const social = target.dataset.social;
       if (social === 'retry') return loadSocial({ force: true });
       if (!ACTIONS[social]) return;

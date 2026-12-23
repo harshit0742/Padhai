@@ -87,7 +87,8 @@ test('a friend sends a cheer once a day, and it shows on the other’s Friends p
   await expect(feed).toContainText('💛 Rooting for you');
   await expect(feed).toContainText('just now');
   expect(await noSidewaysScroll(page)).toBe(true);
-  await page.getByTestId('cheers-section').screenshot({ path: `${SHOTS}/cheers-feed-360-plum.png` });
+  // A background refresh may redraw Friends mid-shot; take it again if the section was replaced
+  await expect(() => page.getByTestId('cheers-section').screenshot({ path: `${SHOTS}/cheers-feed-360-plum.png`, timeout: 2000 })).toPass();
 
   expect(aman.problems).toEqual([]);
   await aman.context.close();

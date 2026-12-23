@@ -64,7 +64,7 @@ There are nine phases, each ending with a working, tested app you could use that
 | 5 ✓ 2026-12-20 | Study tools | Focus timer and focus mode, ambient sounds, habits, journal, flashcards, notes, resources, reports | 1 week |
 | 6 ✓ 2026-12-20 (deferred: merging two changed copies; the student picks one instead) | Account and sync | Sign in, sync across devices, copy conflict choice, sign out options | 1 week |
 | 7 ✓ 2026-12-21 (deferred: nudges and group news in the bell and phone notifications) | Friends and groups | Profiles, friend requests, sharing choices, groups, check-ins, nudges | 1.5 weeks |
-| 8 | Launch polish | Onboarding, tour, help manual, undo everywhere, install as app, accessibility pass, invite friends | 5 days |
+| 8 ✓ 2026-12-23 (deferred: push notifications to a closed phone, which needs a push server; drafts for edit windows) | Launch polish | Onboarding, tour, help manual, undo everywhere, install as app, accessibility pass, invite friends | 5 days |
 
 Phase 0 deferred: the animated glassy brand mark and drawn banner scenes (Phase 8 polish), the `dialog()` helper (Phase 1, when the first dialog is needed), and the service worker and manifest (Phase 8). Themes load straight from `design/themes.css` rather than a copy in `css/`, so there is only one place colours live.
 
@@ -75,6 +75,8 @@ Phase 2 deferred: personal goals (a list of your own goals, Phase 3 with Tasks),
 Phase 4 deferred: a Google Client ID in `js/config.js` (Harshit's Google Cloud setup, see the README; until then the panel explains the calendar-file route), and writing classes into Google Calendar directly (Padhai only reads; the timetable file covers adding classes). Google's sign-in script loads only when Connect is pressed. The week view became a row per day instead of seven columns, which were too narrow in the page width.
 
 Phase 3 deferred: browser notifications and a reminder time on each task (Phase 8, with the service worker), Google and .ics calendar events on the Calendar (Phase 4), and Ctrl K search (Phase 8; done early in the v1 look work, together with Back up / Restore / Clear everything and the text size setting). Home got its progress rings here, and personal goals became this month's goals on the Goals page.
+
+Phase 8 deferred: notifications reach a device only while Padhai is open or installed and the browser is running (a closed phone needs a push server and Web Push keys), and drafts cover new task, exam and note windows, not edits. Phase 8 came in three steps: 8A install and offline, 8B reminder times, device notifications and friends' news in the bell (migration 15), 8C invite links, drafts, What's new and an axe accessibility pass (which also moved small text on a fill from `--acc` to `--pen`, as the light themes' accent was under 4.5:1).
 
 The prompt for every phase has the same shape. Change only the number:
 

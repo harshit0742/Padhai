@@ -52,13 +52,13 @@ export const subjectTile = (subject, state, { hue, editable = false } = {}) => {
   const body = `
     ${ring(percent, color, editable ? { label: `${subject.name} syllabus`, done, total } : {})}
     <div class="tile-body">
-      <h3 class="tile-name"><span class="subject-dot" aria-hidden="true"></span>${editable ? `<a class="subject-link" href="#subject/${esc(subject.id)}">${esc(subject.name)}</a>` : esc(subject.name)}</h3>
+      <h3 class="tile-name"><span class="subject-dot" aria-hidden="true"></span>${editable ? `<a class="subject-link" href="#subject/${esc(subject.id)}">${esc(subject.name)}</a>` : `${esc(subject.name)}<span class="sr-only">: ${done} of ${total} topics done, ${percent}%</span>`}</h3>
       <p class="tile-meta">${left ? plural(left, 'task') + ' left' : 'No tasks left'}${editable ? ` · ${esc(plural(subject.credits, 'credit'))} · Target ${esc(subject.target)}%` : ''}</p>
       ${editable ? `<p class="tile-meta subject-progress">${topics}</p>` : ''}
       <div class="score-zone tile-score"><span class="score" data-testid="subject-score">${esc(scoreLine(subject, state))}</span> ${statusChip(statusOf(subject, state))}</div>
     </div>`;
   if (!editable) {
-    return `<a class="card tile" href="#subject/${esc(subject.id)}" data-testid="ring" style="--dot: ${color}" aria-label="${esc(subject.name)}: ${done} of ${total} topics done, ${percent}%">${body}</a>`;
+    return `<a class="card tile" href="#subject/${esc(subject.id)}" data-testid="ring" style="--dot: ${color}">${body}</a>`;
   }
   return `
     <article class="card tile" data-testid="subject-card" data-id="${esc(subject.id)}" data-reorder="subject" style="--dot: ${color}">

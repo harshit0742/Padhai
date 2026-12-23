@@ -120,7 +120,7 @@ export const openProfileDialog = () => {
 };
 
 /** Find someone by handle and send them a request (or accept theirs). */
-export const openAddFriend = () =>
+export const openAddFriend = ({ handle = '' } = {}) =>
   dialog({
     title: 'Add a friend',
     submitLabel: 'Send request',
@@ -128,7 +128,7 @@ export const openAddFriend = () =>
       <p class="section-note dialog-note">Ask your friend for their Padhai handle. Your handle is <strong>@${esc(socialState().profile?.handle ?? '')}</strong>.</p>
       <div class="field">
         <label for="friend-handle">Their handle</label>
-        <input id="friend-handle" name="handle" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="21" placeholder="riya_k">
+        <input id="friend-handle" name="handle" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="21" placeholder="riya_k" value="${esc(handle)}">
         <p class="field-error" id="friend-handle-error" hidden></p>
       </div>`,
     onSubmit: (form, api) => {

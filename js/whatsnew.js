@@ -1,0 +1,51 @@
+/* ---------- whatsnew: the What's new list in Help, and whether there's something unseen (pure) ----------
+   Add an entry at the top for each release friends should hear about. `date` is the
+   entry's id: the ? button shows a dot until Help has shown the newest one on this device. */
+
+export const WHATSNEW_KEY = 'padhai-v2-whatsnew';
+
+export const WHATS_NEW = [
+  {
+    date: '2026-12-23',
+    title: 'Reminders, invite links and working offline',
+    items: [
+      '<b>Remind me at</b> on a one-day task or an exam, and turn on <b>Notify me on this device</b> in Settings → Reminders.',
+      'The bell shows new cheers and nudges from friends.',
+      '<b>Invite links:</b> send a friend a link that adds you, or a link that opens your study group.',
+      'Close a new task, exam or note window by mistake and what you typed is kept as a draft on this device.',
+      '<b>Install Padhai</b> from Settings, and it works offline.',
+      '<b>Cheers:</b> send a friend or groupmate a little encouragement, once a day.',
+    ],
+  },
+  {
+    date: '2026-12-22',
+    title: 'Guided setup and marking schemes for every exam',
+    items: [
+      'Guided setup, a short tour and this user guide.',
+      'Marking schemes for school boards, JEE, NEET, CAT, GATE, CA and UPSC.',
+      'Type “/” in a note for headings, bullets and to-dos.',
+      'Rename things in place and drag tasks, subjects and chapters into order.',
+      'Recently deleted keeps what you delete for 30 days.',
+      'Choose your colours, a banner, and the text size.',
+    ],
+  },
+  {
+    date: '2026-12-21',
+    title: 'Friends and study groups',
+    items: ['Add friends, choose what they see, and start a study group with check-ins, shared goals and nudges.'],
+  },
+];
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The newest entry's id. */
+export const newestEntry = (entries = WHATS_NEW) => entries.reduce((newest, entry) => (entry.date > newest ? entry.date : newest), '');
+
+/** How many entries are newer than the one last seen. Nothing seen yet means all of them. */
+export const unseenCount = (seen, entries = WHATS_NEW) => {
+  const last = DATE.test(String(seen ?? '')) ? seen : '';
+  return entries.filter(entry => entry.date > last).length;
+};
+
+/** The id saved on this device, or '' when there isn't a real one. */
+export const readSeen = raw => (DATE.test(String(raw ?? '')) ? raw : '');

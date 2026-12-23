@@ -9,6 +9,7 @@ import { currentUser } from '../features/cloud.js';
 import { bindCheers, cardView, cheerButton } from '../features/social-ui.js';
 import { checkIn, groupPage, loadGroup, markCheered, poke, setRole, tickItem } from '../features/groups.js';
 import { openAddItem, openCloseGroup, openEditGroup, openGroupShare, openLeaveGroup, openRemoveItem, openRemoveMember } from '../features/groups-ui.js';
+import { shareInvite } from '../features/invite.js';
 
 // Which tab each group shows; kept while the app is open, back to This week after a reload
 const tabs = new Map();
@@ -188,7 +189,8 @@ const content = (group, myId) => {
           <span class="invite-label">Invite code</span>
           <code class="invite-code" data-testid="invite-code">${esc(group.code)}</code>
           <button type="button" class="btn small" data-group="copy-code">Copy code</button>
-          <span class="field-hint invite-hint">Friends join from Groups → Join with a code.</span>
+          <button type="button" class="btn small" id="share-group-link" data-group="share-link">Share invite link</button>
+          <span class="field-hint invite-hint">The link opens the group for them. Or they join from Groups → Join with a code.</span>
         </div>
       </div>
     </section>
@@ -260,6 +262,7 @@ export default {
       const personId = target.dataset.id;
       const person = current.members.find(item => item.id === personId);
       if (action === 'copy-code') return copy(current.code);
+      if (action === 'share-link') return shareInvite({ kind: 'group', value: current.code, group: current.name });
       if (action === 'add-item') return openAddItem(current);
       if (action === 'remove-item') return openRemoveItem(current.items.find(item => item.id === personId));
       if (action === 'share') return openGroupShare(current);
