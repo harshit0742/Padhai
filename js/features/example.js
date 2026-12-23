@@ -29,7 +29,7 @@ const exampleTasks = day => {
     task(2, { title: 'Revise De Moivre’s theorem', subjectId: 'ex-maths', date: day, done: true, doneAt: day }),
     task(3, { title: 'Submit BEE assignment 2', subjectId: 'ex-bee', date: addDays(day, -1), star: 2 }),
     task(4, { title: 'Practise Python for 30 minutes', subjectId: 'ex-ct', date: day, repeat: 'daily' }),
-    task(5, { title: 'Engineering Mechanics IE', subjectId: 'ex-mech', kind: 'exam', date: addDays(day, 3) }),
+    task(5, { title: 'Engineering Mechanics IE', subjectId: 'ex-mech', kind: 'exam', date: addDays(day, 3), remind: '09:00' }),
     task(6, { title: 'Engineering Mathematics-I End sem', subjectId: 'ex-maths', kind: 'exam', date: addDays(day, 24) }),
     task(7, { title: 'Finish the chemistry numericals sheet', subjectId: 'ex-chem', scope: 'week', date: weekStart(day) }),
     task(8, { title: 'Finish Matrices before the End sem', subjectId: 'ex-maths', scope: 'month', date: day }),

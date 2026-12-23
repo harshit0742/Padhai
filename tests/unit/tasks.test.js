@@ -31,7 +31,7 @@ test('makeTask cleans form values', () => {
   assert.equal(week.date, '2026-12-14', 'a week task is stored as its Monday');
   assert.equal(week.star, 3);
   assert.equal(week.repeat, null, 'only day tasks repeat');
-  assert.equal(week.remind, '18:30');
+  assert.equal(week.remind, null, 'only day tasks have a reminder time');
   const exam = makeTask({ title: 'Maths IE', kind: 'exam', scope: 'month', date: '2026-12-22' }, 'y');
   assert.equal(exam.scope, 'day', 'an exam is on one day');
   assert.equal(exam.date, '2026-12-22');

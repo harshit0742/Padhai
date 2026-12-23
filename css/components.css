@@ -1389,3 +1389,15 @@ body.reordering, body.reordering * { cursor: grabbing !important; -webkit-user-s
 .cheer-from { font-weight: 600; overflow-wrap: anywhere; }
 .cheer-words { overflow-wrap: anywhere; }
 .cheer-when { color: var(--soft); font-size: .88em; margin-left: auto; }
+
+/* ---------- Reminder times on task rows ---------- */
+.task-remind { display: inline-flex; align-items: center; gap: 3px; }
+.task-remind .icon { width: 14px; height: 14px; }
+
+/* ---------- Friends' cheers and nudges in the Coming up soon card ---------- */
+.news-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 2px; }
+.news-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.news-row:last-child { border-bottom: 0; }
+.news-text { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+.news-when { color: var(--soft); font-size: .88em; }
+.reminder-card .section-head + .news-heading { margin-top: 0; }

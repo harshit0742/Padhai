@@ -7,6 +7,7 @@ import { presetSchemes } from './marks.js';
 import { today } from './dates.js';
 import { fileAway, readTrash, vanished } from './trash.js';
 import { readOrder } from './order.js';
+import { readRemind } from './tasks.js';
 
 export const KEY = 'padhai-v2';
 
@@ -143,6 +144,11 @@ export const migrations = [
     // From v1: drag to reorder. A task keeps the place you dragged it to (1, 2, 3…);
     // null means it follows the automatic order, as every task did before.
     state.tasks = (state.tasks ?? []).map(task => (task && typeof task === 'object' ? { ...task, order: readOrder(task.order) } : task));
+  },
+  /* 15 */ state => {
+    // Phase 8: a task's reminder time is now shown and used. Every task gets `remind`:
+    // 'HH:MM' on its day, or null (no reminder), the same as tasks made since Phase 3.
+    state.tasks = (state.tasks ?? []).map(task => (task && typeof task === 'object' ? { ...task, remind: readRemind(task.remind) } : task));
   },
 ];
 

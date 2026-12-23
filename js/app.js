@@ -46,6 +46,8 @@ import { openAddMenu } from './features/add-menu.js';
 import { applyLook } from './features/data-ui.js';
 import { openSearch, setSearchPages } from './features/search-ui.js';
 import { initInstall } from './features/install.js';
+import { initNotify } from './features/notify.js';
+import { initNews } from './features/news.js';
 
 // Every page, by its #hash. Placeholders are replaced by real pages phase by phase.
 export const PAGES = {
@@ -177,6 +179,10 @@ const start = () => {
   initGroups();
   // Offline copy and Install Padhai (registers sw.js once the page has loaded)
   initInstall();
+  // Reminder times on tasks: a toast, and a notification when turned on
+  initNotify();
+  // Cheers and nudges for the bell, when signed in
+  initNews();
   // The + buttons in the top bar and on phones add a task from any page
   window.addEventListener('padhai:reminders', openReminders);
   // The + buttons ask what to add (v1's Add something); N adds a task straight away

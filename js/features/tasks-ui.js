@@ -8,6 +8,7 @@ import { currentTerm } from './terms.js';
 import { hueOf } from '../pages/subjects.js';
 import { inlineEdit } from './inline-edit.js';
 import { bindReorder, grip } from './reorder.js';
+import { niceTime } from '../timetable.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -41,6 +42,7 @@ export const taskRow = (task, state = S, day = today(), { reorder = false } = {}
         ? `<button type="button" class="task-date" id="task-date-${esc(task.id)}" data-task-action="date" data-id="${esc(task.id)}" title="Click to change the date" aria-label="Due ${esc(whenText(task, day))}. Change the date">${esc(whenText(task, day))}</button>`
         : `<span>${esc(whenText(task, day))}</span>`,
     task.repeat ? `<span>${task.repeat === 'daily' ? 'Repeats daily' : 'Repeats weekly'}</span>` : '',
+    task.remind && task.scope === 'day' && !task.done ? `<span class="task-remind" data-testid="task-remind">${icon('bell')}<span class="sr-only">Reminder at </span>${esc(niceTime(task.remind))}</span>` : '',
   ].filter(Boolean);
   const starCount = task.star ?? 0;
   return `
@@ -179,6 +181,11 @@ const taskForm = (task, state) => `
     <input id="task-date" name="date" type="date" value="${esc(task.date ?? '')}">
     <p class="field-error" id="task-date-error" hidden></p>
   </div>
+  <div class="field" id="task-remind-field"${task.scope === 'day' || task.kind === 'exam' ? '' : ' hidden'}>
+    <label for="task-remind">Remind me at</label>
+    <input id="task-remind" name="remind" type="time" value="${esc(task.remind ?? '')}" aria-describedby="task-remind-hint">
+    <p class="field-hint" id="task-remind-hint">Optional. Padhai reminds you at this time on the day. Leave it empty for no reminder.</p>
+  </div>
   <div class="field">
     <label for="task-subject">Subject</label>
     <select id="task-subject" name="subjectId">${subjectOptions(state, task.subjectId)}</select>
@@ -217,6 +224,7 @@ export const openTaskDialog = ({ taskId, defaults = {} } = {}) => {
         const scope = exam ? 'day' : form.elements.scope.value;
         form.querySelector('#task-scope-field').hidden = exam;
         form.querySelector('#task-repeat-field').hidden = scope !== 'day' || exam;
+        form.querySelector('#task-remind-field').hidden = scope !== 'day';
         form.querySelector('#task-date-label').textContent = DATE_LABELS[scope];
       };
       form.addEventListener('change', event => {
@@ -224,7 +232,7 @@ export const openTaskDialog = ({ taskId, defaults = {} } = {}) => {
       });
     },
     onSubmit: form => {
-      const values = Object.fromEntries(['title', 'kind', 'scope', 'date', 'subjectId', 'star', 'repeat'].map(name => [name, form.elements[name]?.value ?? '']));
+      const values = Object.fromEntries(['title', 'kind', 'scope', 'date', 'subjectId', 'star', 'repeat', 'remind'].map(name => [name, form.elements[name]?.value ?? '']));
       const task = makeTask({ ...existing, ...values, done: existing?.done, doneAt: existing?.doneAt }, existing?.id ?? newId());
       const errors = checkTask(task);
       const ok = [fieldError(form, 'title', errors.find(error => error.field === 'title')?.message ?? ''), fieldError(form, 'date', errors.find(error => error.field === 'date')?.message ?? '')];

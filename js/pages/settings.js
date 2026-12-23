@@ -7,6 +7,7 @@ import { accountSection, bindAccount } from '../features/account-ui.js';
 import { applyFocusSettings } from '../features/focus.js';
 import { TEXT_SIZES, bindData, dataSection } from '../features/data-ui.js';
 import { installSection, promptInstall } from '../features/install.js';
+import { notifySetting, setNotify } from '../features/notify.js';
 import { bindSchemes, schemeItems } from '../features/scheme-editor.js';
 import { openThemeDialog, themeName } from '../features/theme-ui.js';
 import { downloadCalendar } from './calendar.js';
@@ -72,6 +73,9 @@ const reminderSettings = prefs => {
       <button type="button" class="btn" id="reminders-calendar">Add to my calendar</button>
     </div>
     <p class="section-note">Pop-ups need Padhai open. Your calendar reminds you even when it's closed.</p>
+    <h3 class="side-heading">Reminder times</h3>
+    <p class="section-note">Give a task a time with Remind me at, and Padhai reminds you then.</p>
+    ${notifySetting()}
   </section>`;
 };
 
@@ -153,6 +157,10 @@ export default {
             settings.days = days;
           });
         }
+        return;
+      }
+      if (event.target.id === 'notify-device') {
+        setNotify(event.target.checked).then(() => window.dispatchEvent(new Event('padhai:redraw')));
         return;
       }
       if (event.target.dataset.remindKind) {

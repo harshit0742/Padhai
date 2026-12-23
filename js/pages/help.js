@@ -46,6 +46,8 @@ const GUIDE = [
     <li><b>Add a task:</b> press <b>New task</b>, or type in the box on Tasks and press Enter.</li>
     <li><b>Views:</b> Today, This week and This month. Overdue tasks show everywhere until they’re done.</li>
     <li><b>Stars</b> mark what matters most. <b>Repeat</b> makes a daily or weekly task: the next one appears when you tick this one.</li>
+    <li><b>Reminder times:</b> give a one-day task or an exam a time with <b>Remind me at</b>, and Padhai reminds you then. Turn on <b>Notify me on this device</b> in Settings → Reminders to get a notification while Padhai is in the background (it needs to be open or installed).</li>
+    <li><b>The bell</b> shows what’s coming up soon, plus new cheers and nudges from friends.</li>
     <li><b>Missed one?</b> Move it to tomorrow in one tap. There’s no penalty.</li>
     <li><b>Rename</b> a task by clicking its name, and change a day task’s date by clicking the date.</li>
     <li><b>Calendar</b> shows tasks, exams and topic due dates by day. <b>Download calendar file</b> puts them in your phone’s calendar.</li></ul>`],

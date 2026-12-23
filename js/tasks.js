@@ -113,6 +113,9 @@ export const moveToTomorrow = (task, today) => ({ ...task, scope: 'day', date: a
 export const carryToToday = (tasks, today) => tasks.map(task => (!task.done && isOverdue(task, today) ? { ...task, scope: 'day', date: today } : task));
 
 /** A clean task from form values (title trimmed and capped, unknown values replaced). */
+/** A task's reminder time as stored: 'HH:MM' (00:00 to 23:59), or null for no reminder. */
+export const readRemind = value => (/^([01]\d|2[0-3]):[0-5]\d$/.test(value ?? '') ? value : null);
+
 export const makeTask = (values, id) => {
   const kind = KINDS.includes(values.kind) ? values.kind : 'task';
   // An exam happens on one day
@@ -127,7 +130,8 @@ export const makeTask = (values, id) => {
     kind,
     star: Math.min(MAX_STARS, Math.max(0, Math.round(Number(values.star) || 0))),
     repeat: scope === 'day' && REPEATS.includes(values.repeat) && values.repeat !== 'none' ? values.repeat : null,
-    remind: /^\d{2}:\d{2}$/.test(values.remind ?? '') ? values.remind : null,
+    // A reminder time only makes sense on one day
+    remind: scope === 'day' ? readRemind(values.remind) : null,
     done: Boolean(values.done),
     doneAt: values.done ? values.doneAt ?? null : null,
     series: values.series ?? null,

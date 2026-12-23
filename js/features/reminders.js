@@ -9,9 +9,12 @@ import { nice, today } from '../dates.js';
 import { setDone } from '../tasks.js';
 import { MAX_MUTED, SNOOZE_MS, readLocal, reminderItems, shouldOpen } from '../reminders.js';
 import { hueOf } from '../pages/subjects.js';
+import { ago } from '../social.js';
+import { markNewsSeen, unseenNews } from './news.js';
 
 export const LOCAL_KEY = 'padhai-v2-reminders';
 const CARD_LIMIT = 8;
+const NEWS_LIMIT = 5;
 const TYPE_LABELS = { exam: 'Exam', task: 'Task', topic: 'Topic' };
 
 let open = false;
@@ -40,13 +43,21 @@ const redraw = () => window.dispatchEvent(new Event('padhai:redraw'));
 export const initReminders = () => {
   const local = readState();
   open = shouldOpen(itemsNow(), { today: today(), now: Date.now(), local });
+  // Cheers and nudges arrive after start-up; a page that fetched them on its own may change the count too
+  window.addEventListener('padhai:news', () => {
+    updateBell();
+    if (open) redraw();
+  });
+  window.addEventListener('padhai:painted', () => updateBell());
 };
 
 /** The bell: shows how many reminders there are and opens the card. */
 export const updateBell = (state = S) => {
   const bell = document.getElementById('bell');
   if (!bell) return;
-  const count = itemsNow(state).length;
+  const due = itemsNow(state).length;
+  const news = unseenNews().length;
+  const count = due + news;
   let badge = bell.querySelector('.bell-count');
   if (!badge) {
     badge = document.createElement('span');
@@ -56,7 +67,8 @@ export const updateBell = (state = S) => {
   }
   badge.textContent = count > 9 ? '9+' : String(count);
   badge.hidden = count === 0;
-  bell.setAttribute('aria-label', count ? `Reminders: ${count} coming up soon` : 'Reminders: nothing coming up soon');
+  const parts = [due ? `${due} coming up soon` : '', news ? `${news} from friends` : ''].filter(Boolean);
+  bell.setAttribute('aria-label', parts.length ? `Reminders: ${parts.join(', ')}` : 'Reminders: nothing coming up soon');
 };
 
 /** Open the card (the bell does this) and move focus to it. */
@@ -91,11 +103,19 @@ const itemRow = (item, state) => {
     </li>`;
 };
 
+const newsRow = item => `
+  <li class="news-row" data-testid="news-row">
+    <span class="news-text">${esc(item.text)}</span>
+    <span class="news-when">${esc(ago(item.at))}</span>
+    <a class="link-btn" href="${esc(item.url)}" data-reminder-action="news">Open</a>
+  </li>`;
+
 /** The card, or nothing when it's closed or there's nothing to remind about. */
 export const reminderCard = (state = S) => {
   if (!open) return '';
   const items = itemsNow(state);
-  if (!items.length) {
+  const news = unseenNews();
+  if (!items.length && !news.length) {
     open = false;
     return '';
   }
@@ -106,8 +126,9 @@ export const reminderCard = (state = S) => {
         <h2 class="section-label" id="reminder-heading" tabindex="-1">Coming up soon</h2>
         <button type="button" class="icon-btn small" id="reminders-close" data-reminder-action="close" aria-label="Close reminders">${icon('close')}</button>
       </div>
-      <ul class="task-list reminder-list">${items.slice(0, CARD_LIMIT).map(item => itemRow(item, state)).join('')}</ul>
+      ${items.length ? `<ul class="task-list reminder-list">${items.slice(0, CARD_LIMIT).map(item => itemRow(item, state)).join('')}</ul>` : ''}
       ${more > 0 ? `<p class="field-hint">And ${more} more. Home and the Calendar show everything.</p>` : ''}
+      ${news.length ? `<h3 class="side-heading news-heading">From friends</h3><ul class="news-list" data-testid="news">${news.slice(0, NEWS_LIMIT).map(newsRow).join('')}</ul>` : ''}
       <div class="reminder-actions">
         <button type="button" class="btn" id="reminders-later" data-reminder-action="later">Remind me later</button>
         <button type="button" class="btn" id="reminders-got-it" data-reminder-action="got-it">Got it</button>
@@ -146,6 +167,12 @@ export const bindReminders = root => {
       open = false;
       return;
     }
+    // Following a friend's link, or closing the card (below), counts the news as seen
+    if (action === 'news') {
+      markNewsSeen(unseenNews());
+      open = false;
+      return;
+    }
     const local = readState();
     if (action === 'mute') {
       const id = control.dataset.id;
@@ -171,6 +198,7 @@ export const bindReminders = root => {
       writeState({ ...local, gotIt: today() });
       toast('Hidden until tomorrow. The bell brings it back.');
     }
+    markNewsSeen(unseenNews());
     open = false;
     redraw();
     document.getElementById('bell')?.focus();

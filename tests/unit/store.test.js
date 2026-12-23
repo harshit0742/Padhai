@@ -154,8 +154,8 @@ test('migration 4: tasks, a name and reminder settings, keeping what is there', 
     schemes: [{ id: 's', parts: [], grades: [] }],
     tasks: [{ id: 'a', title: 'Keep me' }, null, 'junk', { title: 'no id' }],
   });
-  // (migration 14 later adds order: null to every task)
-  assert.deepEqual(kept.tasks, [{ id: 'a', title: 'Keep me', order: null }]);
+  // (migrations 14 and 15 later add order: null and remind: null to every task)
+  assert.deepEqual(kept.tasks, [{ id: 'a', title: 'Keep me', order: null, remind: null }]);
   assert.equal(kept.prefs.name, 'Harshit');
   assert.deepEqual(kept.prefs.reminders, { on: false, days: 14, kinds: { exams: true, tasks: true, topics: false } });
   assert.equal(migrate({ version: 3, prefs: { reminders: { days: 5 } }, terms: [], subjects: [], schemes: [{ id: 's' }] }).prefs.reminders.days, 3, 'an unknown window goes back to 3 days');
@@ -328,6 +328,21 @@ test('migration 14: every task gets an order, null unless it was a whole number 
   assert.deepEqual(migrate(structuredClone(upgraded)), upgraded, 'running it again changes nothing');
   const fromOne = migrate({ version: 1, prefs: {} });
   assert.deepEqual(fromOne.tasks, [], 'a version-1 save upgrades all the way');
+});
+
+test('migration 15: every task gets a reminder time, a real HH:MM or null', () => {
+  const base = { prefs: {}, terms: [], subjects: [], schemes: [{ id: 's' }], books: [], trash: [] };
+  const tasks = [
+    { id: 'a', title: 'A', order: null },
+    { id: 'b', title: 'B', order: 2, remind: '19:30' },
+    { id: 'c', title: 'C', order: null, remind: '25:99' },
+    { id: 'd', title: 'D', order: null, remind: 730 },
+  ];
+  const upgraded = migrate({ version: 14, ...base, tasks });
+  assert.deepEqual(upgraded.tasks.map(task => task.remind), [null, '19:30', null, null]);
+  assert.equal(upgraded.tasks[1].order, 2, 'nothing else about a task changes');
+  assert.deepEqual(migrate(structuredClone(upgraded)), upgraded, 'running it again changes nothing');
+  assert.deepEqual(migrate({ version: 1, prefs: {} }).tasks, [], 'a version-1 save upgrades all the way');
 });
 
 test('adopt takes in a copy from elsewhere: saved, migrated, keeps its time, and isn’t a local change', async () => {
