@@ -6,6 +6,7 @@ import { BREAK_LIMITS, STUDY_LIMITS, focusSettings } from '../focus.js';
 import { accountSection, bindAccount } from '../features/account-ui.js';
 import { applyFocusSettings } from '../features/focus.js';
 import { TEXT_SIZES, bindData, dataSection } from '../features/data-ui.js';
+import { installSection, promptInstall } from '../features/install.js';
 import { bindSchemes, schemeItems } from '../features/scheme-editor.js';
 import { openThemeDialog, themeName } from '../features/theme-ui.js';
 import { downloadCalendar } from './calendar.js';
@@ -118,7 +119,7 @@ export default {
   render: state =>
     pageLayout(
       { title: 'Settings', iconName: 'settings', help: 'Your account, name, colours, reminders, grading and backups. Bring back something you deleted in the last 30 days, or back up, restore or clear your data.' },
-      accountSection() + you(state.prefs) + reminderSettings(state.prefs) + grading(state) + focusSection(state.prefs) + trashSection(state) + dataSection(),
+      accountSection() + you(state.prefs) + installSection() + reminderSettings(state.prefs) + grading(state) + focusSection(state.prefs) + trashSection(state) + dataSection(),
     ),
   mount: root => {
     bindAccount(root);
@@ -127,6 +128,7 @@ export default {
     bindSchemes(root);
     root.addEventListener('click', event => {
       if (event.target.closest('#colour-theme')) openThemeDialog();
+      if (event.target.closest('#install-app')) promptInstall();
       if (event.target.closest('#open-setup')) openSetup();
       else if (event.target.closest('#show-reminders')) window.dispatchEvent(new CustomEvent('padhai:reminders'));
       else if (event.target.closest('#reminders-calendar')) downloadCalendar();

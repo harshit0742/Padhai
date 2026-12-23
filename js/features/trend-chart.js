@@ -58,7 +58,7 @@ export const trendCard = (state, term) => {
         series.points.length
           ? `<p class="field-hint" id="trend-summary">${esc(summary)} The % counts only the exams marked by each date.</p>
              <div class="trend-plot score" data-trend="${esc(JSON.stringify(series))}" style="height: ${HEIGHT}px" aria-describedby="trend-summary"></div>
-             <details class="trend-table">
+             <details class="trend-table" id="trend-table">
                <summary>Show as a table</summary>
                <table>
                  <caption class="sr-only">${esc(series.name)} % by date</caption>

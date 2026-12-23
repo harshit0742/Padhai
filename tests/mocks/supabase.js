@@ -184,6 +184,8 @@ export const fakeSupabase = () => {
       down = value;
     },
     rpcCalls: name => calls.filter(call => call.path === `/rest/v1/rpc/${name}`),
+    /** Run a padhai_ function as an account straight away, as their other device would. */
+    callAs: (email, name, args = {}) => runSql(users.get(email).id, name, args),
     attach: async page => {
       await page.route('**/js/config.js', route =>
         route.fulfill({

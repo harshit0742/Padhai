@@ -243,3 +243,18 @@ test('school and entrance-exam schemes: start a new scheme from the library, or 
   await expect(page.locator('.marks-note')).toContainText('+3 for a right answer');
   await expect(page.getByTestId('grade-list')).toHaveCount(0);
 });
+
+test('a redraw keeps sections open or closed as you left them; another page starts fresh', async ({ page }) => {
+  await page.goto('/#help');
+  await page.locator('#guide-2 summary').click();
+  await page.locator('#guide-0 summary').click();
+  await expect(page.locator('#guide-2')).toHaveAttribute('open', '');
+  // What a save or arriving friends data does: draw the page again
+  await page.evaluate(() => window.dispatchEvent(new Event('padhai:redraw')));
+  await expect(page.locator('#guide-2')).toHaveAttribute('open', '');
+  await expect(page.locator('#guide-0')).not.toHaveAttribute('open', '');
+  await page.goto('/#home');
+  await page.goto('/#help');
+  await expect(page.locator('#guide-0')).toHaveAttribute('open', '');
+  await expect(page.locator('#guide-2')).not.toHaveAttribute('open', '');
+});

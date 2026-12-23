@@ -290,3 +290,20 @@ for (const theme of ['dusk', 'plum']) {
     });
   }
 }
+
+test('when the server is down, Friends asks once and offers Try again, instead of asking over and over', async ({ page }) => {
+  test.slow();
+  const server = fakeSupabase();
+  await server.attach(page);
+  await join(page, server, { email: 'riya@example.com', name: 'Riya', handle: 'riya_k' });
+  server.setDown(true);
+  const before = server.rpcCalls('padhai_me').length;
+  await page.reload();
+  await expect(page.getByTestId('friends-error')).toBeVisible(SERVER_WAIT);
+  await page.waitForTimeout(2000);
+  expect(server.rpcCalls('padhai_me').length - before).toBeLessThanOrEqual(2);
+  // Try again asks once more, and works once the server is back
+  server.setDown(false);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByTestId('my-handle')).toContainText('@riya_k', SERVER_WAIT);
+});

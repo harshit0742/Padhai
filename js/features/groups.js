@@ -3,14 +3,17 @@
 // opens. After any change, the pages fetch again so everyone's ticks and check-ins show.
 import { today } from '../dates.js';
 import { readGroup, readGroups } from '../groups.js';
-import { redrawWhenFree } from '../ui.js';
+import { currentVisit, redrawWhenFree } from '../ui.js';
 import { cloudReady, currentUser, rpc } from './cloud.js';
 import { setGroupKinds } from './social.js';
 
-const FRESH_MS = 3_000;
 const emptyList = () => ({ userId: null, status: 'idle', error: '', groups: [], pokes: [], loadedAt: 0 });
 let list = emptyList();
-const pages = new Map(); // group id → { status, group, error, at, version }
+const pages = new Map(); // group id → { status, group, error, at, version, visit, ticket, pending }
+// Each page fetches once per visit (its own redraws reuse the answer); only the newest answer is used
+let listFetches = 0;
+let listLoading = false;
+let groupFetches = 0;
 let version = 0;
 
 export const groupsState = () => list;
@@ -21,36 +24,52 @@ const redraw = (page = /^#(groups|group\/)/) => redrawWhenFree(() => page.test(l
 /** The kinds shared with any group, so the card sent to the server carries them. */
 const shareKinds = groups => setGroupKinds([...new Set(groups.flatMap(group => group.share))]);
 
-/** Fetch the Groups list (and nudges). Skipped if fetched moments ago, unless force. */
+/**
+ * Fetch the Groups list (and nudges), once per visit to a groups page, or again when force.
+ * Only the newest fetch's answer is used.
+ */
 export const loadGroups = async ({ force = false } = {}) => {
   const user = currentUser();
   if (!user || !cloudReady()) return;
   const same = list.userId === user.id;
-  if (!force && same && (list.status === 'loading' || Date.now() - list.loadedAt < FRESH_MS)) return;
+  if (!force && same && (listLoading || list.visit === currentVisit())) return;
+  const ticket = ++listFetches;
+  const visit = currentVisit();
+  listLoading = true;
   list = same ? { ...list, status: list.status === 'ready' ? 'ready' : 'loading' } : { ...emptyList(), userId: user.id, status: 'loading' };
   try {
     const data = readGroups(await rpc('padhai_groups'));
-    if (currentUser()?.id !== user.id) return;
-    list = { userId: user.id, status: 'ready', error: '', ...data, loadedAt: Date.now() };
+    if (ticket !== listFetches || currentUser()?.id !== user.id) return;
+    list = { userId: user.id, status: 'ready', error: '', ...data, loadedAt: Date.now(), visit };
     version += 1;
     shareKinds(data.groups);
   } catch (error) {
-    if (currentUser()?.id !== user.id) return;
-    list = { ...list, status: list.loadedAt ? 'ready' : 'error', error: error.message };
+    if (ticket !== listFetches || currentUser()?.id !== user.id) return;
+    // Counts for this visit too, so a failure doesn't refetch on every redraw; Try again forces
+    list = { ...list, status: list.loadedAt ? 'ready' : 'error', error: error.message, visit };
+  } finally {
+    if (ticket === listFetches) listLoading = false;
   }
   redraw();
 };
 
-/** Fetch one group, unless fetched moments ago and nothing has changed since. */
+/** Fetch one group once per visit to its page, and again after a change. Newest answer wins. */
 export const loadGroup = id => {
   const known = pages.get(id);
-  if (known && (known.status === 'loading' || (known.version === version && Date.now() - known.at < FRESH_MS))) return;
+  if (known && (known.pending || (known.version === version && known.visit === currentVisit()))) return;
   const asked = version;
-  pages.set(id, { ...known, status: known?.group ? 'ready' : 'loading', at: Date.now(), version: asked });
+  const visit = currentVisit();
+  const ticket = ++groupFetches;
+  pages.set(id, { ...known, status: known?.group ? 'ready' : 'loading', at: Date.now(), version: asked, visit, ticket, pending: true });
+  const settle = entry => {
+    if (pages.get(id)?.ticket !== ticket) return false;
+    pages.set(id, { ...entry, at: Date.now(), version: asked, visit, ticket, pending: false });
+    return true;
+  };
   rpc('padhai_group', { p_id: id })
-    .then(raw => pages.set(id, { status: 'ready', group: readGroup(raw), at: Date.now(), version: asked }))
-    .catch(error => pages.set(id, { status: 'error', error: error.message, at: Date.now(), version: asked }))
-    .finally(() => redraw(new RegExp(`^#group/${id}$`)));
+    .then(raw => settle({ status: 'ready', group: readGroup(raw) }))
+    .catch(error => settle({ status: 'error', error: error.message }))
+    .then(settled => settled && redraw(new RegExp(`^#group/${id}$`)));
 };
 
 /** After a change: everything is fetched again when its page draws. */

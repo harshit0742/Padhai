@@ -150,3 +150,26 @@ test('groupmates cheer from the Members tab, and a refusal is explained in the w
   expect(aman.problems).toEqual([]);
   await aman.context.close();
 });
+
+test('opening Friends again shows a cheer that arrived moments ago', async ({ page, browser }) => {
+  // The bug this guards: data fetched a moment before was reused when Friends opened again
+  test.slow();
+  const server = fakeSupabase();
+  await server.attach(page);
+  await join(page, server, { email: 'riya@example.com', name: 'Riya', handle: 'riya_k' });
+  const aman = await secondDevice(browser, server);
+  await join(aman.page, server, { email: 'aman@example.com', name: 'Aman', handle: 'aman' });
+  await befriend(aman.page, page, 'riya_k');
+  await aman.page.reload();
+  await expect(aman.page.getByTestId('no-cheers')).toBeVisible(SERVER_WAIT);
+
+  // Riya cheers from her phone, and Aman opens Friends again straight away
+  const amanId = server.users.get('aman@example.com').id;
+  await server.callAs('riya@example.com', 'padhai_cheer', { p_uid: amanId, p_msg: 1 });
+  await aman.page.goto('/#home');
+  await aman.page.goto('/#friends');
+  await expect(aman.page.getByTestId('cheers')).toContainText('🌱 Steady progress', SERVER_WAIT);
+
+  expect(aman.problems).toEqual([]);
+  await aman.context.close();
+});

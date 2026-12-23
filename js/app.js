@@ -45,6 +45,7 @@ import { initTermPicker } from './features/terms.js';
 import { openAddMenu } from './features/add-menu.js';
 import { applyLook } from './features/data-ui.js';
 import { openSearch, setSearchPages } from './features/search-ui.js';
+import { initInstall } from './features/install.js';
 
 // Every page, by its #hash. Placeholders are replaced by real pages phase by phase.
 export const PAGES = {
@@ -93,9 +94,14 @@ const render = ({ focusTitle = false } = {}) => {
   const main = document.getElementById('main');
   // Each render gets a fresh container, so listeners from mount() never pile up
   const focusedId = main.contains(document.activeElement) ? document.activeElement.id : '';
+  // A redraw of the same page (a save, or friends data arriving) keeps each <details id> open or
+  // closed as the student left it; a new page starts as drawn
+  const route = location.hash;
+  const folds = main.firstElementChild?.dataset.route === route ? [...main.querySelectorAll('details[id]')].map(item => [item.id, item.open]) : [];
   const view = document.createElement('div');
   view.className = 'page';
   view.dataset.page = page === notFound ? 'not-found' : name;
+  view.dataset.route = route;
   view.innerHTML = page.render(S, params);
   // The example-data note sits under the title row, as in v1 (pages without one get it on top)
   const strip = exampleStrip(S);
@@ -107,6 +113,10 @@ const render = ({ focusTitle = false } = {}) => {
   if (card) view.querySelector('.page-content')?.insertAdjacentHTML('afterbegin', card);
   view.querySelector('.page-body')?.insertAdjacentHTML('beforeend', `<p class="where" id="where" data-testid="where">${esc(whereText())}</p>`);
   main.replaceChildren(view);
+  for (const [id, open] of folds) {
+    const fold = document.getElementById(id);
+    if (fold?.tagName === 'DETAILS' && view.contains(fold)) fold.open = open;
+  }
   bindExampleStrip(view);
   bindBanner(view, S);
   bindReminders(view);
@@ -165,6 +175,8 @@ const start = () => {
   // Sends the friends card when it changes (only for a student who chose to share)
   initSocial();
   initGroups();
+  // Offline copy and Install Padhai (registers sw.js once the page has loaded)
+  initInstall();
   // The + buttons in the top bar and on phones add a task from any page
   window.addEventListener('padhai:reminders', openReminders);
   // The + buttons ask what to add (v1's Add something); N adds a task straight away

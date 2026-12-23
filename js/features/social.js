@@ -5,18 +5,20 @@
 import { S, edit, subscribe } from '../store.js';
 import { today } from '../dates.js';
 import { KINDS, buildCard, readCard, readCheers, readShare, sharesAnything, visibleTo } from '../social.js';
-import { redrawWhenFree } from '../ui.js';
+import { currentVisit, redrawWhenFree } from '../ui.js';
 import { cloudReady, currentUser, rpc } from './cloud.js';
 import { removeAccountCopy } from './sync.js';
 
 // Device-only: { userId, sent (the last card sent, as text), profile (true, false or null = unknown) }
 export const SHARED_KEY = 'padhai-v2-shared';
 const SHARE_DELAY_MS = 2500;
-// Opening a friends page fetches again, unless it fetched moments ago (its own redraw)
-const FRESH_MS = 3_000;
+// Opening a friends page fetches again; the page's own redraws (same visit) don't
 
 const empty = () => ({ userId: null, status: 'idle', error: '', profile: null, friends: [], incoming: [], outgoing: [], blocked: [], cheers: [], loadedAt: 0 });
 let state = empty();
+// The newest fetch's number, and whether it's still running
+let fetches = 0;
+let loading = false;
 // Goes up each time the friends data is fetched again (after every action), so a friend's
 // page knows its own copy may be out of date
 let version = 0;
@@ -70,16 +72,24 @@ const writeRecord = record => {
 /** Draw the friends pages again, unless the student is typing or a dialog is open. */
 const redraw = () => redrawWhenFree(() => /^#(friends|friend\/|sharing|groups)/.test(location.hash));
 
-/** Fetch the Friends page data. Skipped if it was fetched moments ago, unless force. */
+/**
+ * Fetch the Friends page data, once per visit to a friends page (its own redraws reuse it), or
+ * again when force. Only the newest fetch's answer is used, so a slow older one can't undo it.
+ */
 export const loadSocial = async ({ force = false } = {}) => {
   const user = currentUser();
   if (!user || !cloudReady()) return;
   const same = state.userId === user.id;
-  if (!force && same && (state.status === 'loading' || Date.now() - state.loadedAt < FRESH_MS)) return;
+  // One started on an earlier visit may miss what changed since; the redraw when it lands
+  // mounts the page again, which then fetches for this visit
+  if (!force && same && (loading || state.visit === currentVisit())) return;
+  const ticket = ++fetches;
+  const visit = currentVisit();
+  loading = true;
   state = same ? { ...state, status: state.status === 'ready' ? 'ready' : 'loading', refreshing: true } : { ...empty(), userId: user.id, status: 'loading' };
   try {
     const data = await rpc('padhai_me');
-    if (currentUser()?.id !== user.id) return;
+    if (ticket !== fetches || currentUser()?.id !== user.id) return;
     const profile = data?.profile && isId(data.profile.id) ? { id: data.profile.id, handle: text(data.profile.handle, 20), name: text(data.profile.name, 40) } : null;
     state = {
       userId: user.id,
@@ -92,14 +102,20 @@ export const loadSocial = async ({ force = false } = {}) => {
       blocked: people(data?.blocked),
       cheers: readCheers(data?.cheers),
       loadedAt: Date.now(),
+      visit,
     };
     version += 1;
     writeRecord({ ...readRecord(user.id), profile: Boolean(profile) });
     if (profile) shareNow();
   } catch (error) {
-    if (currentUser()?.id !== user.id) return;
-    state = { ...state, status: state.loadedAt ? 'ready' : 'error', error: error.message, refreshing: false };
+    if (ticket !== fetches || currentUser()?.id !== user.id) return;
+    // A failure also counts for this visit, so the redraw below doesn't try again at once
+    // (offline, that would go round and round); Try again forces a new fetch
+    state = { ...state, status: state.loadedAt ? 'ready' : 'error', error: error.message, refreshing: false, visit };
+  } finally {
+    if (ticket === fetches) loading = false;
   }
+  if (ticket !== fetches) return;
   redraw();
 };
 

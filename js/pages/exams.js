@@ -68,7 +68,7 @@ const upcoming = (state, day) => {
     ${next.length
       ? `<div class="tile-grid exam-grid">${next.map(task => examCard(task, state, day)).join('')}</div>`
       : `<section class="card empty-state" data-testid="exams-none">${illustration()}<p class="empty-text">No exams coming up.</p><p class="empty-note">Add your next exam to see a countdown here, on Home and in your reminders.</p></section>`}
-    ${past.length ? `<details class="card past-exams"><summary>Past exams <span class="count">${past.length}</span></summary>${taskList(past.slice(0, 50), state, day)}</details>` : ''}`;
+    ${past.length ? `<details class="card past-exams" id="past-exams"><summary>Past exams <span class="count">${past.length}</span></summary>${taskList(past.slice(0, 50), state, day)}</details>` : ''}`;
 };
 
 const tabsBar = () => `

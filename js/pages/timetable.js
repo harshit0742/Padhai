@@ -136,7 +136,7 @@ const filesSection = (state, current) => `
   <section class="settings-section tt-files" aria-labelledby="import-heading">
     <h2 class="section-label" id="import-heading">Import a calendar file</h2>
     <p class="section-note">Bring in your college timetable or any calendar as an .ics file. Weekly events become classes; everything else shows on your week and on the Calendar page. Nothing is added twice.</p>
-    <details class="tt-steps">
+    <details class="tt-steps" id="tt-steps">
       <summary>How to get the file from Google Calendar</summary>
       <ol>
         <li>Open Google Calendar on a computer and go to Settings.</li>

@@ -61,7 +61,7 @@ const signedInContent = social => {
   }
   if (blocked.length) {
     parts.push(`
-      <details class="card people-blocked" data-testid="blocked">
+      <details class="card people-blocked" id="blocked-people" data-testid="blocked">
         <summary>People you blocked (${blocked.length})</summary>
         <ul class="people">${blocked.map(person => personRow(person, 'blocked-person', button('unblock', 'Unblock', person))).join('')}</ul>
       </details>`);

@@ -73,6 +73,10 @@ const GUIDE = [
     <li>Your name, colour theme, text size, reminders and grading system.</li>
     <li><b>Recently deleted</b> keeps what you delete for 30 days. Undo also appears for a few seconds after each change.</li>
     <li><b>Back up</b> saves a file you can <b>Restore</b> later or on another device. <b>Clear everything</b> asks you to type clear first.</li></ul>`],
+  ['Install on your phone or laptop', `<ul>
+    <li><b>Android and Chrome:</b> open <b>Settings → Install Padhai</b> and press <b>Install Padhai</b>, or choose Install app from the browser’s menu.</li>
+    <li><b>iPhone and iPad:</b> in Safari, tap the Share button, then <b>Add to Home Screen</b>.</li>
+    <li>Once Padhai has loaded once, it opens and saves with no internet. Friends, groups and syncing wait until you’re back online.</li></ul>`],
   ['Shortcuts', `<ul>
     <li><b>Ctrl K</b> searches everything.</li>
     <li><b>N</b> adds a task (when you aren’t typing).</li>
@@ -112,7 +116,7 @@ export default {
       </div>
       <div class="guide" id="guide">
         ${GUIDE.map(([title, body], index) => `
-          <details class="card guide-section" data-testid="guide-section"${index < 2 ? ' open' : ''}>
+          <details class="card guide-section" id="guide-${index}" data-testid="guide-section"${index < 2 ? ' open' : ''}>
             <summary><h2 class="guide-title">${title}</h2></summary>
             <div class="guide-body">${body}</div>
           </details>`).join('')}

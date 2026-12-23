@@ -1,24 +1,32 @@
 /* ---------- #friend/<id>: what one person shares with you ---------- */
-import { esc, pageLayout, redrawWhenFree, toast } from '../ui.js';
+import { currentVisit, esc, pageLayout, redrawWhenFree, toast } from '../ui.js';
 import { ago, summaryLine } from '../social.js';
 import { avatar } from '../features/people-ui.js';
 import { currentUser } from '../features/cloud.js';
 import { answerRequest, askFriend, getFriend, socialVersion, unfriend } from '../features/social.js';
 import { bindCheers, cardView, cheerButton, openBlock, openReport, openUnfriend } from '../features/social-ui.js';
 
-// Fetched on each visit (and kept for a short while, so a redraw doesn't fetch again)
-const cache = new Map(); // id → { status: 'loading' | 'ready' | 'error', person, error, at }
-const FRESH_MS = 15_000;
+// Fetched once per visit to the page (its own redraws reuse it), and again after any friends
+// action; only the newest answer is used
+const cache = new Map(); // id → { status: 'loading' | 'ready' | 'error', person, error, at, version, visit, ticket, pending }
+let fetches = 0;
 
 const fetchPerson = id => {
   const known = cache.get(id);
-  if (known && (known.status === 'loading' || (known.version === socialVersion() && Date.now() - known.at < FRESH_MS))) return;
+  if (known && (known.pending || (known.version === socialVersion() && known.visit === currentVisit()))) return;
   const asked = socialVersion();
-  cache.set(id, { ...known, status: known?.person ? 'ready' : 'loading', at: Date.now(), version: asked });
+  const visit = currentVisit();
+  const ticket = ++fetches;
+  cache.set(id, { ...known, status: known?.person ? 'ready' : 'loading', at: Date.now(), version: asked, visit, ticket, pending: true });
+  const settle = entry => {
+    if (cache.get(id)?.ticket !== ticket) return false;
+    cache.set(id, { ...entry, at: Date.now(), version: asked, visit, ticket, pending: false });
+    return true;
+  };
   getFriend(id)
-    .then(person => cache.set(id, { status: 'ready', person, at: Date.now(), version: asked }))
-    .catch(error => cache.set(id, { status: 'error', error: error.message, at: Date.now(), version: asked }))
-    .finally(() => redrawWhenFree(() => location.hash === `#friend/${id}`));
+    .then(person => settle({ status: 'ready', person }))
+    .catch(error => settle({ status: 'error', error: error.message }))
+    .then(settled => settled && redrawWhenFree(() => location.hash === `#friend/${id}`));
 };
 
 const STATUS = {

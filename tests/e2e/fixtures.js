@@ -68,7 +68,7 @@ export const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem
  * fixture, attached to the same fake Supabase. Check `problems` is empty at the end.
  */
 export const secondDevice = async (browser, server, state) => {
-  const context = await browser.newContext({ baseURL: APP });
+  const context = await browser.newContext({ baseURL: APP, serviceWorkers: 'block' });
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', error => problems.push(error.message));

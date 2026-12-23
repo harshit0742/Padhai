@@ -236,7 +236,7 @@ for (const theme of ['dusk', 'plum']) {
       await page.locator('#item-title').fill('Solve the 2023 and 2024 question papers for every subject');
       await page.locator('#item-due').fill('2027-01-10');
       await dialogButton(page, 'Add').click();
-      await expect(page.getByTestId('group-item')).toBeVisible();
+      await expect(page.getByTestId('group-item')).toBeVisible(SERVER_WAIT);
       await page.reload();
       await page.locator('#group-tab-members').click();
       await expect(page.getByTestId('member')).toHaveCount(2);

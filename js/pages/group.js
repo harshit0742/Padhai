@@ -148,7 +148,7 @@ const memberRow = (group, person, myId, day) => {
     </div>
     ${lines.map(line => `<p class="member-line">${esc(line)}</p>`).join('')}
     ${actions.length ? `<div class="person-actions">${actions.join('')}</div>` : ''}
-    ${shared ? `<details class="member-shared"><summary>What ${isMe ? 'you share' : 'they share'} with the group</summary><div class="share-card">${shared}</div></details>` : ''}
+    ${shared ? `<details class="member-shared" id="shared-${esc(person.id)}"><summary>What ${isMe ? 'you share' : 'they share'} with the group</summary><div class="share-card">${shared}</div></details>` : ''}
   </li>`;
 };
 

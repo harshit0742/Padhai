@@ -149,12 +149,19 @@ if (typeof document !== 'undefined') {
   document.addEventListener('change', mark, true);
 }
 
+// Each change of address is a new visit to a page. Friends and groups data is fetched once per
+// visit: a page's own redraws reuse it, and opening the page again always fetches fresh data.
+// (ui.js loads before app.js adds its own hashchange listener, so this counts first.)
+let visit = 0;
+if (typeof window !== 'undefined') window.addEventListener('hashchange', () => { visit += 1; });
+export const currentVisit = () => visit;
+
 /**
  * Draw the page again once no dialog is open, nobody is typing in a field and no field has
- * changed for a few seconds, so an answer that arrives mid-dialog still shows. Gives up after
- * about 10 seconds, or when stillWanted() says the page has changed.
+ * changed for a few seconds, so an answer that arrives mid-dialog still shows. Keeps waiting
+ * (twice a second, for up to 10 minutes) until stillWanted() says the page has changed.
  */
-export const redrawWhenFree = (stillWanted = () => true, tries = 20) => {
+export const redrawWhenFree = (stillWanted = () => true, tries = 1200) => {
   if (!stillWanted()) return;
   const typing = document.activeElement?.matches?.('input, textarea, select, [contenteditable]')
     || Date.now() - lastFieldChange < FIELD_QUIET_MS;
