@@ -4,7 +4,7 @@ import { avatar, friendTile, personText } from '../features/people-ui.js';
 import { cloudReady, currentUser } from '../features/cloud.js';
 import { openSignIn } from '../features/account-ui.js';
 import { answerRequest, loadSocial, socialState, unblock, unfriend } from '../features/social.js';
-import { openAddFriend, openProfileDialog } from '../features/social-ui.js';
+import { cheersSection, openAddFriend, openProfileDialog } from '../features/social-ui.js';
 
 const TITLE = 'Friends';
 const HELP = 'Friends keep each other going. They see only what you choose to share, never your notes or task names.';
@@ -27,7 +27,7 @@ const button = (action, label, person, extra = '') =>
   `<button type="button" class="btn small${extra}" data-social="${action}" data-id="${esc(person.id)}" data-name="${esc(person.name)}">${esc(label)}</button>`;
 
 const signedInContent = social => {
-  const { profile, friends, incoming, outgoing, blocked } = social;
+  const { profile, friends, incoming, outgoing, blocked, cheers = [] } = social;
   const parts = [
     `<p class="section-note profile-line" data-testid="my-handle">You’re <strong>@${esc(profile.handle)}</strong>. Give friends your handle so they can add you. <a class="link-btn" href="#sharing" id="open-sharing">Who sees what</a></p>`,
   ];
@@ -38,6 +38,10 @@ const signedInContent = social => {
         `<ul class="people">${incoming.map(person => personRow(person, 'request', button('accept', 'Accept', person, ' primary') + button('decline', 'Decline', person))).join('')}</ul>`,
       ),
     );
+  }
+  // Cheers from the last week; the empty note shows only once there's someone to cheer
+  if (cheers.length || friends.length) {
+    parts.push(section({ title: 'Cheers for you', id: 'cheers-heading', testId: 'cheers-section' }, cheersSection(cheers)));
   }
   parts.push(
     friends.length

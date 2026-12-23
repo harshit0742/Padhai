@@ -205,3 +205,19 @@ export const syllabusAverage = card => {
   if (!subjects.length) return null;
   return Math.round(subjects.reduce((sum, item) => sum + item.pct, 0) / subjects.length);
 };
+
+/* ---------- Cheers: one of five kind messages for a friend or groupmate, once a day ---------- */
+// The server stores only the message's number, so nobody can send their own words.
+export const CHEERS = Object.freeze(['👏 Nice work', '🌱 Steady progress', '☕ Enjoy a well-earned break', '💛 Rooting for you', '✨ You’ve got this']);
+export const CHEER_HINT = 'One each day, so it always feels kind.';
+export const cheerText = msg => CHEERS[msg] ?? '';
+
+const isUuid = value => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value);
+
+/** Cheers from the server, checked: known messages only, short names, newest first, at most 20. */
+export const readCheers = raw =>
+  (Array.isArray(raw) ? raw : [])
+    .filter(item => item && isUuid(item.id) && Number.isInteger(item.msg) && cheerText(item.msg) && Number.isFinite(Date.parse(item.at ?? '')))
+    .map(item => ({ id: item.id, name: String(item.name ?? '').slice(0, 40), handle: String(item.handle ?? '').slice(0, 20), msg: item.msg, at: item.at }))
+    .sort((x, y) => Date.parse(y.at) - Date.parse(x.at))
+    .slice(0, 20);

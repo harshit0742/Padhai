@@ -64,7 +64,8 @@ const GUIDE = [
   ['Friends and groups', `<ul>
     <li>Sign in, then set up your profile with a handle, like @harshit.</li>
     <li><b>Friends:</b> press <b>Add a friend</b> and type their handle. Once they accept, you see what they chose to share.</li>
-    <li><b>Groups:</b> <b>Create a group</b> and share its invite code, or <b>Join with a code</b>. Check in each week, tick off shared goals, and nudge someone who’s gone quiet.</li></ul>`],
+    <li><b>Groups:</b> <b>Create a group</b> and share its invite code, or <b>Join with a code</b>. Check in each week, tick off shared goals, and nudge someone who’s gone quiet.</li>
+    <li><b>Cheers:</b> press <b>Cheer</b> on a friend’s page, or next to someone on a group’s Members tab, and pick one of five kind messages. You can send each person one a day. Cheers you get show on the Friends page for a week.</li></ul>`],
   ['Privacy and sharing', `<p>Nothing is shared until you choose. In <a href="#sharing">Who sees what</a>, pick Only me, Friends or Everyone for your progress, streak, tasks, exams and marks. The preview shows exactly what others see.</p>
     <p><b>Delete everything about me</b> is there too. Example data is never shared.</p>`],
   ['Your account and devices', `<p>Sign in with your email to open Padhai on any phone or laptop. Changes sync by themselves. If two devices have different copies, Padhai asks which one to keep, and Undo brings the other back.</p>`],

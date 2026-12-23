@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ago, buildCard,checkHandle, checkName, cleanHandle, readCard, readShare, sharesAnything, streakOf, summaryLine, visibleTo } from '../../js/social.js';
+import { CHEERS, ago, buildCard, checkHandle, checkName, cheerText, cleanHandle, readCard, readCheers, readShare, sharesAnything, streakOf, summaryLine, visibleTo } from '../../js/social.js';
 import { exampleState } from '../../js/features/example.js';
 import { migrate } from '../../js/store.js';
 
@@ -121,4 +121,25 @@ test('one line sums up a friend', () => {
   assert.equal(summaryLine({ streak: { days: 0 } }), 'No streak yet');
   assert.equal(summaryLine({ exams: [{}] }), '1 exam coming up');
   assert.equal(summaryLine({}), '');
+});
+
+test('cheers: five fixed messages, and what the server sends is checked, capped and newest first', () => {
+  assert.equal(CHEERS.length, 5, 'the server accepts 0 to 4');
+  assert.equal(cheerText(3), '💛 Rooting for you');
+  assert.equal(cheerText(9), '');
+  const id = '00000000-0000-4000-8000-000000000002';
+  const list = readCheers([
+    { id, name: 'Riya', handle: 'riya', msg: 1, at: '2026-12-20T10:00:00Z' },
+    { id, name: 'Riya'.repeat(20), handle: 'riya', msg: 4, at: '2026-12-21T10:00:00Z' },
+    { id, name: 'Bad', msg: 7, at: '2026-12-21T10:00:00Z' },
+    { id, name: 'Bad', msg: '1', at: '2026-12-21T10:00:00Z' },
+    { id: 'nope', name: 'Bad', msg: 1, at: '2026-12-21T10:00:00Z' },
+    { id, name: 'Bad', msg: 1, at: 'not a time' },
+    null,
+  ]);
+  assert.deepEqual(list.map(item => item.msg), [4, 1], 'newest first, unknown messages and bad rows dropped');
+  assert.equal(list[0].name.length, 40);
+  assert.deepEqual(readCheers('nope'), []);
+  const many = Array.from({ length: 30 }, (_, index) => ({ id, name: 'A', msg: 0, at: new Date(Date.UTC(2026, 11, 1, index)).toISOString() }));
+  assert.equal(readCheers(many).length, 20);
 });

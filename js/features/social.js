@@ -4,7 +4,7 @@
 // people is saved on this device. The shared card is sent when it changes, a few seconds after.
 import { S, edit, subscribe } from '../store.js';
 import { today } from '../dates.js';
-import { KINDS, buildCard, readCard, readShare, sharesAnything, visibleTo } from '../social.js';
+import { KINDS, buildCard, readCard, readCheers, readShare, sharesAnything, visibleTo } from '../social.js';
 import { redrawWhenFree } from '../ui.js';
 import { cloudReady, currentUser, rpc } from './cloud.js';
 import { removeAccountCopy } from './sync.js';
@@ -15,7 +15,7 @@ const SHARE_DELAY_MS = 2500;
 // Opening a friends page fetches again, unless it fetched moments ago (its own redraw)
 const FRESH_MS = 3_000;
 
-const empty = () => ({ userId: null, status: 'idle', error: '', profile: null, friends: [], incoming: [], outgoing: [], blocked: [], loadedAt: 0 });
+const empty = () => ({ userId: null, status: 'idle', error: '', profile: null, friends: [], incoming: [], outgoing: [], blocked: [], cheers: [], loadedAt: 0 });
 let state = empty();
 // Goes up each time the friends data is fetched again (after every action), so a friend's
 // page knows its own copy may be out of date
@@ -37,6 +37,7 @@ export const readPerson = raw =>
         status: ['me', 'friends', 'sent', 'received', 'none'].includes(raw.status) ? raw.status : 'none',
         card: readCard(raw.card),
         at: typeof raw.at === 'string' ? raw.at : null,
+        cheered: raw.cheered === true,
       }
     : null;
 const people = list => (Array.isArray(list) ? list.map(readPerson).filter(Boolean).slice(0, 500) : []);
@@ -89,6 +90,7 @@ export const loadSocial = async ({ force = false } = {}) => {
       incoming: people(data?.incoming),
       outgoing: people(data?.outgoing),
       blocked: people(data?.blocked),
+      cheers: readCheers(data?.cheers),
       loadedAt: Date.now(),
     };
     version += 1;
@@ -196,6 +198,8 @@ export const unfriend = id => thenReload('padhai_unfriend', { p_id: id });
 export const block = id => thenReload('padhai_block', { p_id: id });
 export const unblock = id => thenReload('padhai_unblock', { p_id: id });
 export const report = (id, why) => rpc('padhai_report', { p_id: id, p_why: why });
+/** Send one of the five cheers (its number) to a friend or groupmate. Once a day each. */
+export const cheer = (id, msg) => thenReload('padhai_cheer', { p_uid: id, p_msg: msg });
 export const getFriend = async id => readPerson(await rpc('padhai_friend', { p_id: id }));
 
 /** "Delete everything about me": the profile, friends, and the saved copy (this device keeps its data). */

@@ -46,6 +46,7 @@ test('every friends function refuses someone who isn’t signed in', async () =>
     ['padhai_report', [BOB, 'x']],
     ['padhai_friend', [BOB]],
     ['padhai_forget', []],
+    ['padhai_cheer', [BOB, 0]],
   ];
   for (const [fn, args] of calls) {
     // As anon the function can't even be run; as a session with no user it says to sign in

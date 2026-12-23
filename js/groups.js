@@ -95,6 +95,7 @@ export const readGroup = raw => {
       role: role(item.role),
       card: readCard(item.card),
       nudged: item.nudged === true,
+      cheered: item.cheered === true,
       checkins: (Array.isArray(item.checkins) ? item.checkins : [])
         .filter(entry => isDate(entry?.day))
         .slice(0, 8)

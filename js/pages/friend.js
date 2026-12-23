@@ -4,7 +4,7 @@ import { ago, summaryLine } from '../social.js';
 import { avatar } from '../features/people-ui.js';
 import { currentUser } from '../features/cloud.js';
 import { answerRequest, askFriend, getFriend, socialVersion, unfriend } from '../features/social.js';
-import { cardView, openBlock, openReport, openUnfriend } from '../features/social-ui.js';
+import { bindCheers, cardView, cheerButton, openBlock, openReport, openUnfriend } from '../features/social-ui.js';
 
 // Fetched on each visit (and kept for a short while, so a redraw doesn't fetch again)
 const cache = new Map(); // id → { status: 'loading' | 'ready' | 'error', person, error, at }
@@ -35,7 +35,7 @@ const actions = person => {
     none: '<button type="button" class="btn primary" data-friend="ask">Send friend request</button>',
     received: '<button type="button" class="btn primary" data-friend="accept">Accept request</button>',
     sent: '<button type="button" class="btn" data-friend="cancel">Cancel request</button>',
-    friends: '<button type="button" class="btn" data-friend="unfriend" id="unfriend">Unfriend</button>',
+    friends: `${cheerButton(person, { size: '', id: 'cheer-person' })} <button type="button" class="btn" data-friend="unfriend" id="unfriend">Unfriend</button>`,
   }[person.status] ?? '';
   return `
     ${main}
@@ -78,6 +78,11 @@ export default {
   },
   mount: (root, [id = ''] = []) => {
     if (currentUser()) fetchPerson(id);
+    // Shown as cheered at once; the next fetch confirms it
+    bindCheers(root, () => {
+      const entry = cache.get(id);
+      if (entry?.person) cache.set(id, { ...entry, person: { ...entry.person, cheered: true } });
+    });
     root.addEventListener('click', event => {
       const action = event.target.closest('[data-friend]')?.dataset.friend;
       const person = cache.get(id)?.person;

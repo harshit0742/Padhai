@@ -1377,3 +1377,15 @@ body.reordering, body.reordering * { cursor: grabbing !important; -webkit-user-s
 .guide-body p { margin: 0 0 10px; }
 .guide-body ul, .guide-body ol { margin: 0 0 10px; padding-left: 22px; }
 .guide-body li { margin-bottom: 6px; }
+
+/* ---------- Cheers: the Cheer window and the Friends page feed ---------- */
+.cheer-list { display: grid; gap: 4px; margin: 0 0 6px; padding: 0; border: 0; min-width: 0; }
+.cheer-choice { padding: 10px 12px; border-radius: 12px; min-height: 44px; }
+.cheer-choice:hover { background: var(--bar); }
+.cheer-choice:has(input:checked) { background: var(--bar); font-weight: 600; }
+.cheer-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.cheer-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.cheer-item:last-child { border-bottom: 0; }
+.cheer-from { font-weight: 600; overflow-wrap: anywhere; }
+.cheer-words { overflow-wrap: anywhere; }
+.cheer-when { color: var(--soft); font-size: .88em; margin-left: auto; }

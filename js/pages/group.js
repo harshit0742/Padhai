@@ -6,8 +6,8 @@ import { avatarHue, summaryLine, syllabusAverage } from '../social.js';
 import { avatar, avatarStack, groupCover, weekDots } from '../features/people-ui.js';
 import { CHECKIN_MINUTES, ROLE_LABELS, canRemove, checkinText, groupExams, groupProgress, itemDone, kindLabel, kindNames, latestCheckin, peopleCount, sharedSubjects, weekMinutes, weekStrip, youAre } from '../groups.js';
 import { currentUser } from '../features/cloud.js';
-import { cardView } from '../features/social-ui.js';
-import { checkIn, groupPage, loadGroup, poke, setRole, tickItem } from '../features/groups.js';
+import { bindCheers, cardView, cheerButton } from '../features/social-ui.js';
+import { checkIn, groupPage, loadGroup, markCheered, poke, setRole, tickItem } from '../features/groups.js';
 import { openAddItem, openCloseGroup, openEditGroup, openGroupShare, openLeaveGroup, openRemoveItem, openRemoveMember } from '../features/groups-ui.js';
 
 // Which tab each group shows; kept while the app is open, back to This week after a reload
@@ -128,6 +128,7 @@ const memberRow = (group, person, myId, day) => {
       person.nudged
         ? '<button type="button" class="btn small" disabled>Nudged today</button>'
         : `<button type="button" class="btn small" data-group="nudge" data-id="${esc(person.id)}" data-name="${esc(person.name)}">Nudge</button>`,
+      cheerButton(person),
     );
   }
   if (group.role === 'owner' && !isMe) {
@@ -222,6 +223,7 @@ export default {
   mount: (root, [id = ''] = []) => {
     if (currentUser()) loadGroup(id);
     const group = () => groupPage(id)?.group;
+    bindCheers(root, uid => markCheered(id, uid));
     const run = (work, done) =>
       work()
         .then(() => done && toast(done))

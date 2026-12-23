@@ -5,9 +5,9 @@ import { S } from '../store.js';
 import { nice } from '../dates.js';
 import { duration } from '../focus.js';
 import { dialog, esc, field, fieldError, progressBar, toast } from '../ui.js';
-import { KINDS, SUGGESTED_SHARE, checkHandle, checkName, cleanHandle, readShare } from '../social.js';
+import { CHEERS, CHEER_HINT, KINDS, SUGGESTED_SHARE, ago, checkHandle, checkName, cleanHandle, readShare } from '../social.js';
 import { busy } from './account-ui.js';
-import { askFriend, block, findPerson, forgetMe, report, saveProfile, socialState, unfriend } from './social.js';
+import { askFriend, block, cheer, findPerson, forgetMe, report, saveProfile, socialState, unfriend } from './social.js';
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const stat = (label, value, testId) => `
@@ -229,6 +229,59 @@ export const openReport = person =>
         });
       return false;
     },
+  });
+
+/** v1's Cheer window: pick one of the five kind messages for a friend or groupmate. */
+/** `onDone(id)` runs after a cheer is sent, so a page can mark it before its next fetch. */
+export const openCheerDialog = (person, onDone) =>
+  dialog({
+    title: `Cheer for ${person.name}`,
+    submitLabel: 'Send cheer',
+    body: `
+      <fieldset class="cheer-list">
+        <legend class="sr-only">Choose a cheer</legend>
+        ${CHEERS.map((words, index) => `<label class="choice cheer-choice" for="cheer-${index}"><input type="radio" id="cheer-${index}" name="cheer" value="${index}"${index === 0 ? ' checked' : ''}> ${esc(words)}</label>`).join('')}
+      </fieldset>
+      <p class="section-note dialog-note">${esc(CHEER_HINT)}</p>`,
+    onSubmit: (form, api) => {
+      busy(api, 'Sending…');
+      cheer(person.id, Number(form.elements.cheer.value))
+        .then(() => {
+          api.close();
+          onDone?.(person.id);
+          toast('Cheer sent');
+          window.dispatchEvent(new Event('padhai:redraw'));
+        })
+        .catch(error => {
+          busy(api, '');
+          api.showError(error.message);
+        });
+      return false;
+    },
+  });
+
+/** The Cheer button for a person, or "Cheered today" once one was sent. */
+export const cheerButton = (person, { size = 'small', id = '' } = {}) => {
+  const classes = `btn${size ? ` ${size}` : ''}`;
+  const idAttr = id ? ` id="${id}"` : '';
+  return person.cheered
+    ? `<button class="${classes}" type="button"${idAttr} disabled data-testid="cheered">Cheered today</button>`
+    : `<button class="${classes}" type="button"${idAttr} data-cheer="${esc(person.id)}" data-name="${esc(person.name)}">Cheer</button>`;
+};
+
+/** Friends page: the cheers that arrived in the last 7 days. */
+export const cheersSection = cheers =>
+  cheers.length
+    ? `<ul class="cheer-feed" data-testid="cheers">${cheers
+        .map(item => `<li class="cheer-item"><span class="cheer-from">${esc(item.name)}</span><span class="cheer-words">${esc(CHEERS[item.msg])}</span><span class="cheer-when">${esc(ago(item.at))}</span></li>`)
+        .join('')}</ul>`
+    : `<p class="section-note" data-testid="no-cheers">When a friend or groupmate cheers for you, it shows here for a week.</p>`;
+
+/** Open the Cheer window from any [data-cheer] button inside root. */
+export const bindCheers = (root, onDone) =>
+  root.addEventListener('click', event => {
+    const button = event.target.closest('[data-cheer]');
+    if (button) openCheerDialog({ id: button.dataset.cheer, name: button.dataset.name }, onDone);
   });
 
 /** "Delete everything about me", after ticking that it can't be undone. */

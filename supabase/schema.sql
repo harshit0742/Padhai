@@ -132,10 +132,23 @@ create table if not exists public.pd_pokes (
 );
 create index if not exists pd_pokes_b on public.pd_pokes (b, at);
 
+-- Cheers: a sent b one of the app's fixed kind messages (msg is its number, never free text).
+-- One per pair a day; padhai_cheer clears a person's cheers after 30 days.
+create table if not exists public.pd_cheers (
+  a   uuid references public.pd_people on delete cascade,
+  b   uuid references public.pd_people on delete cascade,
+  msg smallint not null check (msg between 0 and 9),
+  day date not null default current_date,
+  at  timestamptz not null default now(),
+  primary key (a, b, day),
+  check (a <> b)
+);
+create index if not exists pd_cheers_b on public.pd_cheers (b, at);
+
 -- 3. Lock-down: row level security on, and every direct privilege taken away
 do $$ declare t text; begin
   foreach t in array array['pd_saves', 'pd_people', 'pd_friends', 'pd_blocks', 'pd_asklog', 'pd_reports',
-                           'pd_groups', 'pd_members', 'pd_items', 'pd_ticks', 'pd_checkins', 'pd_pokes'] loop
+                           'pd_groups', 'pd_members', 'pd_items', 'pd_ticks', 'pd_checkins', 'pd_pokes', 'pd_cheers'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
   end loop;
@@ -245,7 +258,8 @@ create function public.pd_person(o uuid, v uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'id', p.id, 'handle', p.handle, 'name', p.name, 'status', public.pd_status(o, v),
-    'card', c.card, 'at', case when c.card <> '{}'::jsonb then p.card_at end)
+    'card', c.card, 'at', case when c.card <> '{}'::jsonb then p.card_at end,
+    'cheered', exists (select 1 from public.pd_cheers k where k.a = v and k.b = o and k.day = current_date))
   from public.pd_people p, lateral (select public.pd_see(o, v) as card) c
   where p.id = o
 $$;
@@ -316,7 +330,13 @@ begin
     'outgoing', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'handle', x.handle, 'name', x.name) order by f.at desc)
       from public.pd_friends f join public.pd_people x on x.id = f.b where f.a = u and not f.ok), '[]'::jsonb),
     'blocked', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'handle', x.handle, 'name', x.name) order by x.name)
-      from public.pd_blocks k join public.pd_people x on x.id = k.b where k.a = u), '[]'::jsonb)
+      from public.pd_blocks k join public.pd_people x on x.id = k.b where k.a = u), '[]'::jsonb),
+    -- Cheers the caller got in the last 7 days, newest 20, none from across a block
+    'cheers', coalesce((select jsonb_agg(c.item order by c.at desc) from (
+        select jsonb_build_object('id', x.id, 'name', x.name, 'handle', x.handle, 'msg', k.msg, 'at', k.at) as item, k.at
+        from public.pd_cheers k join public.pd_people x on x.id = k.a
+        where k.b = u and k.at > now() - interval '7 days' and not public.pd_wall(k.a, u)
+        order by k.at desc limit 20) c), '[]'::jsonb)
   );
 end $$;
 
@@ -396,6 +416,7 @@ begin
   if p_id = u then raise exception 'You can’t block yourself.'; end if;
   if not exists (select 1 from public.pd_people where id = p_id) then raise exception 'That person isn’t on Padhai any more.'; end if;
   delete from public.pd_friends where (a = u and b = p_id) or (a = p_id and b = u);
+  delete from public.pd_cheers where (a = u and b = p_id) or (a = p_id and b = u);
   insert into public.pd_blocks (a, b) values (u, p_id) on conflict do nothing;
 end $$;
 
@@ -607,7 +628,8 @@ begin
         'checkins', case when public.pd_wall(p.id, u) then '[]'::jsonb else coalesce((
           select jsonb_agg(jsonb_build_object('day', c.day, 'minutes', c.minutes, 'note', c.note) order by c.day desc)
           from public.pd_checkins c where c.uid = p.id and c.day >= current_date - 7), '[]'::jsonb) end,
-        'nudged', exists (select 1 from public.pd_pokes k where k.a = u and k.b = p.id and k.day = current_date))
+        'nudged', exists (select 1 from public.pd_pokes k where k.a = u and k.b = p.id and k.day = current_date),
+        'cheered', exists (select 1 from public.pd_cheers k where k.a = u and k.b = p.id and k.day = current_date))
       order by (m.role = 'owner') desc, (m.role = 'admin') desc, p.name)
       from public.pd_members m join public.pd_people p on p.id = m.uid where m.gid = g.id),
     'items', coalesce((select jsonb_agg(jsonb_build_object(
@@ -772,6 +794,32 @@ begin
     raise exception 'You’ve sent 20 nudges today. Try again tomorrow.';
   end if;
   insert into public.pd_pokes (a, b, gid) values (u, p_uid, p_id);
+end $$;
+
+-- A cheer for a friend or someone in one of your groups: one of the app's five messages
+-- (only its number is stored), once a day each, 30 a day in all
+create function public.padhai_cheer(p_uid uuid, p_msg int)
+returns void language plpgsql security definer set search_path = '' as $$
+declare u uuid;
+begin
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  u := public.pd_me();
+  if p_uid = u then raise exception 'You can’t cheer for yourself.'; end if;
+  if p_msg is null or p_msg < 0 or p_msg > 4 then raise exception 'Choose one of the cheers.'; end if;
+  if not exists (select 1 from public.pd_people where id = p_uid) or public.pd_wall(u, p_uid)
+     or not (public.pd_pals(u, p_uid) or exists (
+       select 1 from public.pd_members x join public.pd_members y on y.gid = x.gid where x.uid = u and y.uid = p_uid)) then
+    raise exception 'You can cheer for your friends and people in your groups.';
+  end if;
+  if exists (select 1 from public.pd_cheers where a = u and b = p_uid and day = current_date) then
+    raise exception 'You’ve already cheered for them today. Try again tomorrow.';
+  end if;
+  if (select count(*) from public.pd_cheers where a = u and day = current_date) >= 30 then
+    raise exception 'You’ve sent 30 cheers today. Try again tomorrow.';
+  end if;
+  -- Their old cheers go, so the table stays small
+  delete from public.pd_cheers where b = p_uid and at < now() - interval '30 days';
+  insert into public.pd_cheers (a, b, msg) values (u, p_uid, p_msg);
 end $$;
 
 -- 7. "Delete everything about me": the profile, friendships, requests, blocks, groups (an owned

@@ -113,6 +113,16 @@ export const checkIn = async (minutes, note) => {
   await rpc('padhai_checkin', { p_day: today(), p_minutes: minutes, p_note: note });
   await changed();
 };
+/** After a cheer from the group page: show it at once, and fetch the group again on the next visit. */
+export const markCheered = (id, uid) => {
+  const known = pages.get(id);
+  if (known?.group) {
+    const members = known.group.members.map(person => (person.id === uid ? { ...person, cheered: true } : person));
+    pages.set(id, { ...known, group: { ...known.group, members } });
+  }
+  version += 1;
+};
+
 export const poke = async (id, uid) => {
   await rpc('padhai_poke', { p_id: id, p_uid: uid });
   await changed();
