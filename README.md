@@ -4,8 +4,9 @@
 
 [![Test](https://github.com/harshit0742/Padhai/actions/workflows/test.yml/badge.svg)](https://github.com/harshit0742/Padhai/actions/workflows/test.yml)
 [![Publish to GitHub Pages](https://github.com/harshit0742/Padhai/actions/workflows/pages.yml/badge.svg)](https://github.com/harshit0742/Padhai/actions/workflows/pages.yml)
+[![Publish to Vercel](https://github.com/harshit0742/Padhai/actions/workflows/vercel.yml/badge.svg)](https://github.com/harshit0742/Padhai/actions/workflows/vercel.yml)
 
-**Live app:** [harshit0742.github.io/Padhai](https://harshit0742.github.io/Padhai/)
+**Live app:** [padhai-virid.vercel.app](https://padhai-virid.vercel.app/) · [harshit0742.github.io/Padhai](https://harshit0742.github.io/Padhai/)
 
 Padhai puts a student's subjects, syllabus, marks, tasks, timetable and focus tools in one place, so they can see exactly where they stand before an exam. It works out grades under each college's own marking scheme and tells you the marks you still need to reach your target.
 
@@ -52,7 +53,7 @@ It runs in any modern browser, installs like an app on phones and laptops, and k
 | Accounts and sync | [Supabase](https://supabase.com) (Postgres with row-level security), called over plain `fetch`. |
 | Calendar | Google Calendar API, read-only. |
 | Tests | Node's built-in test runner, [Playwright](https://playwright.dev), [PGlite](https://pglite.dev) and [axe-core](https://github.com/dequelabs/axe-core). |
-| Hosting | GitHub Pages, published by GitHub Actions only after every test passes. |
+| Hosting | GitHub Pages and Vercel, both published by GitHub Actions only after every test passes. `tools/collect-site.mjs` decides which files are published. |
 
 The app itself has no dependencies. npm is used only to run the tests.
 
@@ -99,7 +100,7 @@ js/                     App code: one module per feature (see js/CLAUDE.md)
   features/             Cross-page features (sync, reminders, focus, friends…)
 supabase/               schema.sql: tables, privacy rules and functions
 tests/                  Unit, database and browser tests, with a mock Supabase
-tools/                  Icon generator
+tools/                  Icon generator; collect-site.mjs gathers the files to publish
 docs/                   Product spec (SPEC.md) and build plan (PLAN.md)
 ```
 
@@ -120,6 +121,23 @@ Padhai works without any setup: everything is saved in the browser. Accounts, fr
 5. From **Project Settings → API Keys**, copy the **Project URL** and the **publishable** key (`sb_publishable_…`) into `SUPABASE_URL` and `SUPABASE_KEY` in `js/config.js`.
 
 Supabase's built-in email sender allows only a few emails an hour. For wider use, add your own email provider under **Authentication → Emails**.
+
+### Publishing to Vercel (optional)
+
+The site is published to GitHub Pages automatically. Vercel is a second address that gets the same files from `.github/workflows/vercel.yml`, also only after the tests pass. The workflow skips until these steps are done.
+
+1. Create a free account at [vercel.com](https://vercel.com). Then run `npx vercel login` and approve the sign-in in the browser.
+2. Create the project and publish once from your own computer:
+   ```bash
+   node tools/collect-site.mjs _deploy
+   cd _deploy
+   npx vercel@69.8.0 deploy --prod
+   ```
+   Answer the questions (project name `padhai`). Vercel prints the address and writes `_deploy/.vercel/project.json`, which holds `orgId` and `projectId`.
+3. Create a token at **vercel.com → Account Settings → Tokens**. In GitHub, go to **Settings → Secrets and variables → Actions** and add three repository secrets: `VERCEL_TOKEN` (the token), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (from `project.json`). Never put the token in the code.
+4. In Supabase, add the Vercel address to **Authentication → URL Configuration → Redirect URLs**. For Google Calendar, add it to the OAuth client's authorised JavaScript origins.
+
+Each address keeps its own data on a device. Signing in syncs the two.
 
 ### Google Calendar (optional)
 

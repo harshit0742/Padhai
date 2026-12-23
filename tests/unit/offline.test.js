@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, statSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installMode } from '../../js/features/install.js';
+import { collectSite } from '../../tools/collect-site.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = file => readFileSync(path.join(ROOT, file), 'utf8');
@@ -14,6 +16,13 @@ const walk = folder =>
   readdirSync(path.join(ROOT, folder)).flatMap(name => {
     const file = `${folder}/${name}`;
     return statSync(path.join(ROOT, file)).isDirectory() ? walk(file) : [file];
+  });
+
+// Every file under an absolute folder, as paths relative to it
+const walk2 = (base, folder = '') =>
+  readdirSync(path.join(base, folder)).flatMap(name => {
+    const file = folder ? `${folder}/${name}` : name;
+    return statSync(path.join(base, file)).isDirectory() ? walk2(base, file) : [file];
   });
 
 test('the service worker keeps every app file, and only files that exist', () => {
@@ -69,11 +78,29 @@ test('install mode: installed, the browser’s offer, iPhone and iPad, or the br
   assert.equal(installMode(), 'manual');
 });
 
-test('the publish workflow copies every file the offline copy needs, and the service worker and manifest themselves', () => {
-  // GitHub Pages gets only what .github/workflows/pages.yml copies into _site
-  const workflow = read('.github/workflows/pages.yml');
-  const copies = [...workflow.matchAll(/^\s*cp (?:-r )?(.+) _site\/(\S*)$/gm)].flatMap(([, sources, into]) => sources.trim().split(/\s+/).map(source => (into ? `${into}${source.split('/').at(-1)}` : source)));
-  const published = file => copies.some(copy => file === copy || file.startsWith(`${copy}/`));
-  const needed = [...listed.filter(file => file !== './'), 'sw.js', 'manifest.webmanifest'];
-  assert.deepEqual(needed.filter(file => !published(file)), [], 'copy these in pages.yml, or the live site is missing them');
+test('the published site has every file the offline copy needs, and nothing private', () => {
+  const target = mkdtempSync(path.join(tmpdir(), 'padhai-site-'));
+  try {
+    collectSite(target, ROOT);
+    const site = walk2(target);
+    const needed = [...listed.filter(file => file !== './'), 'sw.js', 'manifest.webmanifest'];
+    assert.deepEqual(needed.filter(file => !site.includes(file)), [], 'add these to SITE in tools/collect-site.mjs, or the live site is missing them');
+    // Tests, docs, the database schema, tools and settings stay out
+    assert.deepEqual(site.filter(file => /^(tests|docs|supabase|tools|node_modules|\.github|\.claude)\/|CLAUDE|package/.test(file)), []);
+  } finally {
+    rmSync(target, { recursive: true, force: true });
+  }
+  // It never deletes: a folder that already has files in it is refused and left as it was
+  assert.throws(() => collectSite('js', ROOT), /already has files in it/);
+  assert.ok(existsSync(path.join(ROOT, 'js/app.js')));
+});
+
+test('both publish workflows collect the site with the same script', () => {
+  for (const workflow of ['.github/workflows/pages.yml', '.github/workflows/vercel.yml']) {
+    assert.match(read(workflow), /run: node tools\/collect-site\.mjs _site/, workflow);
+    // They publish only after the tests pass on main
+    assert.match(read(workflow), /workflows: \[Test\][\s\S]*conclusion == 'success'/, workflow);
+  }
+  // Vercel's token is a GitHub secret, never written in the repo
+  assert.match(read('.github/workflows/vercel.yml'), /\$\{\{ secrets\.VERCEL_TOKEN \}\}/);
 });

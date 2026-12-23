@@ -1,0 +1,46 @@
+name: Publish to Vercel
+# Publishes the app to Vercel after the Test workflow passes on main, like the GitHub Pages
+# workflow, so a failing commit never reaches friends. Only the files the browser needs are
+# published (tools/collect-site.mjs). Needs three repository secrets (Settings → Secrets and
+# variables → Actions): VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID. Until they're
+# added, this workflow says so and skips.
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One publish at a time; a newer one replaces one still waiting
+concurrency:
+  group: vercel
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The exact commit the tests passed on
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      # The same list of files as the GitHub Pages workflow (tools/collect-site.mjs)
+      - name: Collect the app's files
+        run: node tools/collect-site.mjs _site
+      - name: Publish to Vercel
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::notice::Vercel isn't set up yet: add VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID as repository secrets. Skipped."
+            exit 0
+          fi
+          npx --yes vercel@69.8.0 deploy _site --prod --yes --token "$VERCEL_TOKEN"

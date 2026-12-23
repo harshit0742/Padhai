@@ -31,12 +31,9 @@ jobs:
         with:
           # The exact commit the tests passed on
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      # The same list of files as the Vercel workflow (tools/collect-site.mjs)
       - name: Collect the app's files
-        run: |
-          mkdir -p _site/design
-          cp index.html sw.js manifest.webmanifest _site/
-          cp -r css js icons _site/
-          cp design/themes.css _site/design/
+        run: node tools/collect-site.mjs _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

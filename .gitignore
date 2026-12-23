@@ -4,3 +4,6 @@ test-results/
 playwright-report/
 CLAUDE.local.md
 .DS_Store
+_site/
+.vercel/
+_deploy/
