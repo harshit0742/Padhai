@@ -124,13 +124,22 @@ export const bindReorder = root => {
     if (!drag || event.pointerId !== drag.pointerId) return;
     const { moving, target, item, kind, id } = drag;
     if (moving) {
-      // The press was a drag, so the click that follows it shouldn't open or tick anything
+      // The press was a drag, so the click that follows it shouldn't open or tick anything.
+      // That click comes straight after this pointerup, with no press of its own, so the next
+      // press ends the swallowing (not a timer: on a busy computer a timer can run late and
+      // eat a real click). The timer only tidies up when the browser sends no click at all.
+      const done = () => {
+        root.removeEventListener('click', swallow, { capture: true });
+        root.removeEventListener('pointerdown', done, { capture: true });
+      };
       const swallow = click => {
         click.preventDefault();
         click.stopPropagation();
+        done();
       };
-      root.addEventListener('click', swallow, { capture: true, once: true });
-      setTimeout(() => root.removeEventListener('click', swallow, { capture: true }), 100);
+      root.addEventListener('click', swallow, { capture: true });
+      root.addEventListener('pointerdown', done, { capture: true });
+      setTimeout(done, 1000);
     }
     const ids = siblingsOf(item).map(element => element.dataset.id);
     stop();

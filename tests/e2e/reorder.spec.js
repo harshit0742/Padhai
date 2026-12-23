@@ -160,3 +160,20 @@ test('grips and rename boxes fit on a phone', async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('a click right after a drag still opens the row, however late the page’s timers run', async ({ page }) => {
+  // A busy computer can run timers late: freeze them, so the drag's "swallow the next click" never times out
+  await page.clock.install({ time: new Date('2026-12-16T10:00:00') });
+  await page.clock.pauseAt(new Date('2026-12-16T10:00:01'));
+  await seed(page, own());
+  await page.goto('/#subjects');
+  const library = page.locator('#library .lib-link');
+  const first = await library.nth(0).textContent();
+  await dragTo(page, library.nth(0), library.nth(1));
+  await expect(library.nth(1)).toHaveText(first);
+  // The drop itself opened nothing
+  await expect(page.locator('h1')).toHaveText('Subjects');
+  // A new press is a new click, not the end of the drag
+  await library.nth(0).click();
+  await expect(page.locator('.page')).toHaveAttribute('data-page', 'subject');
+});

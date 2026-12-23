@@ -123,8 +123,9 @@ test('a group’s invite link opens Join a group with the group found; a phone u
   const found = aman.page.getByTestId('join-found');
   await expect(found).toContainText('Exam prep', SERVER_WAIT);
   await dialogButton(aman.page, 'Join group').click();
+  // The toast comes first and fades after a few seconds; the group page may take longer to load
+  await expect(toastWith(aman.page, 'Joined Exam prep')).toBeVisible(SERVER_WAIT);
   await expect(aman.page.locator('h1')).toHaveText('Exam prep', SERVER_WAIT);
-  await expect(toastWith(aman.page, 'Joined Exam prep')).toBeVisible();
   expect(aman.problems).toEqual([]);
   await aman.context.close();
 });
