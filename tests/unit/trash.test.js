@@ -8,16 +8,16 @@ const makeId = () => `e${++counter}`;
 
 const state = () => ({
   terms: [{ id: 'sem1', name: 'Semester 1' }],
-  schemes: [{ id: 'tcet', name: 'TCET' }],
+  schemes: [{ id: 'college', name: 'College' }],
   subjects: [
     {
-      id: 'maths', name: 'Maths', termId: 'sem1', schemeId: 'tcet',
+      id: 'maths', name: 'Maths', termId: 'sem1', schemeId: 'college',
       chapters: [
         { id: 'u1', title: 'Unit 1', topics: [{ id: 'm1', title: 'Matrices' }, { id: 'm2', title: 'Rank' }] },
         { id: 'u2', title: 'Unit 2', topics: [] },
       ],
     },
-    { id: 'phy', name: 'Physics', termId: 'sem1', schemeId: 'tcet', chapters: [] },
+    { id: 'phy', name: 'Physics', termId: 'sem1', schemeId: 'college', chapters: [] },
   ],
   tasks: [{ id: 't1', title: 'Solve 10 problems', kind: 'task', subjectId: 'maths' }, { id: 't2', title: 'Maths IE', kind: 'exam', subjectId: 'maths' }, { id: 'ex-task-1', title: 'Example' }],
   notes: [{ id: 'n1', title: '', body: 'Formulas for\nrank' }],

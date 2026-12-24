@@ -214,14 +214,14 @@ for (const theme of ['dusk', 'plum']) {
     test(`account screens fit at ${width} px in ${theme}`, async ({ page }) => {
       const server = fakeSupabase();
       await server.attach(page);
-      server.addUser('a-rather-long-email-address@tcetmumbai.in', 'correct-horse');
+      server.addUser('a-rather-long-email-address@college-mail.example', 'correct-horse');
       const state = own();
       state.prefs.theme = theme;
       await seed(page, state);
       await page.setViewportSize({ width, height: 860 });
       await page.goto('/#settings');
       await page.locator('#account-sign-in').click();
-      await page.locator('#account-email').fill('a-rather-long-email-address@tcetmumbai.in');
+      await page.locator('#account-email').fill('a-rather-long-email-address@college-mail.example');
       await page.locator('#account-password').fill('nope');
       await dialogButton(page, 'Sign in').click();
       await expect(page.locator('dialog[open] .dialog-error')).toBeVisible();

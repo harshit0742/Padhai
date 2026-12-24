@@ -95,7 +95,7 @@ test('the editor explains mistakes next to the field', async ({ page }) => {
   await dialog(page).getByRole('button', { name: 'Add scheme' }).click();
   await expect(dialog(page).locator('#scheme-name-error')).toHaveText('Give the scheme a name.');
   await expect(dialog(page).locator('#scheme-name')).toBeFocused();
-  await dialog(page).locator('#scheme-name').fill('TCET with viva');
+  await dialog(page).locator('#scheme-name').fill('Theory with viva');
   await dialog(page).locator('#scheme-part-0-max').fill('0');
   await dialog(page).getByRole('button', { name: 'Add scheme' }).click();
   await expect(dialog(page).locator('#scheme-part-0-max-error')).toHaveText('Enter marks from 1 to 1000.');
@@ -105,7 +105,7 @@ test('the editor explains mistakes next to the field', async ({ page }) => {
   await dialog(page).getByRole('button', { name: 'Remove exam 2' }).click();
   await expect(dialog(page).getByRole('button', { name: 'Remove exam 1' })).toBeDisabled();
   await dialog(page).getByRole('button', { name: 'Add scheme' }).click();
-  await expect(page.locator('.scheme-item', { hasText: 'TCET with viva' })).toContainText('Coursework · not used');
+  await expect(page.locator('.scheme-item', { hasText: 'Theory with viva' })).toContainText('Coursework · not used');
 });
 
 test('a scheme in use cannot be deleted; an unused one can', async ({ page }) => {

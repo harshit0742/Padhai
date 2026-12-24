@@ -1,6 +1,6 @@
 # Padhai
 
-Padhai is a calm "student OS" built by Harshit Jaiswal, a first-year Computer Engineering student at TCET Mumbai who also studies the IIT Madras BS online. It holds subjects and syllabus, marks under each college's own marking scheme, the marks still needed for a target, tasks, a timetable, focus tools, and friends and study groups for accountability. He and his friends will use it every day.
+Padhai is a calm "student OS" built by Harshit Jaiswal for any learner: at school, at college or learning on their own. It holds subjects and syllabus, marks under each college's own marking scheme, the marks still needed for a target, tasks, a timetable, focus tools, and friends and study groups for accountability. He and his friends will use it every day.
 
 This is **v2, rebuilt from scratch**, one phase at a time.
 

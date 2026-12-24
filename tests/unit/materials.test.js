@@ -72,7 +72,7 @@ test('safeUrl allows only web addresses, and adds https:// to bare ones', () => 
 test('resources guess their kind and show their host', () => {
   assert.equal(guessKind('https://www.youtube.com/watch?v=abc'), 'video');
   assert.equal(guessKind('https://youtu.be/abc'), 'video');
-  assert.equal(guessKind('https://tcetmumbai.in/syllabus/FE.PDF'), 'pdf');
+  assert.equal(guessKind('https://college.example/syllabus/FE.PDF'), 'pdf');
   assert.equal(guessKind('https://en.wikipedia.org/wiki/Matrix'), 'site');
   assert.equal(hostOf('https://www.youtube.com/watch'), 'youtube.com');
   const resource = makeResource({ url: 'youtube.com/watch?v=1', title: '' }, 'r');

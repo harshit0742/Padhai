@@ -97,7 +97,7 @@ test('example classes are valid, linked to real subjects and never clash', async
 
 test('every example subject is general: no college, board or exam of its own', () => {
   const text = JSON.stringify(state);
-  assert.doesNotMatch(text, /engineering|IIT|TCET|Mumbai|\bISE\b|End sem|SGPA|semester|JEE|NEET|CBSE/i);
+  assert.doesNotMatch(text, /engineering|IIT|Mumbai|\bISE\b|End sem|SGPA|semester|JEE|NEET|CBSE/i);
   // Two kinds of learner: a term of classes, and something learned alone
   assert.deepEqual(state.terms.map(term => [term.name, state.subjects.filter(subject => subject.termId === term.id).length]), [['This term', 5], ['Learning on my own', 2]]);
 });

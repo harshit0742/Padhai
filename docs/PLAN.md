@@ -70,7 +70,7 @@ Phase 0 deferred: the animated glassy brand mark and drawn banner scenes (Phase 
 
 Phase 1 deferred: drag-to-reorder (up and down buttons work now, drag comes in Phase 8), Home's progress rings (Phase 3, when Home is built), and each subject's current percentage (Phase 2, with marks). Example data arrived here rather than in Phase 8, so first visits never look empty.
 
-Phase 2 deferred: personal goals (a list of your own goals, Phase 3 with Tasks), typing your own grade rows (waiting on TCET's official table; the three preset tables and any custom table already saved are kept), and a per-subject trend chart on the subject page (the Goals chart can show one subject). The formula calculator moved into step A because the IIT Madras presets need it.
+Phase 2 deferred: personal goals (a list of your own goals, Phase 3 with Tasks), typing your own grade rows (waiting on an official college table; the three preset tables and any custom table already saved are kept), and a per-subject trend chart on the subject page (the Goals chart can show one subject). The formula calculator moved into step A because the IIT Madras presets need it.
 
 Phase 4 deferred: a Google Client ID in `js/config.js` (Harshit's Google Cloud setup, see the README; until then the panel explains the calendar-file route), and writing classes into Google Calendar directly (Padhai only reads; the timetable file covers adding classes). Google's sign-in script loads only when Connect is pressed. The week view became a row per day instead of seven columns, which were too narrow in the page width.
 

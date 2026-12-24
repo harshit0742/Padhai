@@ -27,7 +27,7 @@ Write a plan of at most about 20 lines:
 ## 3. Build
 - Follow `js/CLAUDE.md` (one module per feature, pages render from state, writes go through `edit()`).
 - Read the `padhai-design-system` skill before any UI work, and the `padhai-data-migration` skill before changing saved data. For backend work, use `padhai-supabase-change`.
-- Use the realistic sample data from the spec (TCET-style subjects, ISE/IE/End sem marks) so screens look real.
+- Use realistic sample data so screens look real: the general example in `js/features/example.js`, and `tests/engineering-state.js` in tests.
 
 ## 4. Test and look
 - Add tests in `tests/unit/` and `tests/e2e/`, then run `npm test` until it's fully green.

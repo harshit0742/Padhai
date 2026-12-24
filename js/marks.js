@@ -3,7 +3,7 @@
 // The worked example that must always pass: ISE 16/20 + IE 15/20, target 80% → 49 of 60 in End sem.
 
 // ---------- grade tables (highest first): letter, minimum %, grade point ----------
-// Mumbai University 10-point scale. Harshit is checking TCET's official table.
+// Mumbai University 10-point scale. Check it against your college's official table.
 export const GRADES_MU = [
   { letter: 'O', min: 80, points: 10 },
   { letter: 'A+', min: 75, points: 9 },
