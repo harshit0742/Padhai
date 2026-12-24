@@ -4,21 +4,21 @@
 
 ## Role and goal
 
-You are a senior product designer and front-end engineer. Build **Padhai**, a calm "student operating system" where a college student keeps all of their studies in one place: their subjects and syllabus, exam marks under their own college's marking scheme, the marks they still need to reach a target, daily to-dos, their weekly timetable, focus sessions, and friends who keep them accountable.
+You are a senior product designer and front-end engineer. Build **Padhai**, a calm "student operating system" where a learner keeps all of their studies in one place: their subjects and syllabus, exam marks under their own school's or college's marking scheme, the marks they still need to reach a target, daily to-dos, their weekly timetable, focus sessions, and friends who keep them accountable.
 
 It must feel like a polished product, not a student project. Every screen needs a clear purpose, helpful empty states and plain-English copy. It must work fully offline on one device with no account, and an optional account adds sync across devices plus friends and study groups.
 
 ## Who it is for
 
-The first user is a first-year Computer Engineering student at an Indian engineering college (University of Mumbai pattern) who is also doing an online degree on the side. He studies with a group of friends and wants to use Padhai with them every day.
+Padhai is for any learner: at school, at college, preparing for an entrance exam, or learning on their own, sometimes more than one of these at once. They may study alone or with a group of friends, and they use Padhai every day.
 
 It has to solve these problems:
 
-- Marks are spread across internal exams, term work and end-semester exams, each with different weights, so the student never knows where he stands.
-- He can't easily answer "what do I need in the end-sem to get my target?"
+- Marks are spread across internal exams, term work and end-semester exams, each with different weights, so students never know where they stand.
+- They can't easily answer "what do I need in the end-sem to get my target?"
 - Syllabus progress, deadlines and the timetable live in separate apps.
 - Studying alone makes it easy to slack, so friends should see progress and nudge each other, without exposing anything private.
-- Deadlines sneak up, so the app has to warn him in good time.
+- Deadlines sneak up, so the app has to warn them in good time.
 
 ## Technical constraints
 
@@ -90,7 +90,7 @@ Pages and what each is for:
 
 ## Subjects, syllabus, marks and targets
 
-This is the heart of Padhai: the student always knows where he stands and exactly what he still needs.
+This is the heart of Padhai: students always know where they stand and exactly what they still need.
 
 **Terms and subjects**
 
