@@ -59,12 +59,12 @@ test('every example subject uses a real scheme, and every mark fits its part', (
   }
 });
 
-test('example Maths shows the worked example: 49 of 60 needed in End sem', () => {
+test('example Mathematics shows the marks still needed: 41 of 50 in the final', () => {
   const maths = state.subjects.find(subject => subject.id === 'ex-maths');
   const scheme = state.schemes.find(item => item.id === maths.schemeId);
   const result = evaluate(scheme, maths.scores, maths.target);
   assert.equal(result.needed.status, 'reachable');
-  assert.deepEqual(result.needed.parts.map(({ part, marks }) => [part.name, marks, part.max]), [['End sem', 49, 60]]);
+  assert.deepEqual(result.needed.parts.map(({ part, marks }) => [part.name, marks, part.max]), [['Final exam', 41, 50]]);
 });
 
 test('example tasks are dated from today, and use real subjects', () => {
@@ -93,6 +93,19 @@ test('example classes are valid, linked to real subjects and never clash', async
   }
   assert.deepEqual(state.ev.map(event => event.date), ['2026-12-17', '2026-12-22']);
   assert.ok(state.ev.every(event => event.uid.startsWith('ex-')));
+});
+
+test('every example subject is general: no college, board or exam of its own', () => {
+  const text = JSON.stringify(state);
+  assert.doesNotMatch(text, /engineering|IIT|TCET|Mumbai|\bISE\b|End sem|SGPA|semester|JEE|NEET|CBSE/i);
+  // Two kinds of learner: a term of classes, and something learned alone
+  assert.deepEqual(state.terms.map(term => [term.name, state.subjects.filter(subject => subject.termId === term.id).length]), [['This term', 5], ['Learning on my own', 2]]);
+});
+
+test('the engineering state for tests is still a valid save', async () => {
+  const { exampleState: engineeringState } = await import('../engineering-state.js');
+  const save = engineeringState();
+  assert.deepEqual(migrate(structuredClone(save)), save);
 });
 
 test('example cards, notes, links and books are valid and linked to real subjects', async () => {

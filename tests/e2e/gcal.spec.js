@@ -1,5 +1,5 @@
 import { test, expect, seed, saved } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 // Google is never contacted: config.js gets a pretend Client ID, Google's sign-in script is
 // replaced by a stand-in, and the Calendar API answers come from these routes.

@@ -1,5 +1,5 @@
 import { test, expect, seed } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 import { fakeSupabase, SUPABASE_KEY } from '../mocks/supabase.js';
 
 // Supabase is never contacted: tests/mocks/supabase.js answers instead.

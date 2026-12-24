@@ -1,5 +1,5 @@
 import { test, expect, seed, saved } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 // Wednesday 16 December 2026 at 10 am
 const NOW = new Date('2026-12-16T10:00:00');
@@ -100,7 +100,7 @@ test('a first visit shows the example tasks on Home', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('example-strip')).toBeVisible();
   await expect(page.getByTestId('today-count')).toHaveText('1 of 4 done');
-  await expect(page.getByTestId('home-exam').first()).toContainText('Engineering Mechanics IE');
+  await expect(page.getByTestId('home-exam').first()).toContainText('Science midterm');
 });
 
 test('an empty Home invites you to add a task', async ({ page }) => {

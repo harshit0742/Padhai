@@ -1,5 +1,5 @@
 import { test, expect, seed } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 // The example data in a chosen theme, so layouts are checked with real-looking content
 const exampleIn = theme => ({ ...exampleState(), prefs: { ...exampleState().prefs, theme } });

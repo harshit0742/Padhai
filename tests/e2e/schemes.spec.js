@@ -105,7 +105,7 @@ test('the editor explains mistakes next to the field', async ({ page }) => {
   await dialog(page).getByRole('button', { name: 'Remove exam 2' }).click();
   await expect(dialog(page).getByRole('button', { name: 'Remove exam 1' })).toBeDisabled();
   await dialog(page).getByRole('button', { name: 'Add scheme' }).click();
-  await expect(page.locator('.scheme-item', { hasText: 'TCET with viva' })).toContainText('ISE · not used');
+  await expect(page.locator('.scheme-item', { hasText: 'TCET with viva' })).toContainText('Coursework · not used');
 });
 
 test('a scheme in use cannot be deleted; an unused one can', async ({ page }) => {

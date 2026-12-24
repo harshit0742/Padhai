@@ -27,20 +27,20 @@ test.describe('first visit', () => {
     await page.goto('/#subjects');
     await expect(page.getByTestId('example-strip')).toContainText('These are example subjects');
     await expect(cards(page)).toHaveCount(5);
-    await expect(cards(page).first()).toContainText('Engineering Mathematics-I');
+    await expect(cards(page).first()).toContainText('Mathematics');
     await expect(cards(page).first()).toContainText('3 of 10 topics done · 30%');
     await expect(cards(page).first().getByRole('progressbar')).toHaveAttribute('aria-valuenow', '30');
     // Nothing is saved until the student changes something
     expect(await page.evaluate(() => localStorage.getItem('padhai-v2'))).toBeNull();
   });
 
-  test('the term picker switches to the online degree', async ({ page }) => {
+  test('the term picker switches to the other example term', async ({ page }) => {
     await page.goto('/#subjects');
-    await page.locator('#term-select').selectOption({ label: 'Online degree' });
-    await expect(cards(page)).toHaveCount(4);
-    await expect(page.locator('#term-select')).toHaveValue('ex-iitm');
+    await page.locator('#term-select').selectOption({ label: 'Learning on my own' });
+    await expect(cards(page)).toHaveCount(2);
+    await expect(page.locator('#term-select')).toHaveValue('ex-own');
     await page.reload();
-    await expect(cards(page)).toHaveCount(4);
+    await expect(cards(page)).toHaveCount(2);
     await expect(page.getByTestId('example-strip')).toBeVisible();
   });
 

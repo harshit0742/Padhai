@@ -1,5 +1,5 @@
 import { test, expect, seed } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 // Drafts in the new task, exam and note windows (kept on this device only), and What's new in Help.
 const own = () => ({ ...exampleState(new Date('2026-12-16T10:00:00')), example: false });

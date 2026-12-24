@@ -1,5 +1,5 @@
 import { test, expect, seed, saved } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 // Wednesday 16 December 2026. Three example cards are due today.
 const NOW = new Date('2026-12-16T10:00:00');

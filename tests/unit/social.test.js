@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHEERS, ago, buildCard, checkHandle, checkName, cheerText, cleanHandle, readCard, readCheers, readShare, sharesAnything, streakOf, summaryLine, visibleTo } from '../../js/social.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 import { migrate } from '../../js/store.js';
 
 // Wednesday 16 December 2026; its week runs Monday 14 to Sunday 20

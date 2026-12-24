@@ -186,7 +186,7 @@ This is the heart of Padhai: the student always knows where he stands and exactl
 
 ## Onboarding, help and polish
 
-- **First visit.** Show example subjects and marks so the app never looks empty, with a strip saying "These are example subjects and marks. Try anything." plus **Start with my own** and **Sign in**.
+- **First visit.** Show example subjects and marks that suit any learner (not one college or exam) so the app never looks empty, with a strip saying "These are example subjects and marks. Try anything." plus **Start with my own** and **Sign in**.
 - **Guided setup** in 6 short steps: your name, term, marking scheme, subjects, chapters, theme. Every step can be skipped and reopened from Settings.
 - **Tour.** A spotlight tour of the sidebar, the main button, search and the + button.
 - **Help everywhere.** Each page has a one-line help strip and one clear primary button in the same spot (for example Timetable → Add class). A full user manual under Help covers every feature, with tips, and a "What's new" list after updates.

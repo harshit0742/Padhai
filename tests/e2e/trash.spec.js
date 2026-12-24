@@ -1,5 +1,5 @@
 import { test, expect, seed, saved } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 // Settings → Recently deleted: what you delete waits 30 days and can be restored
 const NOW = new Date('2026-12-16T10:00:00');

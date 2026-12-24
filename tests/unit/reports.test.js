@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildReport, recentActivity, standingOf, weekOf } from '../../js/reports.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 // Wednesday 16 December 2026: the week is Monday 14 to Sunday 20
 const state = exampleState(new Date(2026, 11, 16, 10));

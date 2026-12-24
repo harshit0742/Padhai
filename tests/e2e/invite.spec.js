@@ -1,5 +1,5 @@
 import { test, expect, seed, secondDevice } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 import { fakeSupabase } from '../mocks/supabase.js';
 
 // Invite links between Riya (`page`) and Aman (a second browser) on one fake Supabase.

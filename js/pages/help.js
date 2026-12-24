@@ -27,7 +27,7 @@ const GUIDE = [
   ['Marking schemes and grades', `<p>Every college, board and exam counts marks differently, so each subject has a marking scheme.</p>
     <ol>
     <li>Go to <b>Settings</b>, then <b>Grading system</b>, and press <b>Add a scheme</b>.</li>
-    <li>Under <b>Start from</b>, pick the closest one: engineering, IIT Madras, school boards (80 + 20 or 70 + 30), JEE Main, JEE Advanced, NEET UG, CAT, GATE, UPSC, or a CA paper group.</li>
+    <li>Under <b>Start from</b>, pick the closest one: coursework with a midterm and final, engineering, IIT Madras, school boards (80 + 20 or 70 + 30), JEE Main, JEE Advanced, NEET UG, CAT, GATE, UPSC, or a CA paper group.</li>
     <li>Change the exams, their marks and their weightage (how much each one counts). <b>Use a formula</b> covers rules like “the better of two quizzes”.</li>
     <li>Choose the grades: a college or CBSE table, CA’s pass at 50%, or no grades.</li></ol>
     <p>To use a scheme, open the subject and press <b>Edit subject</b>. The <b>Marking scheme</b> list includes the whole library, so you can pick one there too.</p>

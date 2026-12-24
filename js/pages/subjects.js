@@ -5,7 +5,7 @@ import { icon } from '../icons.js';
 import { progress } from '../chapters.js';
 import { currentTerm, formatTarget, openTermDialog, termOptions, termSelect } from '../features/terms.js';
 import { schemeOptions } from '../features/marks-ui.js';
-import { adoptScheme, libraryScheme } from '../marks.js';
+import { DEFAULT_SCHEME, adoptScheme, libraryScheme } from '../marks.js';
 import { subjectTile } from '../features/subject-card.js';
 import { bindReorder } from '../features/reorder.js';
 
@@ -30,7 +30,7 @@ const emptyState = term => `
   </section>`;
 
 const subjectForm = (subject, state) => `
-  ${field({ id: 'subject-name', name: 'name', label: 'Name', value: subject.name, attrs: 'maxlength="80" placeholder="Engineering Mathematics-I"' })}
+  ${field({ id: 'subject-name', name: 'name', label: 'Name', value: subject.name, attrs: 'maxlength="80" placeholder="Mathematics"' })}
   <fieldset class="field">
     <legend>Colour</legend>
     <div class="hue-picker">
@@ -89,7 +89,7 @@ export const openSubjectDialog = (subjectId, { afterDelete } = {}) => {
     target: term.kind === 'pct' ? term.target : 75,
     termId: term.id,
     // A new subject starts with the scheme of the last subject in this term
-    schemeId: S.subjects.filter(item => item.termId === term.id).at(-1)?.schemeId ?? 'eng-theory',
+    schemeId: S.subjects.filter(item => item.termId === term.id).at(-1)?.schemeId ?? DEFAULT_SCHEME,
   };
   dialog({
     title: existing ? 'Edit subject' : 'Add subject',

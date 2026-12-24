@@ -73,7 +73,7 @@ export const openCardDialog = ({ cardId, subjectId = null } = {}) => {
     deleteLabel: 'Delete card',
     body: `
       ${subjectField('card-subject', start.subjectId)}
-      ${textArea({ id: 'card-front', name: 'front', label: 'Front', value: start.front, max: MAX_SIDE, placeholder: 'Rank of a matrix' })}
+      ${textArea({ id: 'card-front', name: 'front', label: 'Front', value: start.front, max: MAX_SIDE, placeholder: 'Pythagoras’ theorem' })}
       ${textArea({ id: 'card-back', name: 'back', label: 'Back', value: start.back, max: MAX_SIDE, placeholder: 'The largest number of linearly independent rows' })}`,
     onSubmit: form => {
       const values = { subjectId: form.elements.subjectId.value, front: form.elements.front.value, back: form.elements.back.value };
@@ -152,7 +152,7 @@ export const openResourceDialog = ({ resourceId, subjectId = null } = {}) => {
     deleteLabel: 'Delete link',
     body: `
       ${field({ id: 'res-url', name: 'url', label: 'Link', type: 'url', value: start.url, attrs: 'placeholder="https://www.youtube.com/watch?v=…" inputmode="url"' })}
-      ${field({ id: 'res-title', name: 'title', label: 'Title (optional)', value: start.title, attrs: `maxlength="${MAX_RESOURCE_TITLE}" placeholder="Rank of a matrix, explained"` })}
+      ${field({ id: 'res-title', name: 'title', label: 'Title (optional)', value: start.title, attrs: `maxlength="${MAX_RESOURCE_TITLE}" placeholder="Percentages, explained"` })}
       ${subjectField('res-subject', start.subjectId)}
       <div class="field">
         <label for="res-kind">Kind</label>
@@ -211,7 +211,7 @@ export const openBookDialog = ({ bookId, status = 'want' } = {}) => {
     submitLabel: existing ? 'Save' : 'Add book',
     deleteLabel: 'Delete book',
     body: `
-      ${field({ id: 'book-title', name: 'title', label: 'Title', value: start.title, attrs: `maxlength="${MAX_BOOK_TEXT}" placeholder="Higher Engineering Mathematics"` })}
+      ${field({ id: 'book-title', name: 'title', label: 'Title', value: start.title, attrs: `maxlength="${MAX_BOOK_TEXT}" placeholder="Sapiens"` })}
       ${field({ id: 'book-author', name: 'author', label: 'Author (optional)', value: start.author, attrs: `maxlength="${MAX_BOOK_TEXT}" placeholder="B. S. Grewal"` })}
       ${subjectField('book-subject', start.subjectId)}
       <div class="field">

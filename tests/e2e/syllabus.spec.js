@@ -193,7 +193,7 @@ test.describe('Syllabus page', () => {
   test('lists every subject in the term with its chapters and topics', async ({ page }) => {
     await page.goto('/#syllabus');
     await expect(page.getByTestId('syllabus-subject')).toHaveCount(5);
-    await expect(page.getByTestId('syllabus-subject').first()).toContainText('Complex Numbers');
+    await expect(page.getByTestId('syllabus-subject').first()).toContainText('Algebra');
     // No reorder buttons here: that happens on the subject page
     await expect(page.locator('main [data-action=chapter-up]')).toHaveCount(0);
   });
@@ -202,20 +202,20 @@ test.describe('Syllabus page', () => {
     await page.goto('/#syllabus');
     await page.locator('#filter-revise').click();
     await expect(page.locator('#filter-revise')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('main .topic-title')).toHaveText(["Euler's theorem on homogeneous functions"]);
-    await page.getByLabel("Status of Euler's theorem on homogeneous functions").selectOption('done');
+    await expect(page.locator('main .topic-title')).toHaveText(['Factorising']);
+    await page.getByLabel('Status of Factorising').selectOption('done');
     await expect(page.getByTestId('syllabus-none')).toHaveText('No topics are revision needed right now.');
     await page.locator('#filter-done').click();
-    await expect(page.locator('main .topic-title')).toContainText(["Euler's theorem on homogeneous functions"]);
+    await expect(page.locator('main .topic-title')).toContainText(['Factorising']);
     // Finished chapters without topics show under Completed too
-    await expect(page.locator('main .chapter-title')).toContainText(['Atomic and Molecular Structure']);
+    await expect(page.locator('main .chapter-title')).toContainText(['Grammar and punctuation']);
   });
 
   test('follows the term picker', async ({ page }) => {
     await page.goto('/#syllabus');
-    await page.locator('#term-select').selectOption({ label: 'Online degree' });
-    await expect(page.getByTestId('syllabus-subject')).toHaveCount(4);
-    await expect(page.getByTestId('syllabus-subject').first()).toContainText('No chapters yet');
+    await page.locator('#term-select').selectOption({ label: 'Learning on my own' });
+    await expect(page.getByTestId('syllabus-subject')).toHaveCount(2);
+    await expect(page.getByTestId('syllabus-subject').first()).toContainText('Ordering food');
   });
 });
 
@@ -225,30 +225,30 @@ test.describe('sidebar Library', () => {
     const library = page.locator('#library');
     await expect(library.locator('.lib-link')).toHaveCount(5);
     await expect(library.locator('.lib-chapters').first()).toBeHidden();
-    await library.getByRole('button', { name: 'Show chapters of Engineering Mathematics-I' }).click();
-    await expect(library.getByRole('button', { name: 'Hide chapters of Engineering Mathematics-I' })).toBeFocused();
-    await expect(library.locator('.lib-chapters').first()).toContainText('Complex Numbers');
-    await library.getByRole('link', { name: /Logarithm of complex numbers/ }).click();
-    await expect(page.locator('h1')).toHaveText('Logarithm of complex numbers');
-    await expect(library.getByRole('link', { name: /Logarithm of complex numbers/ })).toHaveAttribute('aria-current', 'page');
+    await library.getByRole('button', { name: 'Show chapters of Mathematics' }).click();
+    await expect(library.getByRole('button', { name: 'Hide chapters of Mathematics' })).toBeFocused();
+    await expect(library.locator('.lib-chapters').first()).toContainText('Algebra');
+    await library.getByRole('link', { name: /Quadratic equations/ }).click();
+    await expect(page.locator('h1')).toHaveText('Quadratic equations');
+    await expect(library.getByRole('link', { name: /Quadratic equations/ })).toHaveAttribute('aria-current', 'page');
   });
 
   test('the subject you are on opens by itself, and the list follows the term', async ({ page }) => {
-    await page.goto('/#subject/ex-physics');
-    await expect(page.locator('#lib-ex-physics')).toBeVisible();
-    await expect(page.locator('#library .lib-link[aria-current=page]')).toHaveText('Engineering Physics-I');
+    await page.goto('/#subject/ex-science');
+    await expect(page.locator('#lib-ex-science')).toBeVisible();
+    await expect(page.locator('#library .lib-link[aria-current=page]')).toHaveText('Science');
     // The term picker is on the term pages now, not in the sidebar
     await page.goto('/#subjects');
-    await page.locator('#term-select').selectOption({ label: 'Online degree' });
-    await expect(page.locator('#library .lib-link')).toHaveCount(4);
+    await page.locator('#term-select').selectOption({ label: 'Learning on my own' });
+    await expect(page.locator('#library .lib-link')).toHaveCount(2);
   });
 
   test('on a phone, picking a topic in the menu closes it', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/#subject/ex-maths');
     await page.locator('#menu-btn').click();
-    await page.locator('#library').getByRole('link', { name: /Rank of a matrix/ }).click();
-    await expect(page.locator('h1')).toHaveText('Rank of a matrix');
+    await page.locator('#library').getByRole('link', { name: /Pythagoras/ }).click();
+    await expect(page.locator('h1')).toHaveText('Pythagoras’ theorem');
     await expect(page.locator('#sidebar')).toBeHidden();
   });
 });

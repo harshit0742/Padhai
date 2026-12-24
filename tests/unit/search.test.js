@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { kindLabel, searchIndex, searchItems } from '../../js/search.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 const state = exampleState(new Date(2026, 11, 16, 10));
 const index = searchIndex(state, [{ route: 'reports', title: 'Reports' }]);

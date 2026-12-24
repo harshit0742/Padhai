@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, seed, saved } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 // Settings → Text and banner, and Your data: Back up, Restore, Clear everything
 const NOW = new Date('2026-12-16T10:00:00');

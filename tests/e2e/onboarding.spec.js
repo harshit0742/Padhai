@@ -133,12 +133,12 @@ test('with your own subjects, setup says so and adds a new term beside them', as
   await page.locator('#setup-term').fill('Semester 2');
   await page.locator('#setup-next').click();
   await page.locator('#setup-skip').click();
-  await page.locator('#setup-subjects').fill('Engineering Mathematics-II');
+  await page.locator('#setup-subjects').fill('Economics');
   for (let i = 0; i < 3; i += 1) await page.locator('#setup-next').click();
   const state = await saved(page);
   expect(state.terms.map(term => term.name)).toContain('Semester 2');
   expect(state.subjects.filter(subject => subject.id.startsWith('ex-')).length).toBe(own().subjects.length);
-  expect(state.subjects.at(-1)).toMatchObject({ name: 'Engineering Mathematics-II', schemeId: 'eng-theory' });
+  expect(state.subjects.at(-1)).toMatchObject({ name: 'Economics', schemeId: 'blank' });
 });
 
 test('the tour: Next, Back, Done; Esc ends it and focus goes back', async ({ page }) => {

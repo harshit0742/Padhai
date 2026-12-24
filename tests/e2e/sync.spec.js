@@ -1,5 +1,5 @@
 import { test, expect, seed, saved, secondDevice } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 import { fakeSupabase, userId } from '../mocks/supabase.js';
 
 // Two devices on one account: `page` is the laptop, and phone() opens a second browser with

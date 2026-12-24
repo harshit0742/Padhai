@@ -9,7 +9,7 @@
 | `db/` | Supabase functions and privacy rules: `db.js` starts PGlite (local Postgres) with stand-ins for Supabase's roles, `auth.users` and `auth.uid()`, then loads the real `supabase/schema.sql`; `as()` and `call()` run SQL as a chosen user or as anon | `node --test` (`npm run test:db`) |
 | `mocks/` | `supabase.js`: a fake Supabase (accounts with email confirmation and uuid ids, `userId(n)`) that several pages can share, so one test can play two devices or two friends. Sync functions are copied in JavaScript (look at `server.saves`); every other `padhai_` function runs the real `schema.sql` in PGlite, started on first use. `server.attach(page)` also points `config.js` at it. `secondDevice(browser, server, state)` in `e2e/fixtures.js` opens another browser | — |
 
-`serve.mjs` is the tiny static server behind `npm run serve` and Playwright's `webServer`. `e2e/fixtures.js` gives every spec a `page` that fails on console errors, blocks the real internet (Google Fonts get an empty stylesheet) and skips onboarding, plus `seed(page, state)` and `saved(page)`. Import `test` and `expect` from there, not from `@playwright/test`.
+`serve.mjs` is the tiny static server behind `npm run serve` and Playwright's `webServer`. `e2e/fixtures.js` gives every spec a `page` that fails on console errors, blocks the real internet (Google Fonts get an empty stylesheet) and skips onboarding, plus `seed(page, state)` and `saved(page)`. Import `test` and `expect` from there, not from `@playwright/test`. `engineering-state.js` is a realistic, busy save (an engineering semester and an IIT Madras BS term) for tests that need data; a first visit shows the app's own general example instead.
 
 ## Rules for tests
 

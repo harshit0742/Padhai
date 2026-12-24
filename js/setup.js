@@ -3,7 +3,7 @@
 // It never deletes anything: example data is cleared by the caller (dropExample), and a
 // student with their own data gets a new term beside what they already have.
 import { parseChapters } from './chapters.js';
-import { adoptScheme, libraryScheme } from './marks.js';
+import { DEFAULT_SCHEME, adoptScheme, libraryScheme } from './marks.js';
 import { THEMES } from './theme.js';
 
 export const SETUP_STEPS = ['name', 'term', 'scheme', 'subjects', 'chapters', 'theme'];
@@ -14,13 +14,13 @@ const MAX_SUBJECT = 80;
 const MAX_CHAPTER_TEXT = 5000;
 const HUE_COUNT = 6;
 
-/** Answers to start from: the student's name if known, then the usual first-year defaults. */
+/** Answers to start from: the student's name if known, then defaults that suit any course. */
 export const freshAnswers = (state = { prefs: {} }) => ({
   name: String(state.prefs?.name ?? ''),
   termName: 'Semester 1',
   termKind: 'pct',
   target: 75,
-  schemeId: 'eng-theory',
+  schemeId: DEFAULT_SCHEME,
   subjects: '',
   chapters: [],
   theme: state.prefs?.theme ?? 'auto',
@@ -75,8 +75,8 @@ export const applySetup = (state, answers, makeId) => {
   state.prefs.termId = term.id;
   added.termName = termName;
 
-  // The scheme: the one picked (copied in from the library if needed), else the usual one
-  const wanted = answered(answers, 'scheme') && libraryScheme(answers.schemeId) ? answers.schemeId : 'eng-theory';
+  // The scheme: the one picked (copied in from the library if needed), else one exam out of 100
+  const wanted = answered(answers, 'scheme') && libraryScheme(answers.schemeId) ? answers.schemeId : DEFAULT_SCHEME;
   const schemeId = adoptScheme(state, wanted) ?? state.schemes[0].id;
 
   const subjectTarget = term.kind === 'pct' ? term.target : 75;

@@ -87,7 +87,7 @@ export default {
       ? `<div class="exam-list">${subjects.map(subject => subjectMarks(subject, state)).join('')}</div>${schemeList(state)}`
       : `<section class="card empty-state" data-testid="exams-empty">
           ${illustration()}
-          <p class="empty-text">Enter your ISE, IE and End sem marks and see exactly where you stand.</p>
+          <p class="empty-text">Enter your marks as they come in and see exactly where you stand.</p>
           <p class="empty-note">${esc(term.name)} has no subjects yet. Add them on the Subjects page.</p>
         </section>`;
     const shown = tab === 'upcoming' ? upcoming(state, day) : tab === 'trends' && subjects.length ? trendCard(state, term) : scores;

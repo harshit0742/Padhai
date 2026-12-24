@@ -1,5 +1,5 @@
 import { test, expect, seed, saved } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 // D2, from v1: rename in place, and drag (or arrow keys) to reorder subjects, chapters and tasks.
 // Wednesday 16 December 2026 at 10 am

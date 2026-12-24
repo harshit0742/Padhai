@@ -17,7 +17,7 @@ const partRow = (item, index, mode, count) => `
   <fieldset class="part-row" data-index="${index}">
     <legend class="sr-only">Exam ${index + 1}</legend>
     <input type="hidden" name="part-${index}-id" value="${esc(item.id)}">
-    ${field({ id: `scheme-part-${index}-name`, name: `part-${index}-name`, label: 'Exam', value: item.name, attrs: 'maxlength="40" placeholder="ISE"' })}
+    ${field({ id: `scheme-part-${index}-name`, name: `part-${index}-name`, label: 'Exam', value: item.name, attrs: 'maxlength="40" placeholder="Midterm"' })}
     ${field({ id: `scheme-part-${index}-max`, name: `part-${index}-max`, label: 'Out of', value: formatNumber(item.max), type: 'number', attrs: 'min="1" max="1000" step="any" inputmode="decimal"' })}
     ${
       mode === 'formula'
@@ -48,7 +48,7 @@ const startField = chosen => `
 const startingPoint = (id, named) => ({ ...libraryScheme(id), id: newId(), name: named ? libraryScheme(id).name : '', ...(named ? {} : { note: '' }) });
 
 const schemeForm = (scheme, { sharedWith, subject }) => `
-  ${field({ id: 'scheme-name', name: 'name', label: 'Scheme name', value: scheme.name, attrs: 'maxlength="60" placeholder="TCET theory with viva"' })}
+  ${field({ id: 'scheme-name', name: 'name', label: 'Scheme name', value: scheme.name, attrs: 'maxlength="60" placeholder="Theory with practicals"' })}
   <fieldset class="field">
     <legend>How the final % is worked out</legend>
     <div class="choice-row">
@@ -87,7 +87,7 @@ const schemeForm = (scheme, { sharedWith, subject }) => `
 const modeHint = mode =>
   mode === 'formula'
     ? 'Each exam’s name in the formula stands for its score as a %. Use + - * / ( ) and max() or min(), like 0.4*F + 0.6*max(Qz1, Qz2).'
-    : 'Each exam counts its share of the final %. ISE counting for 20 means 16 out of 20 adds 16.';
+    : 'Each exam counts its share of the final %. A midterm counting for 20 means 16 out of 20 adds 16.';
 
 /** Read the exam rows as they stand in the form. */
 const readParts = form =>
@@ -152,13 +152,13 @@ const checkFormula = form => {
 
 /**
  * Open the scheme editor.
- * schemeId: the scheme to edit, or none for a new one (a copy of Engineering theory).
+ * schemeId: the scheme to edit, or none for a new one (a copy of the general one).
  * subjectId: the subject it was opened from. If others share the scheme, the change can be kept to this subject.
  */
 export const openSchemeDialog = ({ schemeId, subjectId } = {}) => {
   const existing = S.schemes.find(scheme => scheme.id === schemeId);
   const subject = S.subjects.find(item => item.id === subjectId);
-  let original = existing ? structuredClone(existing) : startingPoint('eng-theory', false);
+  let original = existing ? structuredClone(existing) : startingPoint('general', false);
   const sharedWith = existing && subject ? usersOf(existing.id).filter(item => item.id !== subject.id) : [];
   let mode = original.mode;
 
@@ -166,7 +166,7 @@ export const openSchemeDialog = ({ schemeId, subjectId } = {}) => {
     title: existing ? 'Edit marking scheme' : 'New marking scheme',
     submitLabel: existing ? 'Save' : 'Add scheme',
     deleteLabel: 'Delete scheme',
-    body: `${existing ? '' : startField('eng-theory')}${schemeForm(original, { sharedWith, subject })}`,
+    body: `${existing ? '' : startField('general')}${schemeForm(original, { sharedWith, subject })}`,
     mount: form => {
       const rows = form.querySelector('.part-rows');
       const redrawRows = parts => {

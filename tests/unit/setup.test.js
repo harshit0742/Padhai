@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applySetup, checkTarget, freshAnswers, setupSummary, subjectNames } from '../../js/setup.js';
 import { SCHEME_GROUPS, adoptScheme, checkScheme, evaluate, libraryScheme, presetSchemes, schemeLibrary } from '../../js/marks.js';
-import { dropExample, exampleState } from '../../js/features/example.js';
+import { dropExample } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 import { migrate } from '../../js/store.js';
 
 const NOW = new Date('2026-12-16T10:00:00');
@@ -62,7 +63,7 @@ test('with your own data, setup adds a new term beside it and deletes nothing', 
   assert.equal(state.prefs.termId, 'id-1');
   assert.deepEqual(state.subjects.slice(0, 1), before);
   assert.deepEqual(state.subjects[1], {
-    id: 'id-2', termId: 'id-1', schemeId: 'eng-theory', name: 'New one', hue: 1, credits: 3, target: 75, scores: {}, scoreDates: {}, chapters: [],
+    id: 'id-2', termId: 'id-1', schemeId: 'blank', name: 'New one', hue: 1, credits: 3, target: 75, scores: {}, scoreDates: {}, chapters: [],
   });
 });
 
@@ -75,7 +76,7 @@ test('skipped steps change nothing; skipping everything changes nothing at all',
   applySetup(state, { ...freshAnswers(state), answered: ['subjects'], termName: 'Ignored', subjects: 'Maths' }, counter());
   assert.equal(state.terms.length, 1);
   assert.equal(state.terms[0].name, 'Semester 1');
-  assert.equal(state.subjects[0].schemeId, 'eng-theory');
+  assert.equal(state.subjects[0].schemeId, 'blank', 'one exam out of 100, until the student picks a scheme');
   // A bad target or theme falls back
   const other = blankSave();
   applySetup(other, { ...freshAnswers(other), answered: everything, target: '500', theme: 'neon', schemeId: 'nope' }, counter());

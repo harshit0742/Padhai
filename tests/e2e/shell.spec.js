@@ -169,12 +169,12 @@ test('Ctrl K searches everything: type, move with the arrow keys, open with Ente
   const input = page.locator('#search-input');
   await expect(input).toBeFocused();
   await expect(page.locator('#search-status')).toHaveText('Type to search everything in Padhai.');
-  await input.fill('matrix rank');
-  await expect(page.getByTestId('search-result').first()).toContainText('Rank of a matrix');
+  await input.fill('theorem pythagoras');
+  await expect(page.getByTestId('search-result').first()).toContainText('Pythagoras’ theorem');
   await expect(page.getByTestId('search-result').first()).toContainText('Topic');
   await input.press('Enter');
   await expect(page.locator('#search-panel')).toHaveCount(0);
-  await expect(page.locator('h1')).toHaveText('Rank of a matrix');
+  await expect(page.locator('h1')).toHaveText('Pythagoras’ theorem');
 
   // The search box in the top bar opens it too; outside text is shown, never run
   await page.locator('#search-btn').click();

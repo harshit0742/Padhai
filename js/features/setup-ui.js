@@ -73,7 +73,7 @@ const STEPS = {
     body: answers => `
       <div class="field">
         <label for="setup-subjects">Subjects</label>
-        <textarea id="setup-subjects" name="subjects" rows="6" maxlength="1200" placeholder="Engineering Mathematics-I&#10;Engineering Physics-I">${esc(answers.subjects)}</textarea>
+        <textarea id="setup-subjects" name="subjects" rows="6" maxlength="1200" placeholder="Mathematics&#10;Science&#10;English">${esc(answers.subjects)}</textarea>
       </div>`,
   },
   chapters: {

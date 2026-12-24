@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, seed } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 // Accessibility: axe checks each page against WCAG 2.1 A and AA, in Dusk Copper and Plum & Cream.
 const PAGES = ['home', 'subjects', 'subject/ex-maths', 'syllabus', 'exams', 'goals', 'tasks', 'calendar', 'timetable', 'journal', 'notes', 'flashcards', 'resources', 'books', 'reports', 'friends', 'groups', 'sharing', 'settings', 'help'];

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { afterPush, decide, freshRecord, isBlank, readRecord, sameData, summary, summaryText } from '../../js/sync.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 const mine = (extra = {}) => ({ version: 9, example: false, subjects: [{ id: 's1', name: 'Maths', chapters: [], scores: {} }], tasks: [], ...extra });
 const record = (rev, dirty = false, paused = null) => ({ userId: 'u1', rev, dirty, paused });

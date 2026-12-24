@@ -1,4 +1,5 @@
 import { test, expect, seed, saved } from './fixtures.js';
+import { exampleState } from '../engineering-state.js';
 
 // A save of your own: one engineering subject with no marks yet (version 2, so migration 3 runs)
 const own = (extra = {}) => ({
@@ -75,6 +76,7 @@ test('an out-of-reach target says what is still possible', async ({ page }) => {
 });
 
 test('the Exams page shows every subject in the term and the SGPA so far', async ({ page }) => {
+  await seed(page, exampleState());
   await page.goto('/#exams');
   await expect(page.locator('h1')).toHaveText('Exams & Grades');
   await expect(page.locator('.exam-subject')).toHaveCount(5);
@@ -118,7 +120,7 @@ test('hide scores blurs marks until focused, and is remembered', async ({ page }
   const figure = page.getByTestId('term-summary').locator('.term-figure');
   await page.mouse.move(0, 0);
   await expect(figure).toHaveCSS('filter', /blur/);
-  const input = page.locator('#score-ex-maths-ise');
+  const input = page.locator('#score-ex-maths-work');
   await input.focus();
   await expect(page.getByTestId('marks-ex-maths').locator('.stat-value .score').first()).toHaveCSS('filter', 'none');
 
@@ -135,7 +137,7 @@ test('Exams & Grades: Upcoming shows exam cards with a countdown, and Trends sho
   await expect(page.locator('#exams-tab-scores')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#exams-tab-upcoming').click();
   const card = page.getByTestId('exam-card').first();
-  await expect(card).toContainText('Engineering Mechanics IE');
+  await expect(card).toContainText('Science midterm');
   await expect(card).toContainText('In 3 days');
   await page.locator('#add-exam').click();
   await expect(page.locator('dialog[open]').getByRole('radio', { name: 'Exam' })).toBeChecked();

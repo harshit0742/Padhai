@@ -1,5 +1,5 @@
 import { test, expect, seed, saved, secondDevice } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 import { fakeSupabase } from '../mocks/supabase.js';
 
 // Riya (`page`) starts a group and Aman (a second browser) joins it. The fake Supabase runs the

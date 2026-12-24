@@ -101,6 +101,11 @@ const caScheme = (id, name, papers) => ({
 });
 const moreSchemes = () => [
   {
+    id: 'general', name: 'Coursework, midterm and final', mode: 'weighted', formula: '', note: '',
+    parts: [part('work', 'Coursework', 20, 20), part('mid', 'Midterm', 30, 30), part('final', 'Final exam', 50, 50, 'Final')],
+    grades: structuredClone(GRADES_MU),
+  },
+  {
     id: 'school-70-30', name: 'School with practicals (70 + 30)', mode: 'weighted', formula: '', note: 'Most boards need 33% to pass, in theory and practical separately.',
     parts: [part('practical', 'Practical', 30, 30), part('board', 'Board paper', 70, 70, 'Board')],
     grades: structuredClone(GRADES_SCHOOL),
@@ -153,11 +158,14 @@ const moreSchemes = () => [
 
 /** The library's groups, in the order pickers show them. */
 export const SCHEME_GROUPS = [
+  { label: 'Any course', ids: ['general', 'blank'] },
   { label: 'College', ids: ['eng-theory', 'eng-150', 'iitm-foundation', 'iitm-python'] },
   { label: 'School', ids: ['school', 'school-70-30'] },
   { label: 'Entrance and competitive exams', ids: ['jee-main', 'jee-adv', 'neet-ug', 'cat', 'gate', 'upsc-pre', 'upsc-mains', 'ca-foundation', 'ca-inter-1', 'ca-inter-2', 'ca-final-1', 'ca-final-2'] },
-  { label: 'Other', ids: ['blank'] },
 ];
+
+/** What a new subject counts by until the student picks something else. */
+export const DEFAULT_SCHEME = 'blank';
 
 /** Every scheme a student can start from, as fresh copies: the presets, then the rest. */
 export const schemeLibrary = () => [...presetSchemes(), ...moreSchemes()];

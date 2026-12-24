@@ -1,5 +1,5 @@
 import { test, expect, seed, secondDevice } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 import { makeTask } from '../../js/tasks.js';
 import { fakeSupabase } from '../mocks/supabase.js';
 

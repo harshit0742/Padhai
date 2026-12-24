@@ -1,5 +1,5 @@
 import { test, expect, seed, saved, secondDevice } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 import { fakeSupabase } from '../mocks/supabase.js';
 
 // Two friends, Riya (`page`) and Aman (a second browser), on one fake Supabase whose friends

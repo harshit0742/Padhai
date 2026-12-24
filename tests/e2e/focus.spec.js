@@ -1,5 +1,5 @@
 import { test, expect, seed, saved } from './fixtures.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 // Wednesday 16 December 2026 at 10 am. The fake clock also runs the timer's setInterval,
 // so 25 minutes pass in an instant.

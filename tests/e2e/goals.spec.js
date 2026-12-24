@@ -1,4 +1,5 @@
 import { test, expect, seed, saved } from './fixtures.js';
+import { exampleState } from '../engineering-state.js';
 
 // A GPA term with a goal of 8.5: Maths has two marks (dated), Physics has none
 const subject = (id, name, target, scores = {}, scoreDates = {}) => ({ id, termId: 'sem1', schemeId: 'eng-theory', name, hue: 0, credits: 3, target, scores, scoreDates, chapters: [] });
@@ -105,7 +106,8 @@ test('a new mark shows up in the trend with today’s date', async ({ page }) =>
   await expect(page.locator('.trend-plot .trend-value')).toHaveText('90%');
 });
 
-test('example data: the Goals page works for both example terms', async ({ page }) => {
+test('the Goals page works for a GPA term and for the online degree', async ({ page }) => {
+  await seed(page, exampleState());
   await page.goto('/#goals');
   await expect(page.getByTestId('goal-headline')).toContainText('SGPA');
   await expect(page.locator('[data-testid="goal-row"]')).toHaveCount(5);

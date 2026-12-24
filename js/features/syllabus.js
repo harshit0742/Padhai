@@ -93,7 +93,7 @@ export const openAddChapters = subjectId => {
     body: `
       <div class="field">
         <label for="chapters-text">Chapters and topics</label>
-        <textarea id="chapters-text" name="text" rows="9" aria-describedby="chapters-hint" placeholder="Complex Numbers&#10;- De Moivre's theorem&#10;- Roots of complex numbers&#10;Matrices&#10;- Rank of a matrix"></textarea>
+        <textarea id="chapters-text" name="text" rows="9" aria-describedby="chapters-hint" placeholder="Numbers&#10;- Fractions&#10;- Percentages&#10;Algebra&#10;- Simple equations"></textarea>
         <p class="field-hint" id="chapters-hint">${PASTE_HELP}</p>
         <p class="field-error" id="chapters-text-error" hidden></p>
       </div>`,

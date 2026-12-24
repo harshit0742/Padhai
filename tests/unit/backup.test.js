@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { backupFile, backupSummary, clearedState, readBackup } from '../../js/backup.js';
 import { migrations } from '../../js/store.js';
-import { exampleState } from '../../js/features/example.js';
+import { exampleState } from '../engineering-state.js';
 
 const state = { ...exampleState(new Date(2026, 11, 16, 10)), example: false };
 

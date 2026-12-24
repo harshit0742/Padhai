@@ -46,7 +46,9 @@ test('Reminders: Add to my calendar downloads the exams as a calendar file', asy
 
 test('Grading system lists every scheme, and Add a scheme opens the editor', async ({ page }) => {
   await page.goto('/#settings');
-  await expect(page.locator('.scheme-item').first()).toContainText('Engineering theory');
+  await expect(page.locator('.scheme-item').first()).toContainText('Coursework, midterm and final');
+  // The example brings only general schemes; the college and exam ones wait in the library
+  await expect(page.locator('.scheme-item')).toHaveCount(3);
   await page.locator('#new-scheme').click();
   await expect(page.locator('dialog[open]')).toBeVisible();
   await page.keyboard.press('Escape');
