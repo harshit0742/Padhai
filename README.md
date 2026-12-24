@@ -169,4 +169,4 @@ Each push to `main` runs the full test suite. GitHub Pages publishes the site on
 
 ## Author
 
-Built by **Harshit Jaiswal**, a Computer Engineering student at TCET Mumbai who also studies the IIT Madras BS online.
+Built by **Harshit Jaiswal**.
