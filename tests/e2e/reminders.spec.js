@@ -105,3 +105,12 @@ test('on a 360 px phone the card fits and covers nothing', async ({ page }) => {
     expect(topmost).toBe((await button.textContent()).trim());
   }
 });
+
+test('ticking a topic in the card records the day, so reports and streaks count it', async ({ page }) => {
+  await showReminders(page);
+  await page.goto('/#home');
+  await items(page).filter({ hasText: 'Rank of a matrix' }).getByRole('checkbox').click();
+  await expect(items(page)).toHaveCount(4);
+  const topics = (await saved(page)).subjects.flatMap(subject => subject.chapters.flatMap(chapter => chapter.topics));
+  expect(topics.find(topic => topic.title.startsWith('Rank of a matrix'))).toMatchObject({ status: 'done', doneAt: '2026-12-16' });
+});

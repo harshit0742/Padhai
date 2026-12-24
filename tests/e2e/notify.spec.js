@@ -191,3 +191,28 @@ test.describe('friends’ news in the bell', () => {
     await aman.context.close();
   });
 });
+
+test('a reminder set on another device still shows here when it syncs in a little late', async ({ page }) => {
+  await at(page, '19:40:00');
+  await seed(page, own());
+  await page.goto('/#home');
+  await expect(page.locator('h1')).toBeVisible();
+  // What sync does with the account's copy
+  await page.evaluate(async task => {
+    const { S, adopt } = await import('/js/store.js');
+    adopt({ ...structuredClone(S), tasks: [task] });
+  }, reminderTask('phone', '19:30'));
+  await waitForToast(page, 'Reminder: Revise Unit 2 of Maths at 7:30 pm');
+});
+
+test('closing the browser’s question without answering isn’t called blocked', async ({ page }) => {
+  await fakeNotifications(page);
+  await page.addInitScript(() => {
+    window.Notification.requestPermission = async () => 'default';
+  });
+  await page.goto('/#settings');
+  await page.locator('#notify-device').click();
+  await expect(toastWith(page, 'Notifications are still off')).toBeVisible();
+  await expect(page.locator('#notify-device')).not.toBeChecked();
+  await expect(page.locator('#notify-hint')).toHaveAttribute('data-status', 'off');
+});

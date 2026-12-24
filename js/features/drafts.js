@@ -24,6 +24,9 @@ const store = drafts => {
 
 const valuesOf = (form, names) => Object.fromEntries(names.map(name => [name, String(form.elements[name]?.value ?? '')]));
 
+/** Signing out and removing this device's data takes the drafts too. */
+export const forgetDrafts = () => store({});
+
 /**
  * form: the dialog's form. key: 'task', 'exam' or 'note'. names: the fields to keep.
  * keep: names whose opening value wins over the draft (the opener chose them, like a subject).
@@ -32,6 +35,9 @@ const valuesOf = (form, names) => Object.fromEntries(names.map(name => [name, St
  */
 export const keepDraft = (form, key, { names, keep = [], onChange = () => {} }) => {
   let done = false;
+  // As the window opened. Only what the student changed is kept: the window's own starting date
+  // must not come back on a later day and make the task overdue
+  const opened = valuesOf(form, names);
   const draft = load()[key];
   if (draft) {
     for (const name of names) {
@@ -55,7 +61,9 @@ export const keepDraft = (form, key, { names, keep = [], onChange = () => {} }) 
     onChange();
   }
   const remember = () => {
-    if (!done) store(putDraft(load(), key, valuesOf(form, names)));
+    if (done) return;
+    const changed = Object.entries(valuesOf(form, names)).filter(([name, value]) => value !== opened[name]);
+    store(putDraft(load(), key, Object.fromEntries(changed)));
   };
   form.addEventListener('input', remember);
   form.addEventListener('change', remember);

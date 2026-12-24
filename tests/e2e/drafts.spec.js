@@ -134,3 +134,25 @@ test('What’s new: a dot on ? until help is opened, a list in Help, and no dot 
   await expect(visitor.getByTestId('help-dot')).toHaveCount(0);
   await fresh.close();
 });
+
+test('a draft reopened on a later day starts on that day, unless you had picked a date', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-11T10:00:00'));
+  await seed(page, own());
+  await page.goto('/#home');
+  await page.keyboard.press('n');
+  await page.locator('#task-title').fill('Lab journal');
+  await page.keyboard.press('Escape');
+
+  await page.clock.setFixedTime(new Date('2027-01-13T10:00:00'));
+  await page.reload();
+  await page.keyboard.press('n');
+  await expect(page.locator('#task-title')).toHaveValue('Lab journal');
+  // The 11th was only the window's own starting date; bringing it back would make the task overdue
+  await expect(page.locator('#task-date')).toHaveValue('2027-01-13');
+
+  // A date you chose does come back
+  await page.locator('#task-date').fill('2027-01-20');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('n');
+  await expect(page.locator('#task-date')).toHaveValue('2027-01-20');
+});

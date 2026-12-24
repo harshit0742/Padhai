@@ -7,6 +7,7 @@ import { esc, toast } from '../ui.js';
 import { icon } from '../icons.js';
 import { nice, today } from '../dates.js';
 import { setDone } from '../tasks.js';
+import { statusChanges } from '../chapters.js';
 import { MAX_MUTED, SNOOZE_MS, readLocal, reminderItems, shouldOpen } from '../reminders.js';
 import { hueOf } from '../pages/subjects.js';
 import { ago } from '../social.js';
@@ -147,7 +148,7 @@ export const bindReminders = root => {
         for (const subject of state.subjects) {
           for (const chapter of subject.chapters) {
             const topic = chapter.topics.find(item => item.id === id);
-            if (topic) topic.status = 'done';
+            if (topic) Object.assign(topic, statusChanges(topic, 'done', today()));
           }
         }
       }, 'Topic marked completed');

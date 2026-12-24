@@ -156,6 +156,8 @@ const askWhichCopy = (data, rev) => {
 const push = async (record, rev = record.rev) => {
   const startedAt = changes;
   const result = await rpc('padhai_push', { p_data: S, p_rev: rev });
+  // The saved copy was removed while this push was on its way: stay stopped
+  if (recordFor(currentUser()).paused) return setStatus('removed');
   const outcome = afterPush(result, S);
   if (outcome === 'saved' || outcome === 'link') {
     // A change made while this push was on its way still needs sending
@@ -164,6 +166,7 @@ const push = async (record, rev = record.rev) => {
     if (dirty) schedulePush();
   } else if (outcome === 'removed') stopForRemoved(record);
   else askWhichCopy(result.data, result.rev);
+  return undefined;
 };
 
 const syncOnce = async () => {
@@ -178,20 +181,27 @@ const syncOnce = async () => {
     const remote = await rpc('padhai_pull', { p_rev: record.rev });
     // Signed out while the request was out: leave everything as it is
     if (currentUser()?.id !== user.id) return undefined;
-    const firstTime = record.rev === 0;
-    switch (decide(record, remote, S)) {
+    // The student may have changed something, or removed the saved copy, while the request
+    // was out. Decide from the record as it is now, so that change isn't lost.
+    const latest = recordFor(user);
+    if (latest.rev !== record.rev && !latest.paused) {
+      again = true;
+      return undefined;
+    }
+    const firstTime = latest.rev === 0;
+    switch (decide(latest, remote, S)) {
       case 'nothing':
-        return synced(record);
+        return synced(latest);
       case 'push':
-        return await push(record);
+        return await push(latest);
       case 'pull':
         return takeAccountCopy(remote.data, remote.rev, firstTime ? 'Your subjects, marks and tasks from your account are on this device now.' : 'Updated with changes from your other device.');
       case 'link':
-        return synced({ ...record, rev: remote.rev, dirty: false });
+        return synced({ ...latest, rev: remote.rev, dirty: false });
       case 'ask':
         return askWhichCopy(remote.data, remote.rev);
       case 'removed':
-        return stopForRemoved(record);
+        return stopForRemoved(latest);
       default:
         return setStatus('removed');
     }

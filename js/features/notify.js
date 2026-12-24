@@ -4,7 +4,7 @@
 // looking at Padhai, and a system notification when you turned them on in Settings.
 // Notifications can't reach a phone where Padhai is fully closed: that would need a push server.
 // Everything here is about this device, so it lives in its own localStorage keys.
-import { S, subscribe } from '../store.js';
+import { S, onSave, subscribe } from '../store.js';
 import { esc, toast } from '../ui.js';
 import { dueReminders, passedOnSave, readNotified, reminderKey, reminderKeys, reminderText } from '../notify.js';
 import { installMode } from './install.js';
@@ -72,7 +72,10 @@ export const setNotify = async on => {
     }
   }
   writeJson(NOTIFY_KEY, { on: permission === 'granted' });
-  toast(permission === 'granted' ? 'Notifications on. You’ll get your reminder times here.' : 'Notifications are blocked for Padhai. Settings explains how to allow them.');
+  // 'default' means the question was closed without an answer; the browser will ask again next time
+  if (permission === 'granted') toast('Notifications on. You’ll get your reminder times here.');
+  else if (permission === 'default') toast('Notifications are still off. Turn the switch on again and choose Allow.');
+  else toast('Notifications are blocked for Padhai. Settings explains how to allow them.');
 };
 
 /** Show a system notification; through the service worker when it's running (Android needs that). */
@@ -114,16 +117,23 @@ export const checkReminders = (now = new Date()) => {
 // The reminder keys after the last save, so a save can tell which reminders it just set
 let known = new Set();
 
-/** After a save: reminders it set for a time already past are marked shown, then check. */
-const afterSave = () => {
+/**
+ * After a save made here: reminders it set for a time already past are marked shown. A copy that
+ * syncs in from another device isn't a save, so a reminder it brings a little late still shows.
+ */
+const quietPassed = () => {
   const now = new Date();
   const passed = passedOnSave(S, now, known);
   if (passed.length) {
     const notified = readNotified(readJson(NOTIFIED_KEY, []), now);
     writeJson(NOTIFIED_KEY, [...notified, ...passed.map(task => ({ key: reminderKey(task), at: now.getTime() }))]);
   }
+};
+
+/** After any change, saved here or synced in. The store runs the save listeners first. */
+const afterChange = () => {
   known = reminderKeys(S);
-  checkReminders(now);
+  checkReminders();
 };
 
 /** Call once at start-up. Reminders missed while Padhai was closed (up to 2 hours) show now. */
@@ -132,7 +142,8 @@ export const initNotify = () => {
   known = reminderKeys(S);
   setInterval(() => checkReminders(), CHECK_MS);
   // A new reminder time, or coming back to the tab, is checked at once
-  subscribe(afterSave);
+  onSave(quietPassed);
+  subscribe(afterChange);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') checkReminders();
   });

@@ -335,6 +335,7 @@ select, input, textarea { accent-color: var(--acc); }
 .stat-label { font-size: 12px; font-weight: 600; color: var(--soft); }
 .stat-value { font-size: 17px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .needed { margin: 0; padding-left: 12px; border-left: 3px solid var(--acc); color: var(--ink); }
+.stats + .needed { margin-top: 14px; }
 .needed-secured { border-left-color: var(--sage); }
 .needed-out-of-reach { border-left-color: var(--pen); }
 .subject-score { margin: -4px 0 0; font-size: 14px; font-weight: 600; color: var(--ink); }

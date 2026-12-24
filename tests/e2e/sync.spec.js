@@ -36,6 +36,7 @@ const addTask = async (page, title) => {
 const phone = secondDevice;
 
 test('the first device sends its copy up; a new device takes it; changes flow both ways', async ({ page, browser }) => {
+  test.slow(); // two browsers
   const server = fakeSupabase();
   server.addUser(EMAIL, PASSWORD);
   await server.attach(page);
@@ -73,6 +74,7 @@ test('the first device sends its copy up; a new device takes it; changes flow bo
 });
 
 test('both changed while apart: the student chooses, and Undo brings the other copy back', async ({ page, context, browser }) => {
+  test.slow(); // two browsers
   const server = fakeSupabase();
   server.addUser(EMAIL, PASSWORD);
   await server.attach(page);
@@ -161,6 +163,13 @@ test('sign out: unsynced changes can only stay; synced data can be removed and c
   await expect(page.getByTestId('signout-note')).toContainText('haven’t reached your account yet');
   await dialogButton(page, 'Cancel').click();
 
+  // Things kept only on this device: a draft, and Google Calendar's events and sign-in
+  await page.evaluate(() => {
+    localStorage.setItem('padhai-v2-drafts', JSON.stringify({ task: { values: { title: 'Something private' }, at: Date.now() } }));
+    localStorage.setItem('padhai-v2-gcal', JSON.stringify({ connected: true, calendars: [], events: [], fetchedAt: Date.now() }));
+    sessionStorage.setItem('padhai-v2-gcal-token', JSON.stringify({ token: 'google-token', expiresAt: Date.now() + 3_600_000 }));
+  });
+
   // Back online it syncs, and then removing is allowed
   await context.setOffline(false);
   await expect(statusOf(page)).toHaveText('Synced');
@@ -171,6 +180,8 @@ test('sign out: unsynced changes can only stay; synced data can be removed and c
   await expect(toastWith(page, 'Signed out and removed your data from this device. Your account still has it.')).toBeVisible();
   expect((await saved(page)).subjects).toEqual([]);
   expect(await record(page)).toBeNull();
+  // The next person at this computer sees none of it
+  expect(await page.evaluate(() => [localStorage.getItem('padhai-v2-drafts'), localStorage.getItem('padhai-v2-gcal'), sessionStorage.getItem('padhai-v2-gcal-token')])).toEqual([null, null, null]);
   await expect(statusOf(page)).toHaveText('Saved');
 
   // Signing in again brings everything back
@@ -180,6 +191,7 @@ test('sign out: unsynced changes can only stay; synced data can be removed and c
 });
 
 test('removing the saved copy stops every device from syncing, without bringing it back', async ({ page, browser }) => {
+  test.slow(); // two browsers
   const server = fakeSupabase();
   server.addUser(EMAIL, PASSWORD);
   await server.attach(page);
@@ -290,3 +302,104 @@ for (const theme of ['dusk', 'plum']) {
     });
   }
 }
+
+/* ---------- something changes while a request is on its way ---------- */
+
+/** Hold the next reply from one server function: the server has answered, but the page hasn't heard yet. */
+const holdReply = async (page, name) => {
+  await page.evaluate(wanted => {
+    const realFetch = window.fetch;
+    window.fetch = async (...args) => {
+      const reply = await realFetch(...args);
+      if (!String(args[0]?.url ?? args[0]).includes(wanted)) return reply;
+      window.fetch = realFetch;
+      await new Promise(resolve => {
+        window.letReplyIn = resolve;
+      });
+      return reply;
+    };
+  }, name);
+  return {
+    held: () => page.waitForFunction(() => Boolean(window.letReplyIn)),
+    release: () => page.evaluate(() => window.letReplyIn()),
+  };
+};
+/** What the browser says when the student comes back to the tab: Padhai checks the account. */
+const comeBack = page => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+const accountTitles = server => server.saves.get(userId(1)).data.tasks.map(task => task.title);
+
+/** The laptop, signed in and synced. */
+const syncedLaptop = async page => {
+  const server = fakeSupabase();
+  server.addUser(EMAIL, PASSWORD);
+  await server.attach(page);
+  await seed(page, own());
+  await page.goto('/#home');
+  await signIn(page);
+  await expect(statusOf(page)).toHaveText('Synced');
+  return server;
+};
+
+test('a task added while a check is on its way still reaches the account', async ({ page }) => {
+  const server = await syncedLaptop(page);
+  const reply = await holdReply(page, 'padhai_pull');
+  await comeBack(page);
+  await reply.held();
+  await addTask(page, 'Added during the check');
+  await reply.release();
+  await expect.poll(() => accountTitles(server)).toContain('Added during the check');
+  await expect(statusOf(page)).toHaveText('Synced');
+  expect((await record(page)).dirty).toBe(false);
+});
+
+test('a task added while a newer copy is on its way is never replaced without asking', async ({ page }) => {
+  const server = await syncedLaptop(page);
+  // Another device saved something newer
+  const row = server.saves.get(userId(1));
+  const data = structuredClone(row.data);
+  data.tasks.push({ ...data.tasks[0], id: 'from-the-phone', title: 'Phone task' });
+  server.saves.set(userId(1), { ...row, data, rev: row.rev + 1 });
+
+  const reply = await holdReply(page, 'padhai_pull');
+  await comeBack(page);
+  await reply.held();
+  await addTask(page, 'Added during the check');
+  await reply.release();
+  await expect(page.locator('dialog[open] h2')).toHaveText('Which copy should we keep?');
+  expect((await saved(page)).tasks.map(task => task.title)).toContain('Added during the check');
+  expect(accountTitles(server)).toContain('Phone task');
+});
+
+test('removing the saved copy during a check keeps this device stopped', async ({ page }) => {
+  const server = await syncedLaptop(page);
+  await page.goto('/#settings');
+  const reply = await holdReply(page, 'padhai_pull');
+  await comeBack(page);
+  await reply.held();
+  await page.locator('#remove-copy').click();
+  await dialogButton(page, 'Remove saved copy').click();
+  await expect(toastWith(page, 'Removed your saved copy from your account')).toBeVisible();
+  await reply.release();
+  // Give the late reply time to do harm
+  await page.waitForTimeout(500);
+  await expect(statusOf(page)).toHaveText('Not syncing');
+  await expect(page.locator('#resume-sync')).toBeVisible();
+  expect((await record(page)).paused).toBe('removed');
+  expect(server.saves.has(userId(1))).toBe(false);
+});
+
+test('removing the saved copy while a change is being sent keeps this device stopped', async ({ page }) => {
+  const server = await syncedLaptop(page);
+  const reply = await holdReply(page, 'padhai_push');
+  await addTask(page, 'Being sent');
+  await reply.held();
+  await page.goto('/#settings');
+  await page.locator('#remove-copy').click();
+  await dialogButton(page, 'Remove saved copy').click();
+  await expect(toastWith(page, 'Removed your saved copy from your account')).toBeVisible();
+  await reply.release();
+  await page.waitForTimeout(500);
+  await expect(statusOf(page)).toHaveText('Not syncing');
+  expect((await record(page)).paused).toBe('removed');
+  expect(server.saves.has(userId(1))).toBe(false);
+});

@@ -143,13 +143,17 @@ const run = async ({ interactive }) => {
 };
 
 /** Forget everything from Google on this device, and tell Google to cancel the token. */
-const disconnect = () => {
-  const token = JSON.parse(sessionStorage.getItem(TOKEN_KEY) ?? 'null')?.token;
+export const forgetGoogle = () => {
+  const token = savedToken();
   if (token && globalThis.google?.accounts?.oauth2?.revoke) google.accounts.oauth2.revoke(token, () => {});
   else if (token && navigator.onLine) fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, { method: 'POST' }).catch(() => {});
   forgetToken();
   localStorage.removeItem(CACHE_KEY);
   lastError = '';
+};
+
+const disconnect = () => {
+  forgetGoogle();
   toast('Disconnected Google Calendar');
   redraw();
 };

@@ -4,6 +4,8 @@ import { dialog, esc, fieldError, toast } from '../ui.js';
 import { MIN_PASSWORD, checkCredentials } from '../auth.js';
 import { changePassword, cloudReady, currentUser, recoverPassword, signIn, signOut, signUp, takeAuthFromAddress } from './cloud.js';
 import { forgetDevice, hasUnsynced, openChooser, removeAccountCopy, resumeSync, statusText, syncNow, syncState } from './sync.js';
+import { forgetDrafts } from './drafts.js';
+import { forgetGoogle } from './gcal.js';
 import { renderWho } from '../shell.js';
 
 const NOT_SET_UP = 'Accounts aren’t set up on this copy of Padhai yet. Everything is saved on this device.';
@@ -183,6 +185,11 @@ export const openSignOut = () => {
       }
       busy(api, 'Signing out…');
       signOut().then(() => {
+        if (remove) {
+          // Kept outside the save, but still this student's
+          forgetDrafts();
+          forgetGoogle();
+        }
         forgetDevice({ removeData: remove });
         api.close();
         toast(remove ? 'Signed out and removed your data from this device. Your account still has it.' : 'Signed out. Everything stays on this device.');

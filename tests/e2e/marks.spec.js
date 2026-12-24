@@ -22,6 +22,9 @@ test('marks typed on the subject page give the marks still needed (the worked ex
   await mark(page, 'ie').fill('15');
   await mark(page, 'ie').press('Enter');
   await expect(page.getByTestId('marks-needed')).toHaveText('49 of 60 needed in End sem for 80%.');
+  // The line has room above it, instead of touching the boxes
+  const [box, line] = [await page.getByTestId('marks-secured').boundingBox(), await page.getByTestId('marks-needed').boundingBox()];
+  expect(line.y - (box.y + box.height)).toBeGreaterThanOrEqual(10);
   await expect(page.getByTestId('marks-now')).toContainText('77.5% · A+');
   await expect(page.getByTestId('marks-secured')).toContainText('31%');
   await expect(page.getByTestId('marks-best')).toContainText('91%');
