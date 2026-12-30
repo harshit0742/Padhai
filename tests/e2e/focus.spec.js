@@ -151,12 +151,27 @@ test('timer lengths come from Settings and stay within limits', async ({ page })
   await expect(page.locator('.toast', { hasText: 'Saved' })).toBeVisible();
   await page.getByLabel('Break (minutes)').fill('99');
   await page.getByLabel('Break (minutes)').press('Tab');
+  // The page redraws just after Tab has moved, so the paused clock has to tick for that to happen
+  await page.clock.runFor(10);
   await expect(page.getByLabel('Break (minutes)')).toHaveValue('30');
   expect((await saved(page)).prefs.focus).toEqual({ study: 50, break: 30, chime: true });
   await page.getByLabel('Play a soft chime').uncheck();
   expect((await saved(page)).prefs.focus.chime).toBe(false);
   await page.goto('/#home');
   await expect(homeClock(page)).toHaveText('50:00');
+});
+
+test('a redraw while a number is being typed saves it and shows the saved value', async ({ page }) => {
+  await seed(page, own());
+  await page.goto('/#settings');
+  await page.getByLabel('Break (minutes)').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('99');
+  // Something else redraws the page, such as a sync finishing
+  await page.evaluate(() => window.dispatchEvent(new Event('padhai:redraw')));
+  await expect(page.getByLabel('Break (minutes)')).toHaveValue('30');
+  await expect(page.getByLabel('Break (minutes)')).toBeFocused();
+  expect((await saved(page)).prefs.focus.break).toBe(30);
 });
 
 test('habits: tick today, keep a streak, add, edit and delete with Undo', async ({ page }) => {

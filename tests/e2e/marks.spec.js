@@ -44,6 +44,53 @@ test('marks typed on the subject page give the marks still needed (the worked ex
   await expect(page.getByTestId('marks-needed')).toHaveText('Your 80% target is secured.');
 });
 
+// Leaving a mark box saves it and redraws the page. The redraw used to replace the box being
+// pressed halfway through the press, so the first tap on it was lost.
+const typeOnFirstPress = async (page, press) => {
+  await seed(page, own());
+  await page.goto('/#subject/maths');
+  await press(mark(page, 'ise'));
+  await page.keyboard.type('16');
+  await press(mark(page, 'ie'));
+  await expect(mark(page, 'ie')).toBeFocused();
+  await expect(mark(page, 'ise')).toHaveValue('16');
+  await expect(page.getByTestId('marks-secured')).toContainText('16%');
+  await page.keyboard.type('15');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('marks-needed')).toHaveText('49 of 60 needed in End sem for 80%.');
+  expect((await saved(page)).subjects[0].scores).toEqual({ ise: 16, ie: 15 });
+};
+
+test('one click moves from a mark just typed to the next box', async ({ page }) => {
+  await typeOnFirstPress(page, box => box.click());
+});
+
+test('Tab moves from a mark just typed to the next box', async ({ page }) => {
+  let first = true;
+  await typeOnFirstPress(page, async box => {
+    if (first) await box.focus();
+    else await page.keyboard.press('Tab');
+    first = false;
+  });
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('one tap moves from a mark just typed to the next box', async ({ page }) => {
+    await typeOnFirstPress(page, box => box.tap());
+  });
+});
+
+test('a button works on the first press after typing a mark', async ({ page }) => {
+  await seed(page, own());
+  await page.goto('/#subject/maths');
+  await mark(page, 'ise').click();
+  await page.keyboard.type('16');
+  await page.locator('#edit-subject').click();
+  await expect(page.locator('dialog[open]')).toBeVisible();
+  expect((await saved(page)).subjects[0].scores).toEqual({ ise: 16 });
+});
+
 test('a mark above the maximum is capped, and a blank mark is cleared', async ({ page }) => {
   await seed(page, own());
   await page.goto('/#subject/maths');

@@ -91,6 +91,12 @@ export const dialog = ({ title, body, submitLabel = 'Save', onSubmit, deleteLabe
       errorBox.hidden = !message;
     },
   };
+  // Esc closes it the same way as Cancel. (A file picker inside the dialog sends "cancel" too.)
+  element.addEventListener('cancel', event => {
+    if (event.target !== element) return;
+    event.preventDefault();
+    api.close();
+  });
   element.addEventListener('close', () => {
     element.remove();
     if (openerId) document.getElementById(openerId)?.focus();

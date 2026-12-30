@@ -1,5 +1,6 @@
 /* ---------- app: start-up, hash router, page registry, keyboard shortcuts ---------- */
 import { KEY, S, isFirstVisit, load, replace, subscribe } from './store.js';
+import { afterPress } from './redraw.js';
 import { applyTheme, watchDeviceTheme } from './theme.js';
 import { renderShell, setCurrent, closeNav, applySlim } from './shell.js';
 import { bindBanner } from './features/banner.js';
@@ -98,7 +99,11 @@ const render = ({ focusTitle = false } = {}) => {
   const page = Object.hasOwn(PAGES, name) ? PAGES[name] : notFound;
   const main = document.getElementById('main');
   // Each render gets a fresh container, so listeners from mount() never pile up
-  const focusedId = main.contains(document.activeElement) ? document.activeElement.id : '';
+  const focused = main.contains(document.activeElement) ? document.activeElement : null;
+  const focusedId = focused?.id ?? '';
+  // Save what's half typed before drawing. Otherwise the browser fires its "change" while the box
+  // is being removed: the value was saved, but this drawing, made a moment earlier, showed the old one
+  if (focused?.matches('input, textarea')) focused.blur();
   // A redraw of the same page (a save, or friends data arriving) keeps each <details id> open or
   // closed as the student left it; a new page starts as drawn
   const route = location.hash;
@@ -178,7 +183,9 @@ const start = () => {
     takeInviteFromAddress();
     render({ focusTitle: true });
   });
-  subscribe(refresh);
+  // A save made by leaving a text box redraws once the press or Tab that left it has landed
+  const redraw = afterPress(refresh);
+  subscribe(() => redraw());
   // After the first render, so a first sync can redraw the page it's on
   initSync();
   // Sends the friends card when it changes (only for a student who chose to share)
@@ -200,7 +207,7 @@ const start = () => {
   window.addEventListener('padhai:quick-add', openAddMenu);
   setSearchPages(PAGES);
   // A page can ask to be drawn again when only its own view changed (like a filter)
-  window.addEventListener('padhai:redraw', () => render());
+  window.addEventListener('padhai:redraw', () => redraw(render));
   // Another tab saved: pick up its copy so this tab never overwrites newer data
   window.addEventListener('storage', event => {
     if (event.key !== KEY) return;

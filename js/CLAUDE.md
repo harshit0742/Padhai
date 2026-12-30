@@ -23,6 +23,7 @@ Create these as the phases need them, and keep this table up to date when you ad
 | `pages/syllabus.js` | Every chapter and topic in the current term: v1's Completion donut (one arc per subject, legend as text), status filter chips | 1 ✓, v1 look |
 | `features/syllabus.js` | Shared by the subject and syllabus pages: `find*()`, `chapterCard()`, `topicRow()`, add, rename and delete dialogs, moves, `bindSyllabus(root)` | 1 ✓ |
 | `features/library.js` | Sidebar Library: current term's subjects, opening out to chapters and topics | 1 ✓ |
+| `redraw.js` | `afterPress(full)` returns `redraw(draw = full)`: a redraw caused by leaving a text box waits until the press, or Tab, that left it has landed, so the box or button being pressed is still there. Saving is never delayed. `app.js` sends its redraws through it | 8 ✓ |
 | `theme.js` | `THEMES` (checked against `design/themes.json` by a unit test), `resolveTheme()`, `applyTheme()`, Automatic mode. Colours stay in `design/themes.css`; an inline script in `index.html` applies the saved theme before first paint | 0 ✓ |
 | `dates.js` | `today()`, `ymd()`, `parseYmd()`, `addDays()`, `weekStart()`, `nice()`, `shortDate()`, `daysBetween()`, `countdown()` ('In 5 days'). All local dates are `YYYY-MM-DD` strings | 0 ✓ |
 | `pages/coming.js` | `comingSoon()` placeholder pages and `notFound` | 0 ✓ |
