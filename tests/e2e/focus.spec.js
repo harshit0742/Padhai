@@ -143,35 +143,94 @@ test('breathing walks through in, hold, out and hold', async ({ page }) => {
   await expect(page.locator('#breathe-open')).toBeFocused();
 });
 
-test('timer lengths come from Settings and stay within limits', async ({ page }) => {
+// The timer's lengths are a button that opens a window, on Home, in focus mode and in Settings
+const lengths = page => page.getByRole('dialog', { name: 'Timer length' });
+const setLengths = async (page, { study, seconds, rest }) => {
+  if (study !== undefined) await lengths(page).getByLabel('Focus minutes').fill(study);
+  if (seconds !== undefined) await lengths(page).getByLabel('Focus seconds').fill(seconds);
+  if (rest !== undefined) await lengths(page).getByLabel('Break minutes').fill(rest);
+  await lengths(page).getByRole('button', { name: 'Set timer' }).click();
+};
+
+test('the timer length changes from Home, and Settings shows the same one', async ({ page }) => {
   await seed(page, own());
+  await page.goto('/#home');
+  const button = page.locator('#focus-length');
+  await expect(button).toContainText('25 min focus · 5 min break');
+  await button.click();
+  await expect(lengths(page).getByLabel('Focus minutes')).toHaveValue('25');
+  await setLengths(page, { study: '40', rest: '8' });
+  await expect(lengths(page)).toHaveCount(0);
+  await expect(toastWith(page, 'Timer set')).toBeVisible();
+  await expect(homeClock(page)).toHaveText('40:00');
+  await expect(button).toContainText('40 min focus · 8 min break');
+  expect((await saved(page)).prefs.focus).toEqual({ study: 40, studySec: 0, break: 8, chime: true });
+
   await page.goto('/#settings');
-  await page.getByLabel('Focus (minutes)').fill('50');
-  await page.getByLabel('Focus (minutes)').press('Tab');
-  await expect(page.locator('.toast', { hasText: 'Saved' })).toBeVisible();
-  await page.getByLabel('Break (minutes)').fill('99');
-  await page.getByLabel('Break (minutes)').press('Tab');
-  // The page redraws just after Tab has moved, so the paused clock has to tick for that to happen
-  await page.clock.runFor(10);
-  await expect(page.getByLabel('Break (minutes)')).toHaveValue('30');
-  expect((await saved(page)).prefs.focus).toEqual({ study: 50, break: 30, chime: true });
+  await expect(button).toContainText('40 min focus · 8 min break');
   await page.getByLabel('Play a soft chime').uncheck();
-  expect((await saved(page)).prefs.focus.chime).toBe(false);
+  await button.click();
+  await lengths(page).getByRole('button', { name: '50 / 10' }).click();
+  await expect(lengths(page).getByLabel('Focus minutes')).toHaveValue('50');
+  await setLengths(page, {});
+  // Changing the length leaves the chime as you set it
+  expect((await saved(page)).prefs.focus).toEqual({ study: 50, studySec: 0, break: 10, chime: false });
+  await page.reload();
+  await expect(button).toContainText('50 min focus · 10 min break');
   await page.goto('/#home');
   await expect(homeClock(page)).toHaveText('50:00');
 });
 
-test('a redraw while a number is being typed saves it and shows the saved value', async ({ page }) => {
+test('focus mode can set a length in seconds, and a session under a minute isn’t counted', async ({ page }) => {
+  await seed(page, own({ focus: [] }));
+  await page.goto('/#home');
+  await page.locator('#focus-mode-open').click();
+  const mode = page.locator('#focus-mode');
+  await mode.locator('#focus-length-fm').click();
+  await setLengths(page, { study: '0', seconds: '30' });
+  await expect(mode.locator('[data-timer-clock]')).toHaveText('0:30');
+  await expect(mode.locator('#focus-length-fm')).toContainText('30 sec focus · 5 min break');
+  await expect(mode.locator('#focus-length-fm')).toBeFocused();
+  await mode.locator('#focus-toggle-fm').click();
+  await page.clock.runFor(31_000);
+  await expect(toastWith(page, 'Focus session done: 30 sec. Take a 5-minute break.')).toBeAttached();
+  expect((await saved(page)).focus).toEqual([]);
+});
+
+test('a session already running keeps its length, and the next one uses the new one', async ({ page }) => {
   await seed(page, own());
-  await page.goto('/#settings');
-  await page.getByLabel('Break (minutes)').click();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.type('99');
-  // Something else redraws the page, such as a sync finishing
-  await page.evaluate(() => window.dispatchEvent(new Event('padhai:redraw')));
-  await expect(page.getByLabel('Break (minutes)')).toHaveValue('30');
-  await expect(page.getByLabel('Break (minutes)')).toBeFocused();
-  expect((await saved(page)).prefs.focus.break).toBe(30);
+  await page.goto('/#home');
+  await page.locator('#focus-toggle').click();
+  await page.clock.runFor(5 * MIN);
+  await page.locator('#focus-length').click();
+  await expect(lengths(page).getByTestId('length-later')).toBeVisible();
+  await setLengths(page, { study: '10' });
+  await expect(homeClock(page)).toHaveText('20:00');
+  await page.locator('#focus-skip').click();
+  await page.locator('#focus-skip').click();
+  await expect(homeClock(page)).toHaveText('10:00');
+});
+
+test('the timer length window explains a length it can’t use, and fits a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await seed(page, own());
+  await page.goto('/#home');
+  await page.locator('#focus-length').click();
+  await setLengths(page, { study: '0', seconds: '0' });
+  await expect(lengths(page)).toContainText('Set at least 1 second.');
+  await setLengths(page, { study: '120', seconds: '1' });
+  await expect(lengths(page)).toContainText('Enter whole minutes, up to 120 in all.');
+  await setLengths(page, { study: '25', seconds: '75', rest: '99' });
+  await expect(lengths(page)).toContainText('Enter seconds from 0 to 59.');
+  await expect(lengths(page)).toContainText('Enter 1 to 30 minutes.');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('dialog[open]').scrollWidth <= document.querySelector('dialog[open]').clientWidth)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(lengths(page)).toHaveCount(0);
+  await expect(homeClock(page)).toHaveText('25:00');
+  // The longest: two hours exactly
+  await page.locator('#focus-length').click();
+  await setLengths(page, { study: '120', seconds: '0' });
+  await expect(homeClock(page)).toHaveText('2:00:00');
 });
 
 test('habits: tick today, keep a streak, add, edit and delete with Undo', async ({ page }) => {

@@ -33,7 +33,7 @@ const subjectsCard = (state, term) => {
 
 const targetCard = (state, term) => {
   const { subjects, plan } = planFor(state, term);
-  const text = subjects.length ? headline(term, plan) : 'Add subjects with credits to this term to plan a goal.';
+  const text = subjects.length ? headline(term, plan) : 'Add subjects to this term to plan a goal.';
   return section(
     { title: 'Target tracker', id: 'home-target', right: '<a href="#goals">Explore what-ifs</a>' },
     `<p class="home-big score-zone" data-testid="home-target"><span class="score">${esc(text)}</span></p>`,

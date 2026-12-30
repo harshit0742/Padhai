@@ -4,7 +4,7 @@ import { countdown, nice, today } from '../dates.js';
 import { sortTasks } from '../tasks.js';
 import { openTaskDialog, taskList, bindTasks } from '../features/tasks-ui.js';
 import { bindTrend, trendCard } from '../features/trend-chart.js';
-import { gpa, averagePercent, formatNumber } from '../marks.js';
+import { averagePercent, creditWeights, creditsText, formatNumber, gpa, hasCredits, skippedNote } from '../marks.js';
 import { currentTerm, formatTarget, termSelect } from '../features/terms.js';
 import { bindMarks, marksBlock, resultFor, standing } from '../features/marks-ui.js';
 import { hueOf } from './subjects.js';
@@ -15,13 +15,14 @@ const termSummary = (term, subjects, state) => {
   const rows = subjects.map(subject => ({ subject, now: standing(resultFor(subject, state)) }));
   const counted = rows.filter(row => row.now);
   const isGpa = term.kind === 'gpa';
+  const { weighted, weightOf, skipped } = creditWeights(subjects);
   const overall = isGpa
-    ? gpa(counted.map(({ subject, now }) => ({ credits: Number(subject.credits) || 0, points: now.grade?.points })))
-    : averagePercent(counted.map(({ subject, now }) => ({ credits: Number(subject.credits) || 0, percent: now.percent })));
+    ? gpa(counted.map(({ subject, now }) => ({ credits: weightOf(subject), points: now.grade?.points })))
+    : averagePercent(counted.map(({ subject, now }) => ({ credits: weightOf(subject), percent: now.percent })));
   const label = isGpa ? 'SGPA so far' : 'Average so far';
   const value = overall ? (isGpa ? formatNumber(overall.gpa) : `${formatNumber(overall.percent)}%`) : '–';
   const note = overall
-    ? `From ${overall.count} of ${subjects.length} subject${subjects.length === 1 ? '' : 's'} with marks, weighted by credits. Target ${formatTarget(term)}.`
+    ? `From ${overall.count} of ${subjects.length} subject${subjects.length === 1 ? '' : 's'} with marks, ${weighted ? 'weighted by credits' : 'each counting equally'}. ${skipped.length ? `${skippedNote(skipped)} ` : ''}Target ${formatTarget(term)}.`
     : `Enter a mark in any subject to see your ${isGpa ? 'SGPA' : 'average'}. Target ${formatTarget(term)}.`;
   return `
     <section class="card term-summary score-zone" data-testid="term-summary">
@@ -37,7 +38,7 @@ const subjectMarks = (subject, state) => `
       <span class="subject-dot" aria-hidden="true"></span>
       <a class="subject-link" href="#subject/${esc(subject.id)}">${esc(subject.name)}</a>
     </h2>
-    <p class="subject-meta">${esc(subject.credits)} credit${subject.credits === 1 ? '' : 's'} · Target ${esc(subject.target)}%</p>
+    <p class="subject-meta">${hasCredits(subject) ? `${esc(creditsText(subject))} · ` : ''}Target ${esc(subject.target)}%</p>
     ${marksBlock(subject, state)}
   </section>`;
 

@@ -150,6 +150,13 @@ export const migrations = [
     // 'HH:MM' on its day, or null (no reminder), the same as tasks made since Phase 3.
     state.tasks = (state.tasks ?? []).map(task => (task && typeof task === 'object' ? { ...task, remind: readRemind(task.remind) } : task));
   },
+  /* 16 */ state => {
+    // The focus length can have seconds: `studySec` (0 to 59) on top of `study` minutes.
+    // Also from here on a subject's `credits` can be null, meaning none were entered
+    // (0 still means "doesn't count"). Subjects saved before this keep their credits.
+    const focus = state.prefs.focus && typeof state.prefs.focus === 'object' ? state.prefs.focus : {};
+    state.prefs.focus = { ...focus, studySec: Number.isInteger(focus.studySec) && focus.studySec >= 0 && focus.studySec <= 59 ? focus.studySec : 0 };
+  },
 ];
 
 /** A short unique id for terms, subjects, chapters and topics. */

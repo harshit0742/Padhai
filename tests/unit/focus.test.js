@@ -1,19 +1,34 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addToLog, advance, clock, duration, focusSettings, lastWeek, logEntry, MAX_FOCUS_LOG, minutesBetween, minutesBySubject, minutesOn,
+  addToLog, advance, clock, duration, focusSettings, lastWeek, lengthText, logEntry, MAX_FOCUS_LOG, minutesBetween, minutesBySubject, minutesOn,
   newTimer, pause, readTimer, remaining, reset, skip, start, studiedMinutes,
 } from '../../js/focus.js';
 import { isDone, makeHabit, pastEntries, recentDays, streak, streakText, toggleHabit, writeJournal } from '../../js/habits.js';
 
 const MIN = 60_000;
 const T0 = new Date(2026, 11, 16, 10, 0).getTime();
-const settings = { study: 25, break: 5, chime: true };
+const settings = { study: 25, studySec: 0, break: 5, chime: true };
 
 test('focusSettings keeps lengths within limits', () => {
-  assert.deepEqual(focusSettings({}), { study: 25, break: 5, chime: true });
-  assert.deepEqual(focusSettings({ focus: { study: 500, break: 0, chime: false } }), { study: 120, break: 1, chime: false });
-  assert.deepEqual(focusSettings({ focus: { study: 'lots', break: 7.4 } }), { study: 25, break: 7, chime: true });
+  assert.deepEqual(focusSettings({}), { study: 25, studySec: 0, break: 5, chime: true });
+  assert.deepEqual(focusSettings({ focus: { study: 500, break: 0, chime: false } }), { study: 120, studySec: 0, break: 1, chime: false });
+  assert.deepEqual(focusSettings({ focus: { study: 'lots', break: 7.4 } }), { study: 25, studySec: 0, break: 7, chime: true });
+  const length = focus => { const { study, studySec } = focusSettings({ focus }); return [study, studySec]; };
+  assert.deepEqual(length({ study: 0, studySec: 30 }), [0, 30]);
+  assert.deepEqual(length({ study: 0, studySec: 0 }), [0, 1], 'never nothing at all');
+  assert.deepEqual(length({ study: 120, studySec: 59 }), [120, 0], 'two hours at the most');
+  assert.deepEqual(length({ study: 10, studySec: 'x' }), [10, 0]);
+});
+
+test('a length can have seconds, and a session under a minute counts no minutes', () => {
+  assert.deepEqual([1500, 30, 90, 7200, 1].map(lengthText), ['25 min', '30 sec', '1 min 30 sec', '120 min', '1 sec']);
+  const run = (study, studySec) => {
+    const short = { ...settings, study, studySec };
+    return advance(start(newTimer(short), T0), T0 + 3 * MIN, short).sessions.map(({ minutes, seconds }) => [minutes, seconds]);
+  };
+  assert.deepEqual(run(0, 30), [[0, 30]]);
+  assert.deepEqual(run(1, 50), [[1, 110]], 'whole minutes only, as Skip counts them');
 });
 
 test('a timer counts down from when it started, and pausing keeps the time left', () => {
@@ -34,7 +49,7 @@ test('finishing study logs the session and starts the break by itself', () => {
   const timer = start(newTimer(settings, { taskId: 't1', subjectId: 's1' }), T0);
   assert.deepEqual(advance(timer, T0 + 24 * MIN, settings).sessions, []);
   const done = advance(timer, T0 + 25 * MIN, settings);
-  assert.deepEqual(done.sessions, [{ minutes: 25, endedAt: T0 + 25 * MIN, taskId: 't1', subjectId: 's1' }]);
+  assert.deepEqual(done.sessions, [{ minutes: 25, seconds: 1500, endedAt: T0 + 25 * MIN, taskId: 't1', subjectId: 's1' }]);
   assert.equal(done.timer.phase, 'break');
   assert.equal(done.timer.status, 'running');
   assert.equal(remaining(done.timer, T0 + 26 * MIN), 4 * MIN);

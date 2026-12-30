@@ -113,7 +113,8 @@ test('What’s new: a dot on ? until help is opened, a list in Help, and no dot 
   await expect(page.locator('h1')).toHaveText('Help');
   const list = page.getByTestId('whats-new');
   await expect(list).toHaveAttribute('open', '');
-  await expect(list.getByTestId('whats-new-entry').first()).toContainText('Invite links');
+  await expect(list.getByTestId('whats-new-entry').first()).toContainText('Credits are optional');
+  await expect(list).toContainText('Invite links');
   await page.reload();
   await expect(page.getByTestId('help-dot')).toHaveCount(0);
   await page.locator('#help-btn').click();

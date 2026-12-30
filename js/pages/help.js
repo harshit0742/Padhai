@@ -19,7 +19,7 @@ const GUIDE = [
   ['Home', `<p>Home shows your subjects, this week’s timetable, upcoming exams, tasks, your target and the focus timer. Press <b>Show habits and notes</b> for the rest.</p>
     <p>Tip: press <b>+</b> at the top (or the round + on a phone) to add anything. <b>N</b> adds a task straight away.</p>`],
   ['Subjects and syllabus', `<ul>
-    <li><b>Add a subject:</b> Subjects, then <b>Add subject</b>. Give it a name, credits, a target, a colour and its marking scheme.</li>
+    <li><b>Add a subject:</b> Subjects, then <b>Add subject</b>. Give it a name, a target, a colour and its marking scheme. Credits are optional: if none of your subjects has them, they all count equally. Tap a subject’s card to open it.</li>
     <li><b>Add chapters:</b> open a subject, then <b>Add chapters</b>. Paste them all at once, one on each line. Start a line with - to make it a topic inside the chapter above.</li>
     <li><b>Status:</b> each topic is Not started, In progress, Completed or Revision needed. The ring shows how much is completed.</li>
     <li><b>Rename or reorder:</b> click a subject’s name to rename it. Drag the dotted handle to move a subject, chapter or task, or focus it and use the up and down arrow keys.</li>
@@ -55,7 +55,7 @@ const GUIDE = [
     <li><b>Calendar</b> shows tasks, exams and topic due dates by day. <b>Download calendar file</b> puts them in your phone’s calendar.</li></ul>`],
   ['Timetable', `<p>Add each class once with <b>Add class</b>, or <b>Import a calendar file</b> (.ics) from your college. Classes that clash are marked, and <b>Download timetable file</b> adds them to your calendar app.</p>`],
   ['Focus, habits and journal', `<ul>
-    <li><b>Focus timer:</b> on Home, press Start for 25 minutes of focus and a 5 minute break. Change the lengths in Settings, under Focus timer.</li>
+    <li><b>Focus timer:</b> on Home, press Start for 25 minutes of focus and a 5 minute break. Press the lengths under the clock (<b>25 min focus · 5 min break</b>) to change them, in focus mode too. Focus can be anything from a few seconds to 120 minutes.</li>
     <li><b>Focus mode</b> hides everything except your task and the timer. Add rain, soft lo-fi, café sounds or white noise.</li>
     <li><b>Take a breath</b> runs four slow rounds of box breathing, for exam nerves.</li>
     <li><b>Habits</b> and the <b>Journal</b> are under More in the sidebar.</li></ul>`],

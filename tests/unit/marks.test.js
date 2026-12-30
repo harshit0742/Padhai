@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   presetSchemes, evaluate, gradeFor, gpa, averagePercent, compileFormula, FormulaError, formatNumber,
-  GRADES_MU, GRADES_IITM, GRADES_SCHOOL,
+  GRADES_MU, GRADES_IITM, GRADES_SCHOOL, creditsText, creditWeights, skippedNote,
 } from '../../js/marks.js';
 
 const scheme = id => presetSchemes().find(item => item.id === id);
@@ -116,6 +116,26 @@ test('GPA is weighted by credits and skips subjects without a grade', () => {
   assert.equal(gpa([{ credits: 0, points: 10 }]), null);
   assert.equal(gpa([]), null);
   assert.deepEqual(averagePercent([{ credits: 3, percent: 80 }, { credits: 1, percent: 60 }]), { percent: 75, credits: 4, count: 2 });
+});
+
+test('credits are optional: none anywhere counts every subject the same, and 0 still never counts', () => {
+  const [a, b, zero] = [{ name: 'A', credits: null }, { name: 'B', credits: null }, { name: 'Z', credits: 0 }];
+  const none = creditWeights([a, b, zero]);
+  assert.deepEqual([none.weighted, none.weightOf(a), none.weightOf(b), none.weightOf(zero), none.skipped], [false, 1, 1, 0, []]);
+  const four = { name: 'C', credits: 4 };
+  const some = creditWeights([a, b, zero, four]);
+  assert.deepEqual([some.weighted, some.weightOf(a), some.weightOf(four), some.weightOf(zero)], [true, 0, 4, 0]);
+  assert.deepEqual(some.skipped, [a, b]);
+  assert.equal(creditWeights([]).weighted, false);
+});
+
+test('credits in words, and the note about subjects left out', () => {
+  assert.deepEqual([3, 1, 0, 2.5, null, undefined, ''].map(credits => creditsText({ credits })), ['3 credits', '1 credit', '0 credits', '2.5 credits', '', '', '']);
+  const named = (...names) => names.map(name => ({ name }));
+  assert.equal(skippedNote([]), '');
+  assert.equal(skippedNote(named('Maths')), 'Maths has no credits, so it isn’t counted.');
+  assert.equal(skippedNote(named('Maths', 'Physics', 'Art')), 'Maths, Physics and Art have no credits, so they aren’t counted.');
+  assert.equal(skippedNote(named('A', 'B', 'C', 'D')), '4 subjects have no credits, so they aren’t counted.');
 });
 
 test('the calculator does maths, brackets, minus signs, max and min, any letter case', () => {

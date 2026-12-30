@@ -3,6 +3,7 @@ import { esc } from '../ui.js';
 import { icon } from '../icons.js';
 import { grip } from './reorder.js';
 import { progress } from '../chapters.js';
+import { creditsText } from '../marks.js';
 import { resultFor, scoreLine, standing } from './marks-ui.js';
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -42,7 +43,7 @@ const statusChip = status => (status ? `<span class="status-chip ${status}" data
 
 /**
  * One subject as a tile. On Home the whole tile is a link; on Subjects it has an edit button too,
- * so only the name is a link (a button can't sit inside a link).
+ * so only the name is a link (a button can't sit inside a link); the page opens the subject for a tap anywhere else.
  */
 export const subjectTile = (subject, state, { hue, editable = false } = {}) => {
   const { done, total, percent } = progress(subject);
@@ -53,7 +54,7 @@ export const subjectTile = (subject, state, { hue, editable = false } = {}) => {
     ${ring(percent, color, editable ? { label: `${subject.name} syllabus`, done, total } : {})}
     <div class="tile-body">
       <h3 class="tile-name"><span class="subject-dot" aria-hidden="true"></span>${editable ? `<a class="subject-link" href="#subject/${esc(subject.id)}">${esc(subject.name)}</a>` : `${esc(subject.name)}<span class="sr-only">: ${done} of ${total} topics done, ${percent}%</span>`}</h3>
-      <p class="tile-meta">${left ? plural(left, 'task') + ' left' : 'No tasks left'}${editable ? ` · ${esc(plural(subject.credits, 'credit'))} · Target ${esc(subject.target)}%` : ''}</p>
+      <p class="tile-meta">${esc([left ? `${plural(left, 'task')} left` : 'No tasks left', ...(editable ? [creditsText(subject), `Target ${subject.target}%`] : [])].filter(Boolean).join(' · '))}</p>
       ${editable ? `<p class="tile-meta subject-progress">${topics}</p>` : ''}
       <div class="score-zone tile-score"><span class="score" data-testid="subject-score">${esc(scoreLine(subject, state))}</span> ${statusChip(statusOf(subject, state))}</div>
     </div>`;
@@ -61,7 +62,7 @@ export const subjectTile = (subject, state, { hue, editable = false } = {}) => {
     return `<a class="card tile" href="#subject/${esc(subject.id)}" data-testid="ring" style="--dot: ${color}">${body}</a>`;
   }
   return `
-    <article class="card tile" data-testid="subject-card" data-id="${esc(subject.id)}" data-reorder="subject" style="--dot: ${color}">
+    <article class="card tile tile-open" data-testid="subject-card" data-id="${esc(subject.id)}" data-reorder="subject" style="--dot: ${color}">
       ${body}
       <span class="tile-tools">
         ${grip('subject', subject.id, subject.name)}

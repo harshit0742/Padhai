@@ -63,7 +63,7 @@ test('with your own data, setup adds a new term beside it and deletes nothing', 
   assert.equal(state.prefs.termId, 'id-1');
   assert.deepEqual(state.subjects.slice(0, 1), before);
   assert.deepEqual(state.subjects[1], {
-    id: 'id-2', termId: 'id-1', schemeId: 'blank', name: 'New one', hue: 1, credits: 3, target: 75, scores: {}, scoreDates: {}, chapters: [],
+    id: 'id-2', termId: 'id-1', schemeId: 'blank', name: 'New one', hue: 1, credits: null, target: 75, scores: {}, scoreDates: {}, chapters: [],
   });
 });
 

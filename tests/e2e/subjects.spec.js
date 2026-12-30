@@ -97,6 +97,57 @@ test.describe('subjects', () => {
     expect(subject).toMatchObject({ name: 'Engineering Graphics', credits: 2.5, target: 82, hue: 5, termId: 'sem1', chapters: [] });
   });
 
+  test('credits can be left blank, and cleared later', async ({ page }) => {
+    await seed(page, own());
+    await page.goto('/#subjects');
+    await page.locator('#add-subject').click();
+    await expect(dialog(page).getByLabel('Credits (optional)')).toHaveValue('');
+    await page.keyboard.press('Escape');
+    await addSubject(page, { name: 'French', target: 70 });
+    await expect(cards(page)).toContainText('No tasks left · Target 70%');
+    await expect(cards(page)).not.toContainText('credit');
+    expect((await saved(page)).subjects[0].credits).toBeNull();
+    // Add credits, then clear them again
+    for (const [typed, stored] of [['4', 4], ['', null]]) {
+      await cards(page).getByRole('button', { name: 'Edit French' }).click();
+      await dialog(page).getByLabel('Credits').fill(typed);
+      await dialog(page).getByRole('button', { name: 'Save' }).click();
+      await expect(dialog(page)).toHaveCount(0);
+      expect((await saved(page)).subjects[0].credits).toBe(stored);
+    }
+    await page.goto(`/#subject/${(await saved(page)).subjects[0].id}`);
+    await expect(page.locator('.subject-meta')).toHaveText('Target 70% · Semester 1 (target 75%)');
+  });
+
+  test('a tap anywhere on a subject’s card opens it, but its buttons still do their own job', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seed(page, own());
+    await page.goto('/#subjects');
+    await addSubject(page, { name: 'French' });
+    const id = (await saved(page)).subjects[0].id;
+    for (const part of ['.ring', '.subject-progress', '.tile-score']) {
+      await cards(page).locator(part).click();
+      await expect(page).toHaveURL(new RegExp(`#subject/${id}$`));
+      await expect(page.locator('h1')).toHaveText('French');
+      await page.goto('/#subjects');
+    }
+    // The empty corner of the card, away from any text
+    const box = await cards(page).boundingBox();
+    await page.mouse.click(box.x + 6, box.y + box.height - 8);
+    await expect(page.locator('h1')).toHaveText('French');
+    await page.goto('/#subjects');
+    await cards(page).getByRole('button', { name: 'Edit French' }).click();
+    await expect(dialog(page)).toBeVisible();
+    await expect(page).toHaveURL(/#subjects$/);
+  });
+
+  test('opening a subject from its card opens it out in the Library too', async ({ page }) => {
+    await page.goto('/#subjects');
+    await cards(page).first().locator('.ring').click();
+    await expect(page.locator('h1')).toHaveText('Mathematics');
+    await expect(page.locator('#library').getByRole('button', { name: 'Hide chapters of Mathematics' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
   test('the form explains what is wrong instead of saving bad values', async ({ page }) => {
     await seed(page, own());
     await page.goto('/#subjects');
@@ -105,7 +156,7 @@ test.describe('subjects', () => {
     await dialog(page).getByLabel('Target %').fill('');
     await dialog(page).getByRole('button', { name: 'Add subject' }).click();
     await expect(dialog(page)).toContainText('Give the subject a name.');
-    await expect(dialog(page)).toContainText('Enter credits between 0 and 40.');
+    await expect(dialog(page)).toContainText('Enter credits between 0 and 40, or leave it blank.');
     await expect(dialog(page)).toContainText('Enter a target between 0 and 100.');
     await expect(dialog(page).getByLabel('Name')).toBeFocused();
     await expect(dialog(page).getByLabel('Name')).toHaveAttribute('aria-invalid', 'true');

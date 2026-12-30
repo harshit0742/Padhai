@@ -4,7 +4,7 @@ import { WINDOWS } from '../reminders.js';
 import { esc, field, pageLayout } from '../ui.js';
 import { BREAK_LIMITS, STUDY_LIMITS, focusSettings } from '../focus.js';
 import { accountSection, bindAccount } from '../features/account-ui.js';
-import { applyFocusSettings } from '../features/focus.js';
+import { lengthButton } from '../features/focus-length.js';
 import { TEXT_SIZES, bindData, dataSection } from '../features/data-ui.js';
 import { installSection, promptInstall } from '../features/install.js';
 import { notifySetting, setNotify } from '../features/notify.js';
@@ -92,23 +92,10 @@ const focusSection = prefs => {
   return `
   <section class="settings-section" aria-labelledby="focus-heading">
     <h2 class="section-label" id="focus-heading">Focus timer</h2>
-    <div class="field-row settings-form">
-      ${field({ id: 'focus-study', name: 'study', label: 'Focus (minutes)', type: 'number', value: settings.study, attrs: `min="${STUDY_LIMITS[0]}" max="${STUDY_LIMITS[1]}" inputmode="numeric"` })}
-      ${field({ id: 'focus-break', name: 'break', label: 'Break (minutes)', type: 'number', value: settings.break, attrs: `min="${BREAK_LIMITS[0]}" max="${BREAK_LIMITS[1]}" inputmode="numeric"` })}
-    </div>
+    <p class="settings-length">${lengthButton('focus-length', prefs)}</p>
     ${toggle('focus-chime', 'Play a soft chime when a session or break ends', settings.chime)}
-    <p class="section-note">The classic is 25 minutes of focus and a 5-minute break. Focus can be ${STUDY_LIMITS[0]} to ${STUDY_LIMITS[1]} minutes, a break ${BREAK_LIMITS[0]} to ${BREAK_LIMITS[1]}.</p>
+    <p class="section-note">The classic is 25 minutes of focus and a 5-minute break. Focus can be anything up to ${STUDY_LIMITS[1]} minutes, a break ${BREAK_LIMITS[0]} to ${BREAK_LIMITS[1]}. You can change it on Home and in focus mode too.</p>
   </section>`;
-};
-
-const saveFocus = (key, value) => {
-  const next = focusSettings({ focus: { ...S.prefs.focus, [key]: value } });
-  // Nothing changed (say 500 typed when it's already 120): redraw so the box shows the real value
-  if (next[key] === S.prefs.focus?.[key]) return window.dispatchEvent(new Event('padhai:redraw'));
-  edit(state => {
-    state.prefs.focus = next;
-  }, 'Saved');
-  applyFocusSettings();
 };
 
 const saveReminders = change => {
@@ -175,13 +162,11 @@ export default {
         saveName(event.target.value);
         return;
       }
-      if (event.target.id === 'focus-study' || event.target.id === 'focus-break') {
-        // A number outside the limits is saved as the nearest allowed one, and the redraw shows it
-        saveFocus(event.target.name, event.target.value);
-        return;
-      }
       if (event.target.id === 'focus-chime') {
-        saveFocus('chime', event.target.checked);
+        const chime = event.target.checked;
+        edit(state => {
+          state.prefs.focus = { ...state.prefs.focus, chime };
+        }, 'Saved');
         return;
       }
       if (event.target.id === 'hide-scores') {

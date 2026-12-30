@@ -95,7 +95,7 @@ This is the heart of Padhai: students always know where they stand and exactly w
 **Terms and subjects**
 
 - Terms (for example "Semester 1", "Online degree") each have a target measured in per cent or GPA. A term picker filters every page.
-- A subject has a name, a colour (six soft hues), credits, a term, a marking scheme and a target percentage.
+- A subject has a name, a colour (six soft hues), optional credits, a term, a marking scheme and a target percentage.
 - Chapters can be pasted in bulk, one per line. A line starting with `-` becomes a topic inside the chapter above it.
 - Each topic has a status (Not started, In progress, Completed, Revision needed), an optional due date, a difficulty (Easy, Medium, Hard) and its own notes page. Progress bars count completed topics. Text in subject and chapter names stays a neutral colour.
 
@@ -118,7 +118,7 @@ This is the heart of Padhai: students always know where they stand and exactly w
 - Enter marks per part; blanks mean "pending". Warn and clamp when a mark is above the maximum. A "Hide scores" setting blurs numbers for privacy.
 - For each subject show: marks secured so far, the highest percentage still possible, the grade now, and the exact marks needed in each remaining exam to reach the target (for example "38 of 60 in End sem"). Say "Target secured" or "Up to 72% is still possible" when relevant.
 - **What-if sliders** let the student drag expected marks for pending exams and see the final percentage and grade change live. A table lists the marks needed for every grade.
-- **Goals page**: "I'd like 8.5 GPA in Semester 1" works out the target each subject needs (weighted by credits) and can apply them as subject targets with one click.
+- **Goals page**: "I'd like 8.5 GPA in Semester 1" works out the target each subject needs (weighted by credits, or equally when no subject has any) and can apply them as subject targets with one click.
 - A trend chart shows percentage over time per subject or overall, with a text list for screen readers.
 
 ## Tasks, calendar, timetable and reminders
@@ -152,7 +152,7 @@ This is the heart of Padhai: students always know where they stand and exactly w
 
 ## Focus and study tools
 
-- **Focus timer.** A Pomodoro timer (25 minutes study, 5 minutes break, adjustable) with Start, Pause and Skip. **Focus mode** fills the screen with the current task, the timer, "Finished this task" and a way out.
+- **Focus timer.** A Pomodoro timer (25 minutes study, 5 minutes break, adjustable from Home, focus mode or Settings: up to 120 minutes, with seconds) with Start, Pause and Skip. **Focus mode** fills the screen with the current task, the timer, "Finished this task" and a way out.
 - **Ambient sounds.** Rain, soft lo-fi, cafe and white noise, generated with the Web Audio API (no audio files), with play/stop and volume.
 - **Breathing.** A short guided breathing animation for exam nerves.
 - **Habits.** Simple daily habits (for example "Revise 30 min", "No phone first hour") ticked each day with a streak count.

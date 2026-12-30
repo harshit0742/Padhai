@@ -4,8 +4,9 @@
 // when the tab sleeps in the background or the page reloads mid-session.
 import { addDays, ymd } from './dates.js';
 
-export const DEFAULT_FOCUS = { study: 25, break: 5, chime: true };
-export const STUDY_LIMITS = [5, 120];
+export const DEFAULT_FOCUS = { study: 25, studySec: 0, break: 5, chime: true };
+// Minutes. A study length also has seconds on top (studySec), and is 1 second at the least
+export const STUDY_LIMITS = [0, 120];
 export const BREAK_LIMITS = [1, 30];
 export const MAX_FOCUS_LOG = 3000;
 const MINUTE = 60_000;
@@ -16,13 +17,28 @@ const clamp = (value, [low, high], fallback) => {
 };
 
 /** Study and break lengths from saved settings, always within limits. */
-export const focusSettings = prefs => ({
-  study: clamp(prefs?.focus?.study, STUDY_LIMITS, DEFAULT_FOCUS.study),
-  break: clamp(prefs?.focus?.break, BREAK_LIMITS, DEFAULT_FOCUS.break),
-  chime: prefs?.focus?.chime !== false,
-});
+export const focusSettings = prefs => {
+  const study = clamp(prefs?.focus?.study, STUDY_LIMITS, DEFAULT_FOCUS.study);
+  const seconds = study === STUDY_LIMITS[1] ? 0 : clamp(prefs?.focus?.studySec, [0, 59], 0);
+  return {
+    study,
+    studySec: study || seconds ? seconds : 1,
+    break: clamp(prefs?.focus?.break, BREAK_LIMITS, DEFAULT_FOCUS.break),
+    chime: prefs?.focus?.chime !== false,
+  };
+};
 
-const phaseLength = (phase, settings) => (phase === 'study' ? settings.study : settings.break) * MINUTE;
+/** The study length in seconds. */
+export const studySeconds = settings => settings.study * 60 + (settings.studySec ?? 0);
+
+/** A length in words: '25 min', '30 sec', '1 min 30 sec'. */
+export const lengthText = seconds => {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return [minutes ? `${minutes} min` : '', rest || !minutes ? `${rest} sec` : ''].filter(Boolean).join(' ');
+};
+
+const phaseLength = (phase, settings) => (phase === 'study' ? studySeconds(settings) * 1000 : settings.break * MINUTE);
 
 /** A timer waiting to start a study session. */
 export const newTimer = (settings, { taskId = null, subjectId = null } = {}) => ({
@@ -59,14 +75,15 @@ const nextStudy = (timer, settings) => newTimer(settings, { taskId: timer.taskId
 /**
  * Move the timer on to now. A finished study session starts the break by itself; a finished
  * break waits for Start. Works across a long sleep: the break counts from when study ended.
- * Returns { timer, sessions: [{ minutes, endedAt, taskId, subjectId }] } with the study sessions that ended.
+ * Returns { timer, sessions: [{ minutes, seconds, endedAt, taskId, subjectId }] } with the study sessions
+ * that ended. `minutes` is whole minutes, so it's 0 for a session under a minute.
  */
 export const advance = (timer, now, settings) => {
   const sessions = [];
   let current = timer;
   for (let guard = 0; guard < 3 && current.status === 'running' && current.endsAt <= now; guard++) {
     if (current.phase === 'study') {
-      sessions.push({ minutes: Math.round(current.length / MINUTE), endedAt: current.endsAt, taskId: current.taskId, subjectId: current.subjectId });
+      sessions.push({ minutes: Math.floor(current.length / MINUTE), seconds: Math.round(current.length / 1000), endedAt: current.endsAt, taskId: current.taskId, subjectId: current.subjectId });
       current = breakAfter(current, settings, current.endsAt);
     } else current = nextStudy(current, settings);
   }

@@ -1,7 +1,7 @@
 /* ---------- goals: a term goal shared out between subjects, and the trend chart ---------- */
 import { S, edit } from '../store.js';
 import { esc, field, fieldError, illustration, pageLayout } from '../ui.js';
-import { evaluate, formatNumber, gradeFor, planGoal } from '../marks.js';
+import { creditWeights, creditsText, evaluate, formatNumber, gradeFor, hasCredits, planGoal, skippedNote } from '../marks.js';
 import { currentTerm, termSelect } from '../features/terms.js';
 import { bindMarks, neededText, planBlock, resultFor, schemeOf, standing } from '../features/marks-ui.js';
 import { bindTrend, trendCard } from '../features/trend-chart.js';
@@ -17,11 +17,12 @@ const goalText = (term, value) => (term.kind === 'gpa' ? `${formatNumber(value)}
 /** The plan for the current term, worked out from its target. */
 export const planFor = (state, term) => {
   const subjects = state.subjects.filter(subject => subject.termId === term.id);
+  const { weightOf, skipped } = creditWeights(subjects);
   const plan = planGoal(
     { kind: term.kind, target: Number(term.target) },
-    subjects.map(subject => ({ id: subject.id, credits: subject.credits, scheme: schemeOf(subject, state), scores: subject.scores })),
+    subjects.map(subject => ({ id: subject.id, credits: weightOf(subject), scheme: schemeOf(subject, state), scores: subject.scores })),
   );
-  return { subjects, plan };
+  return { subjects, plan, skipped };
 };
 
 /** The subjects whose target the plan would change. */
@@ -36,7 +37,7 @@ const changes = (state, term) => {
 export const headline = (term, plan) => {
   if (plan.status === 'secured') return `Your goal of ${goalText(term, term.target)} is already secured with the marks you have.`;
   if (plan.status === 'out-of-reach') return `${goalText(term, term.target)} is out of reach now. The most still possible is ${goalText(term, plan.best)}.`;
-  if (plan.status === 'empty') return 'Add subjects with credits to this term to plan a goal.';
+  if (plan.status === 'empty') return 'Add subjects to this term to plan a goal. A subject with 0 credits doesn’t count.';
   return `Aim for ${pct(Math.ceil(plan.level - 1e-9))} or more in each subject still open. That gives ${goalText(term, plan.result)}.`;
 };
 
@@ -60,14 +61,14 @@ const subjectRow = (state, subject, row) => {
       <span class="subject-dot" aria-hidden="true"></span>
       <div class="goal-main">
         <a class="goal-name subject-link" href="#subject/${esc(subject.id)}">${esc(subject.name)}</a>
-        <span class="goal-meta">${esc(subject.credits)} credit${subject.credits === 1 ? '' : 's'} · <span class="score">${esc(nowText)}</span> · Target ${esc(subject.target)}%${differs ? ` → ${esc(Math.ceil(row.target - 1e-9))}%` : ''}</span>
+        <span class="goal-meta">${hasCredits(subject) ? `${esc(creditsText(subject))} · ` : ''}<span class="score">${esc(nowText)}</span> · Target ${esc(subject.target)}%${differs ? ` → ${esc(Math.ceil(row.target - 1e-9))}%` : ''}</span>
         <span class="goal-plan score">${esc(plan)}</span>
       </div>
     </li>`;
 };
 
 const goalCard = (state, term) => {
-  const { subjects, plan } = planFor(state, term);
+  const { subjects, plan, skipped } = planFor(state, term);
   const limits = LIMITS[term.kind] ?? LIMITS.pct;
   const pending = changes(state, term);
   return `
@@ -78,6 +79,7 @@ const goalCard = (state, term) => {
       </form>
       <p class="goal-headline" data-testid="goal-headline" aria-live="polite"><span class="score">${esc(headline(term, plan))}</span></p>
       ${plan.subjects.length ? `<ul class="goal-list">${plan.subjects.map(row => subjectRow(state, subjects.find(item => item.id === row.id), row)).join('')}</ul>` : ''}
+      ${skipped.length ? `<p class="field-hint" data-testid="goal-skipped">${esc(skippedNote(skipped))}</p>` : ''}
       ${
         pending.length
           ? `<p class="field-hint">Setting these changes the target on ${pending.length} subject${pending.length === 1 ? '' : 's'}, so their marks needed follow this plan. Undo is there if you change your mind.</p>`

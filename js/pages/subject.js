@@ -4,6 +4,7 @@ import { S, edit } from '../store.js';
 import { inlineEdit } from '../features/inline-edit.js';
 import { icon } from '../icons.js';
 import { progress } from '../chapters.js';
+import { creditsText, hasCredits } from '../marks.js';
 import { bindSyllabus, chapterCard, findSubject, openAddChapters } from '../features/syllabus.js';
 import { formatTarget } from '../features/terms.js';
 import { hueOf, openSubjectDialog } from './subjects.js';
@@ -46,7 +47,7 @@ export default {
     const summary = `
       <div class="card subject-summary" style="--dot: ${hue}">
         <a class="back-link" href="#subjects">${icon('back')}<span>Subjects</span></a>
-        <p class="subject-meta"><span class="subject-dot" aria-hidden="true"></span>${esc(subject.credits)} credit${subject.credits === 1 ? '' : 's'} · Target ${esc(subject.target)}%${term ? ` · ${esc(term.name)} (target ${esc(formatTarget(term))})` : ''}</p>
+        <p class="subject-meta"><span class="subject-dot" aria-hidden="true"></span>${hasCredits(subject) ? `${esc(creditsText(subject))} · ` : ''}Target ${esc(subject.target)}%${term ? ` · ${esc(term.name)} (target ${esc(formatTarget(term))})` : ''}</p>
         ${total ? `${progressBar(done, total, `${subject.name} syllabus`, hue)}<p class="subject-progress">${done} of ${total} done · ${percent}%</p>` : ''}
         <button type="button" class="btn" id="edit-subject" data-action="edit-subject">Edit subject</button>
       </div>

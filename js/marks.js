@@ -405,6 +405,35 @@ const neededFor = (target, { secured, best, pending, withPending, final, percent
   return { status: 'reachable', parts: pending.map(item => ({ part: item, marks: marks[item.id] })) };
 };
 
+/** Credits are optional: null means none were entered. 0 is a real answer: "doesn't count". */
+export const hasCredits = subject => subject.credits !== null && subject.credits !== undefined && subject.credits !== '';
+
+/** '3 credits', '1 credit', or '' when none were entered. */
+export const creditsText = subject => (hasCredits(subject) ? `${subject.credits} credit${Number(subject.credits) === 1 ? '' : 's'}` : '');
+
+/**
+ * How much each of a term's subjects counts towards its SGPA or average.
+ * With no credits entered anywhere, every subject counts the same. Once some have credits, the ones
+ * without are left out, because guessing a number would give a wrong SGPA.
+ * Returns { weighted, weightOf(subject), skipped: subjects left out }.
+ */
+export const creditWeights = subjects => {
+  const weighted = subjects.some(subject => Number(subject.credits) > 0);
+  return {
+    weighted,
+    weightOf: subject => (hasCredits(subject) ? Number(subject.credits) || 0 : weighted ? 0 : 1),
+    skipped: weighted ? subjects.filter(subject => !hasCredits(subject)) : [],
+  };
+};
+
+/** 'Maths has no credits, so it isn’t counted.' or '' when nothing is left out. */
+export const skippedNote = skipped => {
+  if (!skipped.length) return '';
+  const names = skipped.map(subject => subject.name);
+  const list = names.length > 3 ? `${names.length} subjects` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  return names.length > 1 ? `${list} have no credits, so they aren’t counted.` : `${list} has no credits, so it isn’t counted.`;
+};
+
 /**
  * Credit-weighted grade point average over subjects that have a grade.
  * items: [{ credits, points }]. Returns { gpa, credits, count } or null when there's nothing to count.

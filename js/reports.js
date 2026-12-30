@@ -3,7 +3,7 @@
 // A week runs Monday to Sunday. A term has no dates of its own, so the term report
 // counts everything for the term's subjects, whenever it happened.
 import { addDays, weekStart } from './dates.js';
-import { evaluate, averagePercent, gpa } from './marks.js';
+import { averagePercent, creditWeights, evaluate, gpa } from './marks.js';
 import { progress } from './chapters.js';
 
 /** The Monday-to-Sunday week holding `day`: { from, to }. */
@@ -51,6 +51,7 @@ const marksEntered = (subject, scheme, range) =>
  *   marks:    [{ subjectId, part, score, max, date }]  (a week only)
  *   totals:   { finished, tasks, focus, otherFocus }
  *   overall:  { kind: 'gpa', value } | { kind: 'pct', value } | null
+ *   skipped:  [{ id, name }]  (left out of overall: no credits when other subjects have them)
  * }
  */
 export const buildReport = (state, termId, range = null) => {
@@ -60,6 +61,7 @@ export const buildReport = (state, termId, range = null) => {
   const doneTasks = (state.tasks ?? []).filter(task => task.done && task.kind !== 'exam' && (range ? inRange(task.doneAt, range) : ids.has(task.subjectId)));
   const focusLog = (state.focus ?? []).filter(entry => inRange(entry.date, range));
 
+  const { weightOf, skipped } = creditWeights(subjects);
   const rows = subjects.map(subject => {
     const scheme = state.schemes.find(item => item.id === subject.schemeId) ?? state.schemes[0];
     const finished = finishedItems(subject, range);
@@ -67,7 +69,7 @@ export const buildReport = (state, termId, range = null) => {
       id: subject.id,
       name: subject.name,
       hue: subject.hue,
-      credits: Number(subject.credits) || 0,
+      credits: weightOf(subject),
       finished: finished.length,
       finishedItems: finished,
       syllabus: progress(subject),
@@ -104,6 +106,7 @@ export const buildReport = (state, termId, range = null) => {
     marks,
     totals: { finished: topics.length, tasks: doneTasks.length, focus: subjectFocus + otherFocus, otherFocus },
     overall,
+    skipped: skipped.map(subject => ({ id: subject.id, name: subject.name })),
   };
 };
 

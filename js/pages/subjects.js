@@ -45,9 +45,10 @@ const subjectForm = (subject, state) => `
     </div>
   </fieldset>
   <div class="field-row">
-    ${field({ id: 'subject-credits', name: 'credits', label: 'Credits', value: subject.credits, type: 'number', attrs: 'min="0" max="40" step="0.5" inputmode="decimal"' })}
+    ${field({ id: 'subject-credits', name: 'credits', label: 'Credits (optional)', value: subject.credits ?? '', type: 'number', attrs: 'min="0" max="40" step="0.5" inputmode="decimal"' })}
     ${field({ id: 'subject-target', name: 'target', label: 'Target %', value: subject.target, type: 'number', attrs: 'min="0" max="100" step="1" inputmode="decimal"' })}
   </div>
+  <p class="field-hint" id="subject-credits-hint">Leave credits blank if your course doesn’t use them. If none of your subjects has credits, they all count equally.</p>
   <div class="field">
     <label for="subject-term">Term</label>
     <select id="subject-term" name="termId">${termOptions(state, subject.termId)}</select>
@@ -63,11 +64,12 @@ const readSubjectForm = form => {
   const name = form.elements.name.value.trim().slice(0, 80);
   const creditsRaw = form.elements.credits.value.trim();
   const targetRaw = form.elements.target.value.trim();
-  const credits = Number(creditsRaw);
+  // Left blank means no credits, which isn't the same as 0 (a subject that never counts)
+  const credits = creditsRaw === '' ? null : Number(creditsRaw);
   const target = Number(targetRaw);
   const checks = [
     fieldError(form, 'name', name ? '' : 'Give the subject a name.'),
-    fieldError(form, 'credits', creditsRaw !== '' && credits >= 0 && credits <= 40 ? '' : 'Enter credits between 0 and 40.'),
+    fieldError(form, 'credits', !form.elements.credits.validity.badInput && (credits === null || (credits >= 0 && credits <= 40)) ? '' : 'Enter credits between 0 and 40, or leave it blank.'),
     fieldError(form, 'target', targetRaw !== '' && target >= 0 && target <= 100 ? '' : 'Enter a target between 0 and 100.'),
   ];
   if (checks.includes(false)) return null;
@@ -85,7 +87,7 @@ export const openSubjectDialog = (subjectId, { afterDelete } = {}) => {
   const start = existing ?? {
     name: '',
     hue: S.subjects.length % HUES.length,
-    credits: 3,
+    credits: null,
     target: term.kind === 'pct' ? term.target : 75,
     termId: term.id,
     // A new subject starts with the scheme of the last subject in this term
@@ -151,7 +153,13 @@ export default {
     bindReorder(root);
     root.addEventListener('click', event => {
       const button = event.target.closest('[data-action]');
-      if (!button) return;
+      if (!button) {
+        // A tap anywhere on a tile opens its subject, like the name does. (A script and not one big
+        // link, because the tile has buttons in it and Hide scores needs to know what you point at.)
+        const tile = event.target.closest('.tile');
+        if (tile && !event.target.closest('a, button') && !String(getSelection())) tile.querySelector('.subject-link').click();
+        return;
+      }
       if (button.dataset.action === 'add-subject') openSubjectDialog();
       if (button.dataset.action === 'edit-subject') openSubjectDialog(button.dataset.id);
       if (button.dataset.action === 'edit-term') openTermDialog(currentTerm().id);

@@ -61,6 +61,19 @@ const typeOnFirstPress = async (page, press) => {
   expect((await saved(page)).subjects[0].scores).toEqual({ ise: 16, ie: 15 });
 };
 
+test('a redraw while a mark is being typed saves it and shows the saved value', async ({ page }) => {
+  await seed(page, own());
+  await page.goto('/#subject/maths');
+  await mark(page, 'ise').click();
+  await page.keyboard.type('16');
+  // Something else redraws the page, such as a sync finishing
+  await page.evaluate(() => window.dispatchEvent(new Event('padhai:redraw')));
+  await expect(mark(page, 'ise')).toHaveValue('16');
+  await expect(mark(page, 'ise')).toBeFocused();
+  await expect(page.getByTestId('marks-secured')).toContainText('16%');
+  expect((await saved(page)).subjects[0].scores).toEqual({ ise: 16 });
+});
+
 test('one click moves from a mark just typed to the next box', async ({ page }) => {
   await typeOnFirstPress(page, box => box.click());
 });

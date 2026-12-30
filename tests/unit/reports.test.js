@@ -81,6 +81,18 @@ test('a percentage term gives a credit-weighted average', () => {
   assert.ok(report.overall.value > 0 && report.overall.value <= 100);
 });
 
+test('a term with some credits missing names the subjects it left out', () => {
+  const copy = structuredClone(state);
+  const [first, ...others] = copy.subjects.filter(subject => subject.termId === 'ex-sem1');
+  assert.deepEqual(buildReport(copy, 'ex-sem1').skipped, []);
+  first.credits = null;
+  assert.deepEqual(buildReport(copy, 'ex-sem1').skipped, [{ id: first.id, name: first.name }]);
+  for (const subject of others) subject.credits = null;
+  const equal = buildReport(copy, 'ex-sem1');
+  assert.deepEqual(equal.skipped, []);
+  assert.ok(equal.overall.value > 0);
+});
+
 test('week titles', async () => {
   const { weekTitle } = await import('../../js/reports.js');
   assert.equal(weekTitle(weekOf('2026-12-16')), '14–20 December 2026');

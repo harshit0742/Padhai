@@ -215,7 +215,7 @@ test('migration 7: focus log, habits, journal and timer lengths, keeping good da
   const base = { prefs: { theme: 'dusk' }, terms: [], subjects: [], schemes: [{ id: 's', parts: [], grades: [] }], tasks: [], slots: [], ev: [] };
   const fresh = migrate({ version: 6, ...base });
   assert.deepEqual([fresh.focus, fresh.habits, fresh.journal], [[], [], {}]);
-  assert.deepEqual(fresh.prefs.focus, { study: 25, break: 5, chime: true });
+  assert.deepEqual(fresh.prefs.focus, { study: 25, studySec: 0, break: 5, chime: true });
   const kept = migrate({
     version: 6,
     ...base,
@@ -227,8 +227,19 @@ test('migration 7: focus log, habits, journal and timer lengths, keeping good da
   assert.equal(kept.focus.length, 1);
   assert.deepEqual(kept.habits, [{ id: 'h1', name: 'Revise', done: ['2026-12-15'] }]);
   assert.deepEqual(kept.journal, { '2026-12-15': { intent: 'Maths', grateful: 'Friends' } });
-  assert.deepEqual(kept.prefs.focus, { study: 50, break: 5, chime: true });
+  assert.deepEqual(kept.prefs.focus, { study: 50, studySec: 0, break: 5, chime: true });
   assert.deepEqual(migrate({ version: 6, ...base, journal: ['x'], habits: 'x', focus: {} }).journal, {});
+});
+
+test('migration 16: the focus length gets seconds, and credits stay as they were', () => {
+  const old = { version: 15, prefs: { focus: { study: 40, break: 8, chime: false } }, terms: [], schemes: [{ id: 's' }], subjects: [{ id: 'a', credits: 3 }, { id: 'b', credits: null }, { id: 'c', credits: 0 }] };
+  const now = migrate(structuredClone(old));
+  assert.deepEqual(now.prefs.focus, { study: 40, studySec: 0, break: 8, chime: false });
+  assert.deepEqual(now.subjects.map(subject => subject.credits), [3, null, 0]);
+  assert.deepEqual(migrate(structuredClone(now)), now, 'a second run changes nothing');
+  for (const [saved, kept] of [[30, 30], [75, 0], ['x', 0]]) {
+    assert.equal(migrate({ ...structuredClone(old), prefs: { focus: { study: 0, studySec: saved } } }).prefs.focus.studySec, kept);
+  }
 });
 
 test('migration 8: flashcards, notes, resources and books, repaired and kept safe', () => {

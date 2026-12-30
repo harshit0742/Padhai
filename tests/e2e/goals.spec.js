@@ -115,3 +115,29 @@ test('the Goals page works for a GPA term and for the online degree', async ({ p
   await page.locator('#term-select').selectOption({ label: 'Online degree' });
   await expect(page.locator('[data-testid="goal-row"]')).toHaveCount(4);
 });
+
+test('without credits every subject counts equally; once some have them, the rest are left out and named', async ({ page }) => {
+  const state = own();
+  state.subjects[1].scores = { ise: 10, ie: 10 };
+  for (const item of state.subjects) item.credits = null;
+  await seed(page, withSchemes(state));
+  await page.goto('/#exams');
+  const summary = page.getByTestId('term-summary');
+  await expect(summary).toContainText('From 2 of 2 subjects with marks, each counting equally.');
+  // Maths is at 77.5% (9 points) and Physics at 50%
+  await page.goto('/#goals');
+  await expect(page.getByTestId('goal-row')).toHaveCount(2);
+  await expect(page.getByTestId('goal-skipped')).toHaveCount(0);
+
+  await page.goto('/#subject/maths');
+  await page.locator('#edit-subject').click();
+  await page.locator('dialog[open]').getByLabel('Credits').fill('4');
+  await page.locator('dialog[open]').getByRole('button', { name: 'Save' }).click();
+  await page.goto('/#exams');
+  await expect(summary).toContainText('From 1 of 2 subjects with marks, weighted by credits. Physics has no credits, so it isn’t counted.');
+  await page.goto('/#goals');
+  await expect(page.getByTestId('goal-row')).toHaveCount(1);
+  await expect(page.getByTestId('goal-skipped')).toHaveText('Physics has no credits, so it isn’t counted.');
+  await page.goto('/#reports');
+  await expect(page.getByTestId('report-skipped')).toHaveText('Physics has no credits, so it isn’t counted.');
+});

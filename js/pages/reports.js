@@ -1,7 +1,7 @@
 /* ---------- reports: a week's or a term's summary, printable to PDF ---------- */
 import { esc, illustration, pageLayout, progressBar, section } from '../ui.js';
 import { addDays, nice, today } from '../dates.js';
-import { formatNumber } from '../marks.js';
+import { formatNumber, skippedNote } from '../marks.js';
 import { duration } from '../focus.js';
 import { buildReport, recentActivity, weekOf, weekTitle } from '../reports.js';
 import { bindTrend, trendCard } from '../features/trend-chart.js';
@@ -193,6 +193,7 @@ export default {
           ${overallStat(report)}
         </div>
         ${focusNote}
+        ${report.overall && report.skipped.length ? `<p class="field-hint report-note" data-testid="report-skipped">${esc(skippedNote(report.skipped))}</p>` : ''}
         ${summary(state, term)}
         ${subjectTable(report, isWeek)}
         ${trendCard(state, term)}

@@ -6,6 +6,16 @@ export const WHATSNEW_KEY = 'padhai-v2-whatsnew';
 
 export const WHATS_NEW = [
   {
+    date: '2026-12-30',
+    title: 'Set the focus timer anywhere, and optional credits',
+    items: [
+      '<b>Timer length:</b> press the lengths under the focus clock, on Home or in focus mode, to change them. Any length up to 120 minutes, with seconds.',
+      '<b>Credits are optional.</b> Leave them blank and all your subjects count equally.',
+      'Tap anywhere on a subject’s card to open it.',
+      'After typing a mark, your next tap always works the first time.',
+    ],
+  },
+  {
     date: '2026-12-23',
     title: 'Reminders, invite links and working offline',
     items: [

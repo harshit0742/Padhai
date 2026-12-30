@@ -6,9 +6,10 @@ import { S, edit, newId } from '../store.js';
 import { esc, toast } from '../ui.js';
 import { today } from '../dates.js';
 import { inTab, setDone, sortTasks } from '../tasks.js';
-import { addToLog, advance, clock, duration, focusSettings, logEntry, minutesOn, newTimer, pause, readTimer, remaining, reset, skip, start } from '../focus.js';
+import { addToLog, advance, clock, duration, focusSettings, lengthText, logEntry, minutesOn, newTimer, pause, readTimer, remaining, reset, skip, start } from '../focus.js';
 import { chime, paintSounds, soundControls, soundPicker, unlockAudio } from './sounds.js';
 import { openBreathe } from './breathe.js';
+import { lengthButton, openLengths } from './focus-length.js';
 
 export const TIMER_KEY = 'padhai-v2-timer';
 const RING = 2 * Math.PI * 54;
@@ -31,13 +32,18 @@ export const currentTimer = () => timer;
 /** Save finished study sessions to the log and say so. */
 const finish = sessions => {
   if (!sessions.length) return;
-  edit(state => {
-    addToLog(state, sessions.map(session => logEntry(session, newId())));
-  });
-  const minutes = sessions.reduce((sum, session) => sum + session.minutes, 0);
+  // Focus time is kept in whole minutes, so a session under a minute isn't logged
+  const counted = sessions.filter(session => session.minutes >= 1);
+  if (counted.length) {
+    edit(state => {
+      addToLog(state, counted.map(session => logEntry(session, newId())));
+    });
+  }
+  const minutes = counted.reduce((sum, session) => sum + session.minutes, 0);
+  const done = minutes ? duration(minutes) : lengthText(sessions[0].seconds);
   const settings = settingsNow();
   if (settings.chime) chime();
-  toast(timer.phase === 'break' ? `Focus session done: ${duration(minutes)}. Take a ${settings.break}-minute break.` : `Focus session done: ${duration(minutes)}.`);
+  toast(timer.phase === 'break' ? `Focus session done: ${done}. Take a ${settings.break}-minute break.` : `Focus session done: ${done}.`);
 };
 
 /** Bring the timer up to now: end a phase that ran out while the tab slept. */
@@ -120,8 +126,8 @@ export const initFocus = () => {
   window.addEventListener('padhai:painted', paint);
 };
 
-/** After the study or break length changes in Settings, a waiting timer takes the new length. */
-export const applyFocusSettings = () => {
+/** After the study or break length changes, a waiting timer takes the new length. */
+const applyFocusSettings = () => {
   if (timer && timer.status === 'idle') change(reset(timer, settingsNow()));
 };
 
@@ -143,6 +149,7 @@ const onClick = event => {
   } else if (action === 'mode') openFocusMode();
   else if (action === 'exit') document.getElementById('focus-mode')?.close();
   else if (action === 'finish') finishTask();
+  else if (action === 'length') openLengths({ waiting: timer.status === 'idle', onSaved: applyFocusSettings });
   else if (action === 'breathe') openBreathe();
 };
 
@@ -218,6 +225,7 @@ export const focusCard = state => {
         <p class="focus-now" data-now-clock>${esc(timeOfDay())}</p>
         <p class="focus-label">${label}</p>
         <p class="focus-big" role="timer" aria-label="Time left" data-timer-clock>${clock(remaining(timer, Date.now()))}</p>
+        ${lengthButton('focus-length', state.prefs)}
         <div class="focus-buttons">
           <button type="button" class="btn" data-focus="${running ? 'pause' : 'start'}" id="focus-toggle">${running ? 'Pause' : timer.status === 'paused' ? 'Resume' : 'Start'}</button>
           <button type="button" class="btn" data-focus="skip" id="focus-skip">${timer.phase === 'break' ? 'Skip break' : 'Skip'}</button>
@@ -239,6 +247,7 @@ const focusModeBody = () => {
   return `
     <h2 class="focus-mode-title" id="focus-mode-title">${task ? esc(task.title) : timer.phase === 'break' ? 'Take a breather' : 'Focus'}</h2>
     ${dial('large')}
+    ${lengthButton('focus-length-fm')}
     ${buttons({ withMode: false })}
     ${task ? '<button type="button" class="btn focus-finish" data-focus="finish" id="focus-finish">Finished this task</button>' : taskPicker(S, 'focus-mode-task')}
     ${soundControls('fm')}

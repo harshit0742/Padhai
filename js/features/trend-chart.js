@@ -3,7 +3,7 @@
 // in mount() at the container's real width (no stretched viewBox), so text stays crisp.
 import { esc } from '../ui.js';
 import { shortDate } from '../dates.js';
-import { formatNumber, overallTrend, trendPoints } from '../marks.js';
+import { creditWeights, formatNumber, overallTrend, trendPoints } from '../marks.js';
 import { schemeOf } from './marks-ui.js';
 import { hueOf } from '../pages/subjects.js';
 
@@ -23,11 +23,12 @@ export const trendSeries = (state, term, choice = chosen) => {
   };
   const subject = subjects.find(item => item.id === choice);
   if (subject) return { id: subject.id, name: subject.name, color: `var(--h${hueOf(subject)})`, points: pointsOf(subject), target: Number(subject.target) };
+  const { weightOf } = creditWeights(subjects);
   return {
     id: 'overall',
     name: 'Overall',
     color: 'var(--acc)',
-    points: overallTrend(subjects.map(item => ({ credits: Number(item.credits) || 0, points: pointsOf(item) }))),
+    points: overallTrend(subjects.map(item => ({ credits: weightOf(item), points: pointsOf(item) }))),
     // A GPA goal isn't a %, so the overall chart only shows a target line for % terms
     target: term.kind === 'pct' ? Number(term.target) : null,
   };
@@ -38,7 +39,7 @@ export const trendCard = (state, term) => {
   const subjects = state.subjects.filter(subject => subject.termId === term.id);
   if (!subjects.some(subject => subject.id === chosen)) chosen = 'overall';
   const series = trendSeries(state, term);
-  const options = [{ id: 'overall', name: 'Overall (weighted by credits)' }, ...subjects]
+  const options = [{ id: 'overall', name: creditWeights(subjects).weighted ? 'Overall (weighted by credits)' : 'Overall' }, ...subjects]
     .map(item => `<option value="${esc(item.id)}"${item.id === chosen ? ' selected' : ''}>${esc(item.name)}</option>`)
     .join('');
   const latest = series.points.at(-1);
