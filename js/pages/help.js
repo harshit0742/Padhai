@@ -26,7 +26,7 @@ const GUIDE = [
     <li><b>Library:</b> the sidebar lists this term’s subjects. Open one out to jump to a chapter or topic.</li></ul>`],
   ['Templates', `<p>A template is a ready-made syllabus: subjects, chapters, topics and how marks count. Open <b>Templates</b>, under More.</p>
     <ul>
-    <li><b>Add one:</b> pick JEE Main, NEET UG, CBSE Class 12 Science, CBSE Class 10 or GATE Computer Science, press <b>Look inside</b>, untick what you don’t want, then <b>Add to Padhai</b>. You get your own copy. Compare it with the official syllabus for your year.</li>
+    <li><b>Add one:</b> pick JEE Main, NEET UG, CBSE Class 12 Science, CBSE Class 10, GATE Computer Science or CA Foundation, press <b>Look inside</b>, untick what you don’t want, then <b>Add to Padhai</b>. You get your own copy. Compare it with the official syllabus for your year.</li>
     <li><b>Share yours:</b> press <b>Share term</b> on Subjects, or <b>Share as a template</b> on a subject’s page, then send the link. If the link is long, <b>Save as a file</b> is safer.</li>
     <li><b>Explore:</b> look through templates other students published. Search, pick who it’s for, or sort by Most added or Most liked. Press the heart to like one: everyone sees how many likes it has, never who. You need to sign in.</li>
     <li><b>Updates:</b> when a template you added gets new chapters or topics, Subjects says so. Press <b>See what’s new</b>, untick what you don’t want, then <b>Add to my subjects</b>. It only adds: your marks, progress, dates and notes stay as they are, and things you deleted don’t come back. <b>Skip this update</b> hides it until the next one. Templates from a long link or a file, and ones added before January 2027’s update, don’t get these.</li>

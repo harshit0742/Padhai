@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STARTER_TEMPLATES } from '../../js/starter-templates.js';
 import { MAX_CHAPTERS, MAX_TITLE, MAX_TOPICS, parseChapters } from '../../js/chapters.js';
-import { checkScheme, evaluate } from '../../js/marks.js';
+import { checkScheme, evaluate, libraryScheme } from '../../js/marks.js';
 
 const syllabus = subject => {
   let next = 0;
@@ -12,10 +12,10 @@ const find = id => STARTER_TEMPLATES.find(template => template.id === id);
 const units = id => Object.fromEntries(find(id).subjects.map(subject => [subject.name, syllabus(subject).chapters.length]));
 
 test('the starter templates each have a note to check the official syllabus', () => {
-  assert.deepEqual(STARTER_TEMPLATES.map(template => template.id), ['jee-main', 'neet-ug', 'cbse-12-science', 'cbse-10', 'gate-cs']);
+  assert.deepEqual(STARTER_TEMPLATES.map(template => template.id), ['jee-main', 'neet-ug', 'cbse-12-science', 'cbse-10', 'gate-cs', 'ca-foundation']);
   for (const template of STARTER_TEMPLATES) {
     assert.ok(template.name && template.about, template.id);
-    assert.match(template.check, /(nta|cbseacademic)\.nic\.in|gate2027\.iitm\.ac\.in/, template.id);
+    assert.match(template.check, /(nta|cbseacademic)\.nic\.in|gate2027\.iitm\.ac\.in|boslive\.icai\.org/, template.id);
     assert.match(template.updated, /^\d{4}-\d{2}-\d{2}$/);
   }
 });
@@ -55,6 +55,21 @@ test('GATE is one subject out of 100: four parts of maths, nine CS sections and 
   assert.deepEqual(schemes[0].parts.map(part => part.max), [15, 85]);
 });
 
+test('CA Foundation has ICAI’s chapters for its four papers', () => {
+  assert.deepEqual(units('ca-foundation'), { Accounting: 11, 'Business Laws': 7, 'Quantitative Aptitude': 18, 'Business Economics': 10 });
+  const quant = syllabus(find('ca-foundation').subjects[2]).chapters.map(chapter => chapter.title);
+  const count = part => quant.filter(title => title.startsWith(`${part}: `)).length;
+  assert.deepEqual(['Maths', 'Reasoning', 'Statistics'].map(count), [8, 4, 6]);
+});
+
+test('only CA Intermediate and Final mention an exemption: Foundation is passed in one sitting', () => {
+  for (const id of ['ca-inter-1', 'ca-inter-2', 'ca-final-1', 'ca-final-2']) assert.match(libraryScheme(id).note, /60 or more is exempt/, id);
+  for (const scheme of [libraryScheme('ca-foundation'), find('ca-foundation').schemes[0]]) {
+    assert.match(scheme.note, /in one sitting/);
+    assert.doesNotMatch(scheme.note, /exempt/);
+  }
+});
+
 test('every syllabus fits Padhai’s limits, with nothing skipped, cut short or repeated', () => {
   for (const template of STARTER_TEMPLATES) {
     for (const subject of template.subjects) {
@@ -83,7 +98,7 @@ test('each subject uses a valid marking scheme from its own template, and the pa
       return sum + scheme.parts.reduce((all, part) => all + part.max, 0);
     }, 0);
   }
-  assert.deepEqual(totals, { 'jee-main': 300, 'neet-ug': 720, 'cbse-12-science': 400, 'cbse-10': 300, 'gate-cs': 100 });
+  assert.deepEqual(totals, { 'jee-main': 300, 'neet-ug': 720, 'cbse-12-science': 400, 'cbse-10': 300, 'gate-cs': 100, 'ca-foundation': 400 });
 });
 
 test('a starter template holds no marks, dates, progress or notes', () => {

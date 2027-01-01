@@ -90,9 +90,11 @@ Read messages in Supabase → Table Editor → `pd_feedback`. To see who sent on
 | GATE Computer Science 2027 | One subject, since GATE is one paper: the 10 sections, and General Aptitude | The official GATE 2027 PDFs (IIT Madras), read on 2027-01-01 |
 | CBSE Class 12 Science | Physics, Chemistry, Mathematics, Biology (untick what you don't take) | The official 2026-27 PDFs on cbseacademic.nic.in |
 | CBSE Class 10 | Science, Mathematics, Social Science | The same |
-| CA Foundation (not built) | The four papers | ICAI's study material, only if its chapter lists can be read there. Otherwise it's left out |
+| CA Foundation (built 2027-01-02) | The four papers, 46 chapters | ICAI's study material for May 2027 exams onwards (boslive.icai.org), and the exam rules in ICAI's FAQ of 29 July 2026 |
 
-Each keeps its `check` note, and uses a marking scheme Padhai already has: 70 + 30 for Physics, Chemistry and Biology, 80 + 20 for the other CBSE subjects, and GATE's 15 + 85.
+Each keeps its `check` note, and uses a marking scheme Padhai already has: 70 + 30 for Physics, Chemistry and Biology, 80 + 20 for the other CBSE subjects, and GATE's 15 + 85. CA Foundation is the exception: each paper is out of 100, with a note on the pass rule (40 in each paper and 50% overall, in one sitting).
+
+ICAI lists no units for some chapters, such as The Companies Act, 2013. Those have no topics, rather than made-up ones.
 
 CBSE lists some topics that are only assessed inside school, never in the board exam. In Class 12 and in Class 10 Science they're left out. In Class 10 Social Science, where they're parts of a board chapter, they're kept and marked "internal only".
 

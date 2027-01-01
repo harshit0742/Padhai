@@ -94,8 +94,10 @@ export const presetSchemes = () => [
 // depend on everyone else's marks. Patterns change: each note says what to check.
 const ENTRANCE = 'Enter your marks after negative marking. A total below 0 counts as 0. Your rank or percentile depends on everyone who sat the paper, so Padhai shows marks and % only.';
 const CA_RULE = 'You also need at least 40 in each paper. A paper with 60 or more is exempt in later attempts. Check the rules for your attempt on icai.org.';
-const caScheme = (id, name, papers) => ({
-  id, name, mode: 'weighted', formula: '', note: CA_RULE,
+// ICAI exempts papers only in Intermediate and Final. Foundation is passed in one sitting
+const CA_FOUNDATION_RULE = 'You also need at least 40 in each paper, all in one sitting. In Papers 3 and 4, each wrong answer loses 0.25. Check the rules for your attempt on icai.org.';
+const caScheme = (id, name, papers, note = CA_RULE) => ({
+  id, name, mode: 'weighted', formula: '', note,
   parts: papers.map(([key, title], index) => part(`p${index + 1}`, title, 100, 100, key)),
   grades: structuredClone(GRADES_CA),
 });
@@ -149,7 +151,7 @@ const moreSchemes = () => [
     ],
     grades: [],
   },
-  caScheme('ca-foundation', 'CA Foundation', [['Acc', 'Accounting'], ['Law', 'Business laws'], ['Quant', 'Quantitative aptitude'], ['Eco', 'Business economics']]),
+  caScheme('ca-foundation', 'CA Foundation', [['Acc', 'Accounting'], ['Law', 'Business laws'], ['Quant', 'Quantitative aptitude'], ['Eco', 'Business economics']], CA_FOUNDATION_RULE),
   caScheme('ca-inter-1', 'CA Intermediate, group I', [['Acc', 'Advanced accounting'], ['Law', 'Corporate and other laws'], ['Tax', 'Taxation']]),
   caScheme('ca-inter-2', 'CA Intermediate, group II', [['Cost', 'Cost and management accounting'], ['Audit', 'Auditing and ethics'], ['FMSM', 'Financial and strategic management']]),
   caScheme('ca-final-1', 'CA Final, group I', [['FR', 'Financial reporting'], ['AFM', 'Advanced financial management'], ['Audit', 'Advanced auditing and ethics']]),

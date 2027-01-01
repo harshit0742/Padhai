@@ -18,7 +18,7 @@ const copied = page => page.evaluate(() => navigator.clipboard.readText());
 
 test('a first visitor adds JEE Main: the examples go, it survives a reload, and Undo brings them back', async ({ page }) => {
   await page.goto('/#templates');
-  await expect(page.getByTestId('template-card')).toHaveCount(5);
+  await expect(page.getByTestId('template-card')).toHaveCount(6);
   await expect(page.getByTestId('template-card').first()).toContainText('3 subjects, 54 chapters, 205 topics');
   await page.locator('#tpl-open-jee-main').click();
   await expect(dialog(page)).toContainText('jeemain.nta.nic.in');
@@ -89,6 +89,25 @@ test('GATE is added as one subject whose aptitude and subject marks make 100', a
   await expect(page.locator('h1')).toHaveText('Computer Science');
   await expect(page.getByTestId('chapter')).toHaveCount(17);
   await expect(page.getByRole('spinbutton', { name: 'General aptitude' })).toBeVisible();
+});
+
+test('CA Foundation is added as four papers out of 100, averaged equally, with the pass rule', async ({ page }) => {
+  await seed(page, mine());
+  await page.goto('/#templates');
+  await page.locator('#tpl-open-ca-foundation').click();
+  await expect(dialog(page)).toContainText('boslive.icai.org');
+  await expect(dialog(page).locator('#tpl-term option:checked')).toHaveText('A new term: CA Foundation');
+  await press(page, 'Add to Padhai');
+  await expect(cards(page)).toHaveCount(4);
+  await cards(page).first().click();
+  await expect(page.locator('h1')).toHaveText('Accounting');
+  await expect(page.getByTestId('chapter')).toHaveCount(11);
+  await expect(page.locator('.marks-note')).toContainText('at least 40 in each paper and 50% overall');
+  await page.reload();
+  const state = await saved(page);
+  const papers = state.subjects.slice(-4);
+  expect(papers.map(subject => subject.credits)).toEqual([null, null, null, null]);
+  expect(new Set(papers.map(subject => subject.schemeId)).size).toBe(1);
 });
 
 test('a term shared by link opens on a friend’s first visit, without the marks or Guided setup', async ({ page, context, browser }) => {

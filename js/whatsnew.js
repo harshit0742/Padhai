@@ -6,6 +6,15 @@ export const WHATSNEW_KEY = 'padhai-v2-whatsnew';
 
 export const WHATS_NEW = [
   {
+    date: '2027-01-05',
+    title: 'CA Foundation template',
+    items: [
+      '<b>CA Foundation</b> is on the Templates page: all four papers, with the chapters in ICAI’s study material for May 2027 exams onwards.',
+      '<b>A correction:</b> the CA Foundation marking scheme used to say a paper with 60 or more is exempt next time. That’s only for Intermediate and Final. In Foundation you pass all four papers in one sitting.',
+      '<b>Fixed:</b> on a slow connection, Publish for everyone could do nothing if you pressed it just after signing in.',
+    ],
+  },
+  {
     date: '2027-01-04',
     title: 'Template updates and likes',
     items: [
