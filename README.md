@@ -18,7 +18,7 @@ It runs in any modern browser, installs like an app on phones and laptops, and k
 
 **Academics**
 - Terms, subjects, chapters and topics, with progress tracked by topic. You can paste a whole syllabus in one go.
-- Templates: add the JEE Main or NEET UG syllabus in one tap, or share your own subjects by link or file, without your marks or notes.
+- Templates: add the JEE Main or NEET UG syllabus in one tap, share your own subjects by link or file, or publish them in Explore for everyone. Your marks and notes are never included.
 - Marks entered under each subject's own marking scheme. Presets cover engineering colleges, IIT Madras, school boards, JEE, NEET, CAT, GATE, CA and UPSC.
 - The marks still needed for a target grade, what-if sliders, an SGPA or average, and trend charts.
 - Weekly and whole-term reports that print to PDF.

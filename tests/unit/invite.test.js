@@ -85,3 +85,13 @@ test('What’s new: entries are well formed, newest first, and counted against w
   assert.equal(readSeen('2026-12-23'), '2026-12-23');
   assert.equal(readSeen('<b>'), '');
 });
+
+test('a published template’s link waits like an invite, and other template links are left alone', () => {
+  const url = inviteUrl('https://x.test/Padhai/#home', { kind: 'template', value: 'K7MQ2XRP' });
+  assert.equal(url, 'https://x.test/Padhai/#templates?id=K7MQ2XRP');
+  assert.deepEqual(readInvite(new URL(url).hash), { kind: 'template', value: 'K7MQ2XRP' });
+  for (const hash of ['#templates', '#templates?id=no', '#templates?t=zabc', '#templates?open=jee-main']) assert.equal(readInvite(hash), null, hash);
+  const now = Date.now();
+  assert.deepEqual(readPending({ kind: 'template', value: 'k7mq2xrp', at: now }, now), { kind: 'template', value: 'K7MQ2XRP', at: now });
+  assert.match(inviteMessage({ kind: 'template', name: 'Class 12' }), /“Class 12” is a template/);
+});

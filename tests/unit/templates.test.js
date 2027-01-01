@@ -2,10 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateSync } from 'node:zlib';
 import { STARTER_TEMPLATES } from '../../js/starter-templates.js';
-import { applyTemplate, chaptersText, countsOf, countsText, makeTemplate, outline, packTemplate, readTemplate, readTemplateFile, starterUrl, templateFile, templateInAddress, templateUrl, unpackTemplate } from '../../js/templates.js';
+import { ADDRESSES, NOT_ADDRESSES } from '../addresses.js';
+import { addsText, publishData, readListing, readPublished, subjectsText, webAddress, applyTemplate, chaptersText, countsOf, countsText, makeTemplate, outline, packTemplate, readTemplate, readTemplateFile, starterUrl, templateFile, templateInAddress, templateUrl, unpackTemplate } from '../../js/templates.js';
 import { migrate } from '../../js/store.js';
 import { progress } from '../../js/chapters.js';
-import { evaluate } from '../../js/marks.js';
+import { evaluate, schemeLibrary } from '../../js/marks.js';
 import { exampleState } from '../engineering-state.js';
 
 const ids = () => {
@@ -158,4 +159,41 @@ test('files: a template opens, and a backup or anything else says what it is', (
 test('the counts read naturally', () => {
   assert.equal(countsText(countsOf(jee().subjects)), '3 subjects, 54 chapters, 205 topics');
   assert.equal(countsText({ subjects: 1, chapters: 1, topics: 0 }), '1 subject, 1 chapter');
+});
+
+test('web addresses are found, ordinary syllabus words are not', () => {
+  for (const text of ADDRESSES) assert.notEqual(webAddress(text), '', text);
+  for (const text of NOT_ADDRESSES) assert.equal(webAddress(text), '', text);
+  assert.equal(webAddress(undefined), '');
+});
+
+test('every ready-made marking scheme and template can be published', () => {
+  for (const scheme of schemeLibrary()) {
+    const { template } = readTemplate({ name: scheme.name, schemes: [scheme], subjects: [{ name: 'Paper 1', schemeId: scheme.id }] });
+    const data = publishData(template);
+    assert.equal(webAddress(JSON.stringify(data)), '', scheme.name);
+    assert.equal(data.schemes.length, 1);
+  }
+  for (const starter of STARTER_TEMPLATES) {
+    const data = JSON.stringify(publishData(readTemplate(starter).template));
+    assert.equal(webAddress(data), '', starter.name);
+    assert.ok(new TextEncoder().encode(data).length < 60_000);
+  }
+});
+
+test('a listing from the server is rebuilt from safe fields, and damaged ones are dropped', () => {
+  const by = { id: '00000000-0000-4000-8000-00000000000a', name: 'Riya', handle: 'riya_k' };
+  const item = readListing({ code: 'K7MQ2XRP', name: ' Class\n12 ', about: 5, kind: 'nope', subjects: ['Physics', 3, ''], adds: -4, by, mine: 'yes', extra: 1 });
+  assert.deepEqual(item, { code: 'K7MQ2XRP', name: 'Class 12', about: '', kind: 'other', subjects: ['Physics'], adds: 0, by, mine: false, hidden: false });
+  assert.deepEqual(readListing({ code: 'K7MQ2XRP', name: 'x', by: { id: '"><b>', handle: 'A B' } }).by, { id: '', name: 'Someone', handle: '' });
+  for (const raw of [null, 'x', {}, { code: 'a"b', name: 'x' }, { code: 'K7MQ2XRP', name: ' ' }]) assert.equal(readListing(raw), null);
+  assert.ok(readPublished({ code: 'K7MQ2XRP', name: 'x', data: null }).error);
+  const opened = readPublished({ code: 'K7MQ2XRP', name: 'Mine', data: { name: 'Other', subjects: [{ name: 'Physics' }] } });
+  assert.equal(opened.template.name, 'Mine');
+});
+
+test('a card’s words: long subject lists are cut short, and adds are counted', () => {
+  assert.equal(subjectsText(['A', 'B', 'C', 'D']), 'A, B, C, D');
+  assert.equal(subjectsText(['A', 'B', 'C', 'D', 'E']), 'A, B, C and 2 more');
+  assert.deepEqual([0, 1, 7].map(addsText), ['Not added yet', 'Added once', 'Added 7 times']);
 });

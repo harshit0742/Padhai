@@ -2,10 +2,10 @@
    Everything shown here may come from a stranger's link or file, so it has been through
    readTemplate() (templates.js) and every piece of text goes through esc(). */
 import { S, edit, newId } from '../store.js';
-import { dialog, esc, field, fieldError, toast } from '../ui.js';
+import { dialog, esc, toast } from '../ui.js';
 import { creditsText } from '../marks.js';
 import {
-  LONG_LINK, MAX_TEMPLATE_ABOUT, MAX_TEMPLATE_NAME, MAX_TEMPLATE_SUBJECTS, applyTemplate, countsOf, countsText, makeTemplate, outline,
+  LONG_LINK, applyTemplate, countsOf, countsText, outline,
   packTemplate, readTemplate, readTemplateFile, templateFile, templateInAddress, templateUrl, unpackTemplate,
 } from '../templates.js';
 import { STARTER_TEMPLATES } from '../starter-templates.js';
@@ -14,6 +14,10 @@ import { dropExample } from './example.js';
 import { currentTerm, termOptions } from './terms.js';
 import { download } from './data-ui.js';
 import { openFeedback } from './feedback.js';
+import { cloudReady } from './cloud.js';
+import { countAdded } from './explore.js';
+import { openPublish, openReportTemplate } from './publish-ui.js';
+import { bindPicker, checkPicked, pickedIds, pickedTemplate, pickerFields } from './template-picker.js';
 
 const MAX_FILE = 1024 * 1024;
 
@@ -33,11 +37,21 @@ const subjectRow = (template, subject, index) => {
     </div>`;
 };
 
+/** Where a template came from, as HTML. */
+const origin = (starter, published) => {
+  if (starter) return esc(starter.check);
+  if (!published) return 'Someone shared this template with you. Padhai hasn’t checked it, so look through it first.';
+  if (published.mine) return 'You published this. It looks like this to everyone else.';
+  const { id, name, handle } = published.by;
+  return `Made by ${id ? `<a href="#friend/${esc(id)}" id="tpl-author">${esc(name)}</a>` : esc(name)}${handle ? ` (@${esc(handle)})` : ''}. Padhai hasn’t checked it, so look through it first.`;
+};
+
 /**
  * Show what's inside a template, with a button to add it. `starter` is the ready-made template it
- * came from (only those carry Padhai's own note); otherwise it came from a link or file.
+ * came from (only those carry Padhai's own note) and `published` its entry in Explore; otherwise it
+ * came from a link or file.
  */
-export const openTemplate = (template, { starter = null } = {}) => {
+export const openTemplate = (template, { starter = null, published = null } = {}) => {
   const oneSubject = template.subjects.length === 1;
   const terms = S.example ? '' : termOptions(S, oneSubject ? currentTerm().id : null);
   const api = dialog({
@@ -45,7 +59,7 @@ export const openTemplate = (template, { starter = null } = {}) => {
     submitLabel: 'Add to Padhai',
     body: `
       ${template.about ? `<p class="section-note dialog-note">${esc(template.about)}</p>` : ''}
-      <p class="field-hint">${starter ? esc(starter.check) : 'Someone shared this template with you. Padhai hasn’t checked it, so look through it first.'}</p>
+      <p class="field-hint">${origin(starter, published)}</p>
       <fieldset class="field tpl-subjects">
         <legend>Subjects to add</legend>
         ${template.subjects.map((subject, index) => subjectRow(template, subject, index)).join('')}
@@ -57,11 +71,13 @@ export const openTemplate = (template, { starter = null } = {}) => {
           </div>`
         : ''}
       <p class="field-hint">${S.example ? 'Adding this clears the example data first. Undo brings it back.' : 'You get your own copy, so you can change anything afterwards.'}</p>
-      <p class="dialog-switch"><button type="button" class="link-btn" id="tpl-report">Report a mistake in this template</button></p>`,
+      ${published?.mine ? '' : `<p class="dialog-switch"><button type="button" class="link-btn" id="tpl-report">${published ? 'Report this template' : 'Report a mistake in this template'}</button></p>`}`,
     mount: (form, { close }) => {
-      form.querySelector('#tpl-report').addEventListener('click', () => {
+      form.querySelector('#tpl-author')?.addEventListener('click', close);
+      form.querySelector('#tpl-report')?.addEventListener('click', () => {
         close();
-        openFeedback({ kind: 'template', about: template.name });
+        if (published) openReportTemplate(published);
+        else openFeedback({ kind: 'template', about: template.name });
       });
     },
     onSubmit: (form, { showError }) => {
@@ -75,6 +91,7 @@ export const openTemplate = (template, { starter = null } = {}) => {
         if (state.example) dropExample(state, newId);
         applyTemplate(state, template, { picked, termId, makeId: newId });
       }, `Added ${oneSubject || picked.length > 1 ? template.name : template.subjects[picked[0]].name}`);
+      if (published) countAdded(published.code);
       location.hash = '#subjects';
     },
   });
@@ -130,14 +147,6 @@ export const openTemplateFile = async file => {
 // On phones the share sheet (WhatsApp, Telegram…); on laptops, Copy
 const canShare = () => typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
-const shareRows = (termId, ticked) => {
-  const subjects = S.subjects.filter(subject => subject.termId === termId);
-  if (!subjects.length) return '<p class="empty-note">This term has no subjects yet.</p>';
-  return subjects
-    .map(subject => `<label class="choice" for="share-sub-${esc(subject.id)}"><input type="checkbox" id="share-sub-${esc(subject.id)}" name="subject" value="${esc(subject.id)}"${!ticked || ticked === subject.id ? ' checked' : ''}> <span>${esc(subject.name)}</span></label>`)
-    .join('');
-};
-
 const showLink = url =>
   dialog({
     title: 'Your template link',
@@ -163,27 +172,21 @@ export const openShareTemplate = ({ subjectId = null } = {}) => {
     submitLabel: canShare() ? 'Share link' : 'Copy link',
     body: `
       <p class="section-note dialog-note">Anyone who opens it can add a copy of these subjects, with their chapters, topics, credits and marking schemes. <strong>Your marks, targets, progress, dates, notes and tasks are never included.</strong></p>
-      ${field({ id: 'share-name', name: 'name', label: 'Name', value: (subject ?? term).name.slice(0, MAX_TEMPLATE_NAME), attrs: `maxlength="${MAX_TEMPLATE_NAME}" placeholder="Class 12 Science"` })}
-      ${field({ id: 'share-about', name: 'about', label: 'What is it for? (optional)', attrs: `maxlength="${MAX_TEMPLATE_ABOUT}" placeholder="CBSE, 2026–27"` })}
-      ${S.terms.length > 1 ? `<div class="field"><label for="share-term">Term</label><select id="share-term" name="term">${termOptions(S, term.id)}</select></div>` : ''}
-      <fieldset class="field"><legend>Subjects</legend><div class="tpl-share-list" id="share-list">${shareRows(term.id, subject?.id)}</div></fieldset>
+      ${pickerFields({ name: (subject ?? term).name, termId: term.id, ticked: item => !subject || item === subject })}
       <p class="field-hint" id="share-size" role="status"></p>
-      <p class="tt-actions"><button type="button" class="btn" id="share-file">Save as a file</button></p>`,
-    mount: (form, { showError }) => {
+      <p class="tt-actions"><button type="button" class="btn" id="share-file">Save as a file</button>${cloudReady() ? '<button type="button" class="btn" id="share-publish">Publish for everyone</button>' : ''}</p>`,
+    mount: (form, { showError, close }) => {
       const size = form.querySelector('#share-size');
       // The link is made ahead of time, because browsers only allow copying straight after a press
       const prepare = async () => {
         const mine = (turn += 1);
         ready = null;
         showError('');
-        const subjectIds = [...form.querySelectorAll('[name=subject]:checked')].map(box => box.value);
-        const name = form.elements.name.value.trim();
-        if (!subjectIds.length || !name) {
+        const template = pickedTemplate(form);
+        if (!template) {
           size.textContent = '';
           return;
         }
-        const { template } = makeTemplate(S, { subjectIds, name, about: form.elements.about.value });
-        if (!template) return;
         const url = templateUrl(location.href, await packTemplate(template));
         if (mine !== turn) return;
         ready = { template, url };
@@ -193,17 +196,14 @@ export const openShareTemplate = ({ subjectId = null } = {}) => {
           : `${counts}.`;
       };
       form.prepare = prepare;
-      form.addEventListener('input', event => {
-        if (event.target.name === 'name') fieldError(form, 'name', '');
-        if (event.target.name !== 'term') prepare();
-      });
-      form.addEventListener('change', event => {
-        if (event.target.name !== 'term') return;
-        form.querySelector('#share-list').innerHTML = shareRows(event.target.value);
-        prepare();
+      bindPicker(form, prepare);
+      form.querySelector('#share-publish')?.addEventListener('click', () => {
+        const typed = { name: form.elements.name.value, about: form.elements.about.value, termId: form.elements.term?.value ?? term.id, subjectIds: pickedIds(form) };
+        close();
+        openPublish(typed);
       });
       form.querySelector('#share-file').addEventListener('click', async () => {
-        if (!checkShare(form, showError)) return;
+        if (!checkPicked(form, showError)) return;
         if (!ready) await prepare();
         if (!ready) return;
         download(templateFile(ready.template));
@@ -212,7 +212,7 @@ export const openShareTemplate = ({ subjectId = null } = {}) => {
       prepare();
     },
     onSubmit: (form, api) => {
-      if (!checkShare(form, api.showError)) return false;
+      if (!checkPicked(form, api.showError)) return false;
       (async () => {
         if (!ready) await form.prepare();
         if (!ready) return;
@@ -239,15 +239,4 @@ export const openShareTemplate = ({ subjectId = null } = {}) => {
       return false;
     },
   });
-};
-
-const checkShare = (form, showError) => {
-  if (!fieldError(form, 'name', form.elements.name.value.trim() ? '' : 'Give the template a name.')) {
-    form.elements.name.focus();
-    return false;
-  }
-  const count = form.querySelectorAll('[name=subject]:checked').length;
-  if (count && count <= MAX_TEMPLATE_SUBJECTS) return true;
-  showError(count ? `A template can hold up to ${MAX_TEMPLATE_SUBJECTS} subjects. Untick ${count - MAX_TEMPLATE_SUBJECTS}.` : 'Tick at least one subject to share.');
-  return false;
 };

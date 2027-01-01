@@ -1,9 +1,11 @@
 /* ---------- templates: ready-made syllabuses to add, and sharing your own (#templates) ----------
-   #templates?t=<packed> opens a shared template and #templates?open=<id> a ready-made one. */
+   #templates?t=<packed> opens a shared template, #templates?open=<id> a ready-made one and
+   #templates?id=<code> a published one (kept by features/invite.js until they're signed in). */
 import { esc, pageLayout, section } from '../ui.js';
 import { STARTER_TEMPLATES } from '../starter-templates.js';
 import { countsOf, countsText } from '../templates.js';
 import { openFeedback } from '../features/feedback.js';
+import { exploreSection, mountExplore } from '../features/explore-ui.js';
 import { openFromAddress, openShareTemplate, openStarter, openTemplateFile } from '../features/templates-ui.js';
 
 const starterCard = item => `
@@ -21,11 +23,12 @@ export default {
     pageLayout(
       {
         title: 'Templates',
-        help: 'A template is a ready-made syllabus: subjects, chapters, topics and how marks count. Add one to start quickly, or share your own subjects by link or file. Your marks and notes are never shared.',
-        lead: 'Add a whole syllabus in one tap, or share yours so a friend doesn’t have to type it.',
+        help: 'A template is a ready-made syllabus: subjects, chapters, topics and how marks count. Add one to start quickly, share your own subjects by link or file, or publish them in Explore for everyone. Your marks and notes are never shared.',
+        lead: 'Add a whole syllabus in one tap, or share yours so nobody else has to type it.',
         action: { label: 'Share a template', id: 'share-template' },
       },
       section({ title: 'Ready-made', id: 'starters-title' }, `<div class="tpl-grid">${STARTER_TEMPLATES.map(starterCard).join('')}</div>`) +
+        exploreSection() +
         section(
           { title: 'From a friend', id: 'friend-template-title' },
           `<p class="section-note">If someone sent you a link, open it and the template shows up here. If they sent a file, open it with this button. Nothing is added until you say so.</p>
@@ -53,5 +56,6 @@ export default {
       event.target.value = '';
     });
     openFromAddress();
+    mountExplore(root);
   },
 };

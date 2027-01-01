@@ -74,8 +74,8 @@ const handleInput = value => `
     <p class="field-error" id="profile-handle-error" hidden></p>
   </div>`;
 
-/** Set up the profile (first time, with sharing choices) or change the name and handle. */
-export const openProfileDialog = () => {
+/** Set up the profile (first time, with sharing choices) or change the name and handle. `onDone` runs once it's saved. */
+export const openProfileDialog = ({ onDone } = {}) => {
   const profile = socialState().profile;
   const first = !profile;
   const suggested = readShare(SUGGESTED_SHARE);
@@ -106,8 +106,9 @@ export const openProfileDialog = () => {
       saveProfile({ ...values, share })
         .then(() => {
           api.close();
-          toast(first ? `You’re @${values.handle}. Now add a friend.` : 'Saved profile');
+          toast(!first ? 'Saved profile' : onDone ? `You’re @${values.handle}` : `You’re @${values.handle}. Now add a friend.`);
           window.dispatchEvent(new Event('padhai:redraw'));
+          onDone?.();
         })
         .catch(error => {
           busy(api, '');
@@ -290,7 +291,7 @@ export const openForget = () =>
     title: 'Delete everything about you?',
     submitLabel: 'Delete everything',
     body: `
-      <p class="section-note dialog-note">This deletes your profile, your friends and requests, the people you blocked, and the copy saved in your account. It can’t be undone. Everything on this device stays, and you can still sign in.</p>
+      <p class="section-note dialog-note">This deletes your profile, your friends and requests, the people you blocked, the templates you published, and the copy saved in your account. It can’t be undone. Everything on this device stays, and you can still sign in.</p>
       <label class="choice" for="forget-sure"><input type="checkbox" id="forget-sure" name="sure"> I understand this can’t be undone</label>
       <p class="field-error" id="forget-sure-error" hidden></p>`,
     onSubmit: (form, api) => {

@@ -5,7 +5,7 @@
 // Only Padhai's own files and Google Fonts go through here: Supabase and Google calls never do.
 
 // Change VERSION when this list changes. tests/unit/offline.test.js checks the list is complete.
-const VERSION = '2027-01-01-1';
+const VERSION = '2027-01-02-1';
 const APP_CACHE = `padhai-v2-app-${VERSION}`;
 const FONT_CACHE = 'padhai-v2-fonts';
 const FILES = [
@@ -38,6 +38,8 @@ const FILES = [
   'js/features/cloud.js',
   'js/features/data-ui.js',
   'js/features/example.js',
+  'js/features/explore-ui.js',
+  'js/features/explore.js',
   'js/features/feedback.js',
   'js/features/focus-length.js',
   'js/features/focus.js',
@@ -58,6 +60,7 @@ const FILES = [
   'js/features/notify.js',
   'js/features/materials-ui.js',
   'js/features/people-ui.js',
+  'js/features/publish-ui.js',
   'js/features/reminders.js',
   'js/features/reorder.js',
   'js/features/scheme-editor.js',
@@ -70,6 +73,7 @@ const FILES = [
   'js/features/syllabus.js',
   'js/features/sync.js',
   'js/features/tasks-ui.js',
+  'js/features/template-picker.js',
   'js/features/templates-ui.js',
   'js/features/terms.js',
   'js/features/theme-ui.js',

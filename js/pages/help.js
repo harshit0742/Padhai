@@ -28,8 +28,10 @@ const GUIDE = [
     <ul>
     <li><b>Add one:</b> press <b>Look inside</b> on JEE Main or NEET UG, untick what you don’t want, then <b>Add to Padhai</b>. You get your own copy. Compare it with the official syllabus for your year.</li>
     <li><b>Share yours:</b> press <b>Share term</b> on Subjects, or <b>Share as a template</b> on a subject’s page, then send the link. If the link is long, <b>Save as a file</b> is safer.</li>
+    <li><b>Explore:</b> look through templates other students published. Search, pick who it’s for, or sort by Most added. You need to sign in.</li>
+    <li><b>Publish yours:</b> in the same window, press <b>Publish for everyone</b>. Your name and handle show on it, and it gets a short link. Change or remove it in <b>Your templates</b>.</li>
     <li><b>What’s shared:</b> subject names, chapters, topics, credits and marking schemes. Never your marks, targets, progress, dates, notes or tasks.</li>
-    <li>A template from a link or file isn’t checked by Padhai, so look through it before you add it.</li></ul>`],
+    <li>Padhai hasn’t checked templates from Explore, links or files, so look through one before you add it. Found spam or something wrong in Explore? Press <b>Report this template</b>. Three people’s reports hide it.</li></ul>`],
   ['Marking schemes and grades', `<p>Every college, board and exam counts marks differently, so each subject has a marking scheme.</p>
     <ol>
     <li>Go to <b>Settings</b>, then <b>Grading system</b>, and press <b>Add a scheme</b>.</li>

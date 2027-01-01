@@ -187,6 +187,69 @@ const withoutId = scheme => {
   return rest;
 };
 
+// ---------- publishing (Explore) ----------
+export const TEMPLATE_KINDS = [
+  { id: 'school', label: 'School' },
+  { id: 'college', label: 'College' },
+  { id: 'exam', label: 'Entrance exam' },
+  { id: 'other', label: 'Other' },
+];
+export const kindLabel = id => TEMPLATE_KINDS.find(kind => kind.id === id)?.label ?? 'Other';
+
+const ADDRESSES = [
+  /https?:\/\/[^\s"\\]+|www\.[^\s"\\]+/i,
+  /[a-z0-9-]+\.(?:com|org|xyz|ly|gg)(?![a-z0-9])/i,
+  /[a-z0-9-]+\.(?:me|in|io|co|app|link|net|site|shop|info|live|online|page|dev|be)\/[a-z0-9]/i,
+  /[a-z0-9-]{3,}\.in(?![A-Za-z0-9])/,
+];
+/** The first web address in a text, or ''. Published templates can't hold any, which stops most spam.
+    pd_address() in supabase/schema.sql has the same rules and is the one that decides. */
+export const webAddress = text => ADDRESSES.map(rule => String(text ?? '').match(rule)?.[0]).find(Boolean) ?? '';
+
+/** What goes to the server for a template. A scheme's note is left out if it names a website, as CA's does. */
+export const publishData = template => ({
+  term: template.term,
+  schemes: template.schemes.map(scheme => (webAddress(scheme.note) ? { ...scheme, note: '' } : scheme)),
+  subjects: template.subjects,
+});
+
+/** A template's entry in Explore, rebuilt from safe fields, or null. */
+export const readListing = raw => {
+  if (!raw || typeof raw !== 'object' || typeof raw.code !== 'string' || !/^[A-Z0-9]{8}$/.test(raw.code)) return null;
+  const name = line(raw.name, MAX_TEMPLATE_NAME);
+  if (!name) return null;
+  return {
+    code: raw.code,
+    name,
+    about: line(raw.about, MAX_TEMPLATE_ABOUT),
+    kind: TEMPLATE_KINDS.some(kind => kind.id === raw.kind) ? raw.kind : 'other',
+    subjects: list(raw.subjects).slice(0, MAX_TEMPLATE_SUBJECTS).map(subject => line(subject, 80)).filter(Boolean),
+    adds: Number.isInteger(raw.adds) && raw.adds > 0 ? raw.adds : 0,
+    by: {
+      id: typeof raw.by?.id === 'string' && /^[0-9a-f-]{36}$/i.test(raw.by.id) ? raw.by.id : '',
+      name: line(raw.by?.name, 40) || 'Someone',
+      handle: typeof raw.by?.handle === 'string' && /^[a-z0-9_]{3,20}$/.test(raw.by.handle) ? raw.by.handle : '',
+    },
+    mine: raw.mine === true,
+    hidden: raw.hidden === true,
+  };
+};
+export const readListings = raw => list(raw).map(readListing).filter(Boolean);
+
+/** { item, template } from an opened template, or { error }. */
+export const readPublished = raw => {
+  const item = readListing(raw);
+  if (!item) return { error: 'Padhai couldn’t read that template. Try another one.' };
+  const { template, error } = readTemplate({ ...raw.data, name: item.name, about: item.about });
+  return error ? { error: 'Padhai couldn’t read that template. Try another one.' } : { item, template };
+};
+
+/** 'Physics, Chemistry, Maths and 2 more' */
+export const subjectsText = (names, most = 4) =>
+  names.length > most ? `${names.slice(0, most - 1).join(', ')} and ${names.length - most + 1} more` : names.join(', ');
+
+export const addsText = count => (count ? `Added ${count === 1 ? 'once' : `${count} times`}` : 'Not added yet');
+
 // ---------- links and files ----------
 const toBase64 = bytes => {
   let text = '';

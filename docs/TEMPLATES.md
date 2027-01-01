@@ -1,6 +1,6 @@
 # Templates: the plan
 
-**Status:** Part A is built (2027-01-01), along with Send feedback. Part B (Explore) and Part C aren't started.
+**Status:** Part A is built (2027-01-01), along with Send feedback. Part B (Explore) is built (2027-01-01). Part C isn't started.
 
 A template saves a student from typing a syllabus by hand. Someone sets up a subject or a term once, and everyone else adds it with one tap.
 
@@ -66,6 +66,18 @@ Read messages in Supabase → Table Editor → `pd_feedback`. To see who sent on
 - Publishing shows a clear notice: anyone signed in can see this, with your handle on it.
 
 **Backend:** `pd_templates`, `pd_template_reports` and `pd_template_adds`, all locked down, reached only through `padhai_template_*` functions: publish, update, remove, list, open, added and report. Each gets a database test for the allowed case and every refusal.
+
+**How it turned out**
+
+- Explore and **Your templates** are sections of the Templates page. **Publish for everyone** is in the Share as a template window.
+- The short link is `#templates?id=CODE`. It needs a signed-in account; someone who isn't signed in gets the template after signing in.
+- A fourth table, `pd_template_log`, counts publishes and updates, so removing a template and publishing it again can't get round the daily limits (5 new, 30 updates).
+- "No web addresses" is one list of rules, in `pd_address()` (SQL) and `webAddress()` (`js/templates.js`), both tested with `tests/addresses.js`. Ordinary words such as ASP.NET and Node.js are fine. A ready-made scheme's note that names a website (CA) is left out when publishing.
+
+**Looking after it (Supabase → Table Editor)**
+
+1. `pd_template_reports` lists the reports: the template's name, its author's account id and what's wrong.
+2. In `pd_templates`, set `status` to `hidden` to hide a template, or `ok` to keep one that was reported. `auto` is the normal setting: 3 reports hide it.
 
 **What Harshit does:** run the whole `supabase/schema.sql` again before the new app code goes live, and check reports now and then.
 

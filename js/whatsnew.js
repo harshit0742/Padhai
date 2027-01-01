@@ -6,6 +6,15 @@ export const WHATSNEW_KEY = 'padhai-v2-whatsnew';
 
 export const WHATS_NEW = [
   {
+    date: '2027-01-02',
+    title: 'Explore: templates from other students',
+    items: [
+      '<b>Explore</b> on the Templates page: search what other students published, look inside, and add a copy.',
+      '<b>Publish your own</b> with Share a template, then Publish for everyone. You get a short link to send.',
+      'Your marks and notes are never included, and you can update or remove your template at any time.',
+    ],
+  },
+  {
     date: '2027-01-01',
     title: 'Templates, and a way to send feedback',
     items: [

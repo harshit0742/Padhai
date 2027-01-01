@@ -1,5 +1,5 @@
 -- Padhai v2 backend: accounts and sync (Phase 6), profiles, friends and study groups (Phase 7),
--- and feedback.
+-- feedback, and templates anyone can publish (Explore).
 -- Paste ALL of this into Supabase > SQL Editor and press Run. It is safe to run again at any time.
 --
 -- Nobody can read or write these tables directly, not even a signed-in student. The browser may
@@ -159,11 +159,60 @@ create table if not exists public.pd_feedback (
 );
 create index if not exists pd_feedback_who_at on public.pd_feedback (who, at);
 
+-- Templates students publish for everyone signed in (Explore). code is the short link. data holds the
+-- subjects, chapters and marking schemes, never marks or notes; subjects repeats their names for
+-- the list and search. status: 'auto' shows it until 3 people report it. Type 'ok' in the Table Editor
+-- to keep a reported one, or 'hidden' to hide one.
+create table if not exists public.pd_templates (
+  id       uuid primary key default gen_random_uuid(),
+  code     text not null unique,
+  author   uuid not null references public.pd_people on delete cascade,
+  name     text not null check (char_length(name) between 1 and 60),
+  about    text not null default '' check (char_length(about) <= 200),
+  kind     text not null check (kind in ('school', 'college', 'exam', 'other')),
+  subjects text[] not null,
+  data     jsonb not null,
+  status   text not null default 'auto' check (status in ('auto', 'ok', 'hidden')),
+  at       timestamptz not null default now(),
+  edited   timestamptz not null default now()
+);
+create index if not exists pd_templates_author on public.pd_templates (author);
+create index if not exists pd_templates_at on public.pd_templates (at);
+
+-- Who added a template, once each, for "Most added"
+create table if not exists public.pd_template_adds (
+  template uuid references public.pd_templates on delete cascade,
+  who      uuid references auth.users on delete cascade,
+  at       timestamptz not null default now(),
+  primary key (template, who)
+);
+
+-- Reports about a template. Read them in Supabase > Table Editor > pd_template_reports. They stay when
+-- the template is removed, so name and author (the author's account id) are kept here too.
+create table if not exists public.pd_template_reports (
+  id       bigint generated always as identity primary key,
+  template uuid not null,
+  name     text not null,
+  author   uuid,
+  who      uuid,
+  why      text not null default '' check (char_length(why) <= 500),
+  at       timestamptz not null default now(),
+  unique (template, who)
+);
+
+-- Every publish and update, so removing and publishing again can't get round the daily limits
+create table if not exists public.pd_template_log (
+  who  uuid references public.pd_people on delete cascade,
+  what text not null check (what in ('new', 'edit')),
+  at   timestamptz not null default now()
+);
+create index if not exists pd_template_log_who_at on public.pd_template_log (who, at);
+
 -- 3. Lock-down: row level security on, and every direct privilege taken away
 do $$ declare t text; begin
   foreach t in array array['pd_saves', 'pd_people', 'pd_friends', 'pd_blocks', 'pd_asklog', 'pd_reports',
                            'pd_groups', 'pd_members', 'pd_items', 'pd_ticks', 'pd_checkins', 'pd_pokes', 'pd_cheers',
-                           'pd_feedback'] loop
+                           'pd_feedback', 'pd_templates', 'pd_template_adds', 'pd_template_reports', 'pd_template_log'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
   end loop;
@@ -536,7 +585,7 @@ begin
   delete from public.pd_members where gid = g and uid = u;
 end $$;
 
--- An 8-letter invite code without look-alike letters (no 0/O, 1/I/L)
+-- An 8-letter code for a group invite or a template link, without look-alikes (no 0/O, 1/I/L)
 create function public.pd_code()
 returns text language plpgsql volatile set search_path = '' as $$
 declare letters text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; c text;
@@ -544,7 +593,8 @@ begin
   loop
     c := '';
     for i in 1..8 loop c := c || substr(letters, 1 + floor(random() * length(letters))::int, 1); end loop;
-    exit when not exists (select 1 from public.pd_groups where code = c);
+    exit when not exists (select 1 from public.pd_groups where code = c)
+      and not exists (select 1 from public.pd_templates where code = c);
   end loop;
   return c;
 end $$;
@@ -852,8 +902,211 @@ begin
     values (auth.uid(), p_kind, left(t, 1000), left(btrim(coalesce(p_about, '')), 80), left(btrim(coalesce(p_page, '')), 30));
 end $$;
 
--- 7. "Delete everything about me": the profile, friendships, requests, blocks, groups (an owned
--- group passes to the next member), check-ins and the saved copy. Reports and feedback the caller
+-- 7. Templates (Explore). Private helpers first.
+
+-- The first web address in a text, or null. webAddress() in js/templates.js has the same rules.
+-- Names like Node.js and ASP.NET, and a missing space after a full stop, are not addresses.
+create function public.pd_address(t text)
+returns text language sql immutable set search_path = '' as $$
+  select coalesce(
+    substring(t from '(?i)(https?://[^[:space:]"\\]+|www\.[^[:space:]"\\]+)'),
+    substring(t from '(?i)([a-z0-9-]+\.(?:com|org|xyz|ly|gg))(?![a-z0-9])'),
+    substring(t from '(?i)([a-z0-9-]+\.(?:me|in|io|co|app|link|net|site|shop|info|live|online|page|dev|be)/[a-z0-9])'),
+    substring(t from '([a-z0-9-]{3,}\.in)(?![A-Za-z0-9])'))
+$$;
+
+-- A template's text and contents, checked. Only the three known parts of the contents are kept.
+create function public.pd_template_check(p_name text, p_about text, p_kind text, p_data jsonb,
+  out n text, out a text, out names text[], out d jsonb)
+language plpgsql immutable set search_path = '' as $$
+declare bad text;
+begin
+  n := left(btrim(regexp_replace(coalesce(p_name, ''), '[[:space:][:cntrl:]]+', ' ', 'g')), 60);
+  a := left(btrim(regexp_replace(coalesce(p_about, ''), '[[:space:][:cntrl:]]+', ' ', 'g')), 200);
+  if n = '' then raise exception 'Give the template a name.'; end if;
+  if p_kind is null or p_kind not in ('school', 'college', 'exam', 'other') then raise exception 'Choose who the template is for.'; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object' or jsonb_typeof(p_data -> 'subjects') is distinct from 'array'
+     or jsonb_array_length(p_data -> 'subjects') not between 1 and 12 then
+    raise exception 'A template needs 1 to 12 subjects.';
+  end if;
+  if exists (select 1 from jsonb_array_elements(p_data -> 'subjects') x
+             where jsonb_typeof(x) <> 'object' or jsonb_typeof(x -> 'name') is distinct from 'string' or btrim(x ->> 'name') = '') then
+    raise exception 'Every subject in a template needs a name.';
+  end if;
+  d := jsonb_build_object('term', p_data -> 'term', 'schemes', p_data -> 'schemes', 'subjects', p_data -> 'subjects');
+  if octet_length(d::text) > 60000 then raise exception 'This template is too big to publish. Untick a subject or two.'; end if;
+  bad := public.pd_address(n || ' ' || a || ' ' || d::text);
+  if bad is not null then raise exception 'Templates can’t hold web addresses. Take out “%” and try again.', left(bad, 60); end if;
+  select array_agg(left(btrim(x ->> 'name'), 80) order by o) into names from jsonb_array_elements(p_data -> 'subjects') with ordinality e(x, o);
+end $$;
+
+-- How many different accounts reported a template
+create function public.pd_template_reported(p_id uuid)
+returns bigint language sql stable security definer set search_path = '' as $$
+  select count(who) from public.pd_template_reports where template = p_id
+$$;
+
+-- Viewer v may see template t: their own always; others unless it's hidden or a block stands between them
+create function public.pd_template_shown(t public.pd_templates, v uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select t.author = v or (
+    (t.status = 'ok' or (t.status = 'auto' and public.pd_template_reported(t.id) < 3))
+    and not public.pd_wall(t.author, v))
+$$;
+
+-- One template for a list: everything but its contents. hidden is only ever true for its author.
+create function public.pd_template_item(t public.pd_templates, v uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'code', t.code, 'name', t.name, 'about', t.about, 'kind', t.kind, 'subjects', to_jsonb(t.subjects), 'at', t.at,
+    'adds', (select count(*) from public.pd_template_adds x where x.template = t.id),
+    'by', jsonb_build_object('id', p.id, 'name', p.name, 'handle', p.handle),
+    'mine', t.author = v,
+    'hidden', t.author = v and not (t.status = 'ok' or (t.status = 'auto' and public.pd_template_reported(t.id) < 3)))
+  from public.pd_people p where p.id = t.author
+$$;
+
+-- The template behind a short link, if the caller may see it
+create function public.pd_template_find(p_code text, v uuid)
+returns public.pd_templates language plpgsql stable security definer set search_path = '' as $$
+declare t public.pd_templates;
+begin
+  select * into t from public.pd_templates where code = upper(btrim(coalesce(p_code, '')));
+  if t.id is null or not public.pd_template_shown(t, v) then
+    raise exception 'That template isn’t here any more. Its author may have removed it.';
+  end if;
+  return t;
+end $$;
+
+-- The caller's own template behind a code
+create function public.pd_template_own(p_code text, v uuid)
+returns uuid language plpgsql stable security definer set search_path = '' as $$
+declare i uuid;
+begin
+  select id into i from public.pd_templates where code = upper(btrim(coalesce(p_code, ''))) and author = v;
+  if i is null then raise exception 'That isn’t one of your templates any more.'; end if;
+  return i;
+end $$;
+
+-- Publish a template under the caller's handle. Returns its code. At most 5 a day and 20 in all.
+create function public.padhai_template_publish(p_name text, p_about text, p_kind text, p_data jsonb)
+returns text language plpgsql security definer set search_path = '' as $$
+declare u uuid; c record; k text;
+begin
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  u := public.pd_me();
+  -- Two publishes at once wait for each other, so the limits can't be passed
+  perform 1 from public.pd_people where id = u for update;
+  c := public.pd_template_check(p_name, p_about, p_kind, p_data);
+  if (select count(*) from public.pd_template_log where who = u and what = 'new' and at > now() - interval '1 day') >= 5 then
+    raise exception 'You’ve published 5 templates today. Try again tomorrow.';
+  end if;
+  if (select count(*) from public.pd_templates where author = u) >= 20 then
+    raise exception 'You have 20 templates, the most Padhai allows. Remove one first.';
+  end if;
+  k := public.pd_code();
+  insert into public.pd_templates (code, author, name, about, kind, subjects, data) values (k, u, c.n, c.a, p_kind, c.names, c.d);
+  insert into public.pd_template_log (who, what) values (u, 'new');
+  return k;
+end $$;
+
+-- Change one of the caller's templates; its link stays the same. People who added it keep their copy.
+-- One marked 'ok' goes back to 'auto' with no reports, since what was checked has changed.
+create function public.padhai_template_update(p_code text, p_name text, p_about text, p_kind text, p_data jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+declare u uuid; i uuid; c record;
+begin
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  u := public.pd_me();
+  perform 1 from public.pd_people where id = u for update;
+  i := public.pd_template_own(p_code, u);
+  c := public.pd_template_check(p_name, p_about, p_kind, p_data);
+  if (select count(*) from public.pd_template_log where who = u and what = 'edit' and at > now() - interval '1 day') >= 30 then
+    raise exception 'You’ve updated templates 30 times today. Try again tomorrow.';
+  end if;
+  delete from public.pd_template_reports r using public.pd_templates t where t.id = i and t.status = 'ok' and r.template = i;
+  update public.pd_templates set name = c.n, about = c.a, kind = p_kind, subjects = c.names, data = c.d, edited = now(),
+    status = case when status = 'ok' then 'auto' else status end where id = i;
+  insert into public.pd_template_log (who, what) values (u, 'edit');
+end $$;
+
+-- Remove one of the caller's templates. People who added it keep their copy.
+create function public.padhai_template_remove(p_code text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  delete from public.pd_templates where id = public.pd_template_own(p_code, auth.uid());
+end $$;
+
+-- Explore: 24 templates a page. Every word of p_find has to be in the name, description, subjects or
+-- handle. p_kind '' means all; p_sort is 'new' or 'adds'.
+create function public.padhai_template_list(p_find text, p_kind text, p_sort text, p_page int)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := auth.uid(); q text := lower(left(coalesce(p_find, ''), 80)); g int := least(greatest(coalesce(p_page, 0), 0), 200); r jsonb;
+begin
+  if u is null then raise exception 'Please sign in'; end if;
+  select coalesce(jsonb_agg(public.pd_template_item(f.t, u) order by f.place), '[]'::jsonb) into r from (
+    select t, row_number() over (order by
+        case when p_sort = 'adds' then (select count(*) from public.pd_template_adds x where x.template = t.id) end desc nulls last,
+        t.at desc, t.id) as place
+    from public.pd_templates t join public.pd_people p on p.id = t.author
+    where (coalesce(p_kind, '') = '' or t.kind = p_kind)
+      and not exists (select 1 from regexp_split_to_table(q, '[[:space:]]+') w
+        where w <> '' and strpos(lower(t.name || ' ' || t.about || ' ' || array_to_string(t.subjects, ' ') || ' @' || p.handle), w) = 0)
+      and (t.status = 'ok' or (t.status = 'auto' and public.pd_template_reported(t.id) < 3))
+      and not public.pd_wall(t.author, u)
+    order by place limit 25 offset g * 24) f;
+  return jsonb_build_object('items', case when jsonb_array_length(r) > 24 then r - 24 else r end, 'more', jsonb_array_length(r) > 24);
+end $$;
+
+-- The caller's own templates, newest first, with whether reports have hidden one
+create function public.padhai_template_mine()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  return coalesce((select jsonb_agg(public.pd_template_item(t, auth.uid()) order by t.at desc)
+    from public.pd_templates t where t.author = auth.uid()), '[]'::jsonb);
+end $$;
+
+-- Look inside a template
+create function public.padhai_template_open(p_code text)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare t public.pd_templates;
+begin
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  t := public.pd_template_find(p_code, auth.uid());
+  return public.pd_template_item(t, auth.uid()) || jsonb_build_object('data', t.data);
+end $$;
+
+-- Count the caller as having added a template: once each, and never the author
+create function public.padhai_template_added(p_code text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare t public.pd_templates;
+begin
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  t := public.pd_template_find(p_code, auth.uid());
+  if t.author <> auth.uid() then
+    insert into public.pd_template_adds (template, who) values (t.id, auth.uid()) on conflict do nothing;
+  end if;
+end $$;
+
+-- Report a template, once each and at most 10 a day. Three people's reports hide it.
+create function public.padhai_template_report(p_code text, p_why text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare t public.pd_templates;
+begin
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  t := public.pd_template_find(p_code, auth.uid());
+  if t.author = auth.uid() then raise exception 'That’s your own template. You can update or remove it.'; end if;
+  if (select count(*) from public.pd_template_reports where who = auth.uid() and at > now() - interval '1 day') >= 10 then
+    raise exception 'You’ve sent 10 reports today. Try again tomorrow.';
+  end if;
+  insert into public.pd_template_reports (template, name, author, who, why)
+    values (t.id, t.name, t.author, auth.uid(), left(btrim(coalesce(p_why, '')), 500)) on conflict do nothing;
+end $$;
+
+-- 8. "Delete everything about me": the profile, friendships, requests, blocks, published templates, groups
+-- (an owned group passes to the next member), check-ins and the saved copy. Reports and feedback the caller
 -- sent stay, without their name. The sign-in itself stays.
 create function public.padhai_forget()
 returns void language plpgsql security definer set search_path = '' as $$
@@ -862,6 +1115,9 @@ begin
   if auth.uid() is null then raise exception 'Please sign in'; end if;
   update public.pd_reports set a = null where a = auth.uid();
   update public.pd_feedback set who = null where who = auth.uid();
+  update public.pd_template_reports set who = null where who = auth.uid();
+  update public.pd_template_reports set author = null where author = auth.uid();
+  delete from public.pd_template_adds where who = auth.uid();
   for g in select gid from public.pd_members where uid = auth.uid() loop
     perform public.pd_leave(g, auth.uid());
   end loop;
@@ -869,7 +1125,7 @@ begin
   delete from public.pd_saves where id = auth.uid();
 end $$;
 
--- 8. Grants: nobody may run anything, then signed-in students may run the padhai_ functions only
+-- 9. Grants: nobody may run anything, then signed-in students may run the padhai_ functions only
 do $$ declare f record; begin
   for f in select p.oid::regprocedure s, p.proname n from pg_proc p join pg_namespace x on x.oid = p.pronamespace
            where x.nspname = 'public' and (p.proname like 'padhai\_%' or p.proname like 'pd\_%') loop

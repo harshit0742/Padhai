@@ -1437,6 +1437,14 @@ body.reordering, body.reordering * { cursor: grabbing !important; -webkit-user-s
 .tpl-chapters li { margin-bottom: 8px; }
 .tpl-chapters strong { color: var(--ink); font-weight: 600; }
 .tpl-chapters span { display: block; font-size: 13px; }
+.tpl-card .tpl-buttons { margin: auto 0 0; gap: 8px; }
+.tpl-buttons .btn { margin-top: 0; }
+.tpl-card .tile-meta { overflow-wrap: anywhere; }
+.tpl-more-row { margin: 16px 0 0; text-align: center; }
+.explore-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 14px; margin: 14px 0 12px; }
+.explore-controls .field { margin: 0; }
+@media (max-width: 480px) { .explore-controls { grid-template-columns: minmax(0, 1fr); } }
+#my-templates:empty { display: none; }
 .tpl-share-list { display: flex; flex-direction: column; gap: 2px; }
 .tpl-share-list .choice { min-height: 36px; }
 .dialog #feedback-body { font-family: inherit; font-size: 16px; }
