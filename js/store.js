@@ -8,6 +8,7 @@ import { today } from './dates.js';
 import { fileAway, readTrash, vanished } from './trash.js';
 import { readOrder } from './order.js';
 import { readRemind } from './tasks.js';
+import { readFrom } from './template-updates.js';
 
 export const KEY = 'padhai-v2';
 
@@ -156,6 +157,11 @@ export const migrations = [
     // (0 still means "doesn't count"). Subjects saved before this keep their credits.
     const focus = state.prefs.focus && typeof state.prefs.focus === 'object' ? state.prefs.focus : {};
     state.prefs.focus = { ...focus, studySec: Number.isInteger(focus.studySec) && focus.studySec >= 0 && focus.studySec <= 59 ? focus.studySec : 0 };
+  },
+  /* 17 */ state => {
+    // A subject remembers which template it came from, so Padhai can offer what's new in it
+    // (see js/template-updates.js). Null for subjects made by hand or added before this.
+    state.subjects = (state.subjects ?? []).map(subject => (subject && typeof subject === 'object' ? { ...subject, from: readFrom(subject.from) } : subject));
   },
 ];
 

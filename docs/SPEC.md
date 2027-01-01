@@ -84,7 +84,7 @@ Pages and what each is for:
 | Notes, Flashcards, Resources, Books | Study material per subject |
 | Journal | Daily intention, gratitude and habits |
 | Reports | Weekly and term summaries, printable to PDF |
-| Templates | Ready-made syllabuses (JEE Main, NEET UG, CBSE Class 12 Science, CBSE Class 10, GATE Computer Science) to add, and sharing your own subjects by link or file, or publishing them in Explore for everyone signed in, without marks or notes |
+| Templates | Ready-made syllabuses (JEE Main, NEET UG, CBSE Class 12 Science, CBSE Class 10, GATE Computer Science) to add, and sharing your own subjects by link or file, or publishing them in Explore for everyone signed in, without marks or notes. Likes, and a note when a template you added has new chapters or topics, which are added only if you choose them |
 | Friends, Groups, Sharing | Accountability and privacy controls |
 | Settings | Profile, theme, reminders, account, grading, data |
 | Help | User manual, tips and the guided tour |

@@ -87,7 +87,7 @@ export const applySetup = (state, answers, makeId) => {
     added.chapters += chapters.length;
     state.subjects.push({
       id: makeId(), termId: term.id, schemeId, name: subjectName, hue: (firstHue + index) % HUE_COUNT,
-      credits: null, target: subjectTarget, scores: {}, scoreDates: {}, chapters,
+      credits: null, target: subjectTarget, scores: {}, scoreDates: {}, chapters, from: null,
     });
   });
   added.subjects = names.length;

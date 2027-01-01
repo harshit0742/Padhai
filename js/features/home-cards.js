@@ -42,7 +42,7 @@ export const timetableCard = state => {
       .join('');
   return section(
     { title: 'Timetable', id: 'home-timetable', right, testId: 'home-timetable' },
-    `<div class="home-tt-wrap">
+    `<div class="home-tt-wrap" tabindex="0" role="region" aria-label="Weekly timetable, scrolls sideways on a small screen">
        <table class="home-tt">
          <caption class="sr-only">Your weekly classes by day and start time</caption>
          <thead><tr><th scope="col"><span class="sr-only">Starts</span></th>${days.map(day => `<th scope="col" abbr="${DAY_NAMES[day]}">${SHORT_DAYS[day]}</th>`).join('')}</tr></thead>

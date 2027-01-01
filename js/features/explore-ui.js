@@ -1,10 +1,11 @@
 /* ---------- explore-ui: Explore and Your templates on the Templates page ----------
    Names, descriptions and handles were written by other students: esc() on all of them. */
 import { esc, redrawWhenFree, section, toast } from '../ui.js';
-import { TEMPLATE_KINDS, addsText, kindLabel, subjectsText } from '../templates.js';
+import { TEMPLATE_KINDS, addsText, kindLabel, likesText, subjectsText } from '../templates.js';
 import { openSignIn } from './account-ui.js';
 import { cloudReady, currentUser } from './cloud.js';
 import { exploreState, fetchTemplate, loadExplore, searchExplore } from './explore.js';
+import { bindLike, likeButton } from './like-button.js';
 import { inviteNote, pendingInvite, shareInvite, takeInvite } from './invite.js';
 import { openPublish, openRemove } from './publish-ui.js';
 import { openTemplate } from './templates-ui.js';
@@ -25,13 +26,13 @@ const button = (action, item, label, size = '') =>
 const exploreCard = item =>
   card(
     { ...item, testId: 'explore-card' },
-    `${esc(kindLabel(item.kind))} · ${item.mine ? 'By you' : `By ${esc(item.by.name)}${item.by.handle ? ` (@${esc(item.by.handle)})` : ''}`} · ${addsText(item.adds)}`,
-    button('open', item, 'Look inside'),
+    `${esc(kindLabel(item.kind))} · ${item.mine ? 'By you' : `By ${esc(item.by.name)}${item.by.handle ? ` (@${esc(item.by.handle)})` : ''}`} · ${addsText(item.adds)}${item.mine && item.likes ? ` · ${likesText(item.likes)}` : ''}`,
+    `${button('open', item, 'Look inside')}${item.mine ? '' : likeButton(item)}`,
   );
 const mineCard = item =>
   card(
     { ...item, testId: 'my-template' },
-    item.hidden ? '<strong>Hidden because it was reported.</strong> Send feedback if you think that’s a mistake.' : `${esc(kindLabel(item.kind))} · ${addsText(item.adds)}`,
+    item.hidden ? '<strong>Hidden because it was reported.</strong> Send feedback if you think that’s a mistake.' : `${esc(kindLabel(item.kind))} · ${addsText(item.adds)}${item.likes ? ` · ${likesText(item.likes)}` : ''}`,
     `${item.hidden ? '' : button('link', item, 'Copy link', ' small')}${button('update', item, 'Update', ' small')}${button('remove', item, 'Remove', ' small')}`,
   );
 
@@ -75,7 +76,7 @@ export const exploreSection = () => {
         <div class="field"><label for="explore-find">Search templates</label>
           <input id="explore-find" type="search" autocomplete="off" maxlength="80" placeholder="Class 12, BTech, GATE…" value="${esc(state.find)}"></div>
         <div class="field"><label for="explore-sort">Sort by</label>
-          <select id="explore-sort"><option value="new">Newest</option><option value="adds"${state.sort === 'adds' ? ' selected' : ''}>Most added</option></select></div>
+          <select id="explore-sort"><option value="new">Newest</option><option value="adds"${state.sort === 'adds' ? ' selected' : ''}>Most added</option><option value="likes"${state.sort === 'likes' ? ' selected' : ''}>Most liked</option></select></div>
       </div>
       <div class="chips" role="group" aria-label="Who it’s for">
         ${[{ id: '', label: 'All' }, ...TEMPLATE_KINDS].map(kind => `<button type="button" class="chip" id="explore-kind-${kind.id || 'all'}" data-explore="kind" data-kind="${kind.id}" aria-pressed="${kind.id === state.kind}">${kind.label}</button>`).join('')}
@@ -106,7 +107,8 @@ const openPublished = async (code, pressed) => {
     // They may have gone to another page or opened a window meanwhile
     if (!/^#\/?templates/.test(location.hash) || document.querySelector('dialog[open]')) return;
     if (error) toast(error);
-    else openTemplate(template, { published: item });
+    // A like given in the window shows on its card too
+    else openTemplate(template, { published: item }).element.addEventListener('close', showLists);
   } catch (error) {
     toast(error.message, { duration: 8000 });
   } finally {
@@ -135,6 +137,7 @@ export const mountExplore = root => {
     if (action === 'update') openPublish({ item: mine });
     if (action === 'remove') openRemove(mine);
   });
+  bindLike(root, code => exploreState().items.find(item => item.code === code));
   let timer;
   root.addEventListener('input', event => {
     if (event.target.id !== 'explore-find') return;

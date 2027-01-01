@@ -183,8 +183,8 @@ test('every ready-made marking scheme and template can be published', () => {
 
 test('a listing from the server is rebuilt from safe fields, and damaged ones are dropped', () => {
   const by = { id: '00000000-0000-4000-8000-00000000000a', name: 'Riya', handle: 'riya_k' };
-  const item = readListing({ code: 'K7MQ2XRP', name: ' Class\n12 ', about: 5, kind: 'nope', subjects: ['Physics', 3, ''], adds: -4, by, mine: 'yes', extra: 1 });
-  assert.deepEqual(item, { code: 'K7MQ2XRP', name: 'Class 12', about: '', kind: 'other', subjects: ['Physics'], adds: 0, by, mine: false, hidden: false });
+  const item = readListing({ code: 'K7MQ2XRP', name: ' Class\n12 ', about: 5, kind: 'nope', subjects: ['Physics', 3, ''], adds: -4, likes: '9', liked: 'yes', by, mine: 'yes', extra: 1 });
+  assert.deepEqual(item, { code: 'K7MQ2XRP', name: 'Class 12', about: '', kind: 'other', subjects: ['Physics'], adds: 0, by, likes: 0, liked: false, edited: '', mine: false, hidden: false });
   assert.deepEqual(readListing({ code: 'K7MQ2XRP', name: 'x', by: { id: '"><b>', handle: 'A B' } }).by, { id: '', name: 'Someone', handle: '' });
   for (const raw of [null, 'x', {}, { code: 'a"b', name: 'x' }, { code: 'K7MQ2XRP', name: ' ' }]) assert.equal(readListing(raw), null);
   assert.ok(readPublished({ code: 'K7MQ2XRP', name: 'x', data: null }).error);

@@ -23,13 +23,15 @@ const names = async (user, options) => (await list(user, options)).items.map(ite
 const open = (user, code) => call(db, user, 'padhai_template_open', [code]);
 const added = (user, code) => call(db, user, 'padhai_template_added', [code]);
 const report = (user, code, why = 'Spam') => call(db, user, 'padhai_template_report', [code, why]);
+const like = (user, code, on = true) => call(db, user, 'padhai_template_like', [code, on]);
+const updates = (user, codes) => call(db, user, 'padhai_template_updates', [codes]);
 const mine = user => call(db, user, 'padhai_template_mine');
 const fresh = () => asOwner(db, 'delete from public.pd_template_log');
 
 test('every template function refuses a signed-out visitor, and the tables can’t be touched directly', async () => {
-  const calls = [['publish', ['x', '', 'other', DATA]], ['update', ['x', 'x', '', 'other', DATA]], ['remove', ['x']], ['list', ['', '', 'new', 0]], ['mine', []], ['open', ['x']], ['added', ['x']], ['report', ['x', '']]];
+  const calls = [['publish', ['x', '', 'other', DATA]], ['update', ['x', 'x', '', 'other', DATA]], ['remove', ['x']], ['list', ['', '', 'new', 0]], ['mine', []], ['open', ['x']], ['added', ['x']], ['like', ['x', true]], ['updates', [['x']]], ['report', ['x', '']]];
   for (const [name, args] of calls) await assert.rejects(call(db, null, `padhai_template_${name}`, args), /permission denied/, name);
-  for (const table of ['pd_templates', 'pd_template_adds', 'pd_template_reports', 'pd_template_log']) {
+  for (const table of ['pd_templates', 'pd_template_adds', 'pd_template_likes', 'pd_template_reports', 'pd_template_log']) {
     for (const sql of [`select * from public.${table}`, `delete from public.${table}`]) {
       await assert.rejects(db.transaction(async tx => {
         await tx.query('set local role authenticated');
@@ -45,7 +47,7 @@ test('a published template can be found and opened by someone without a profile'
   assert.match(code, /^[A-HJ-NP-Z2-9]{8}$/);
   const { items, more } = await list(CAROL);
   assert.equal(more, false);
-  assert.deepEqual({ ...items[0], at: '' }, { code, name: 'Class 12', about: 'CBSE', kind: 'school', subjects: ['Physics', 'Chemistry'], at: '', adds: 0, by: { id: ALICE, name: 'Alice', handle: 'alice' }, mine: false, hidden: false });
+  assert.deepEqual({ ...items[0], at: '', edited: '' }, { code, name: 'Class 12', about: 'CBSE', kind: 'school', subjects: ['Physics', 'Chemistry'], at: '', edited: '', adds: 0, likes: 0, liked: false, by: { id: ALICE, name: 'Alice', handle: 'alice' }, mine: false, hidden: false });
   const opened = await open(CAROL, ` ${code.toLowerCase()} `);
   assert.deepEqual(opened.data, DATA, 'only the known parts are kept');
   await assert.rejects(open(CAROL, 'NOTACODE'), /isn’t here any more/);
@@ -154,6 +156,45 @@ test('three different people’s reports hide a template from everyone but its a
   assert.deepEqual(await names(ERIN), [], 'hidden by the owner stays hidden');
 });
 
+test('a like counts once each, can be taken back, and is never for your own', async () => {
+  const code = await publish(ALICE);
+  const other = await publish(BOB, { name: 'Bob’s' });
+  assert.deepEqual(await like(BOB, code), { liked: true, likes: 1 });
+  assert.deepEqual(await like(BOB, code), { liked: true, likes: 1 });
+  assert.deepEqual(await like(CAROL, code), { liked: true, likes: 2 });
+  await assert.rejects(like(ALICE, code), /your own template/);
+  await assert.rejects(like(BOB, 'NOTACODE'), /isn’t here any more/);
+  assert.deepEqual(await names(CAROL), ['Bob’s', 'Class 12'], 'newest first');
+  const { items } = await list(CAROL, { sort: 'likes' });
+  assert.deepEqual(items.map(item => [item.name, item.likes, item.liked]), [['Class 12', 2, true], ['Bob’s', 0, false]]);
+  assert.ok(items.every(item => !('likers' in item) && typeof item.likes === 'number'), 'only how many, never who');
+  assert.deepEqual([(await open(DAVE, code)).liked, (await mine(ALICE))[0].likes], [false, 2]);
+  for (const off of [false, null]) assert.deepEqual(await like(CAROL, code, off), { liked: false, likes: 1 });
+  await call(db, BOB, 'padhai_block', [ALICE]);
+  await assert.rejects(like(BOB, code, false), /isn’t here any more/);
+  await assert.rejects(like(ALICE, other), /isn’t here any more/);
+});
+
+test('updates says when templates changed, and leaves out any the caller can’t open', async () => {
+  const code = await publish(ALICE);
+  const gone = await publish(ALICE, { name: 'Gone' });
+  const before = await updates(CAROL, [code, gone, 'NOTACODE']);
+  assert.deepEqual(before.map(item => Object.keys(item).sort()), [['code', 'edited'], ['code', 'edited']]);
+  assert.equal(before.find(item => item.code === code).edited, (await open(CAROL, code)).edited, 'the same words as opening it');
+  await call(db, ALICE, 'padhai_template_remove', [gone]);
+  await update(ALICE, code);
+  const after = await updates(CAROL, [code, gone]);
+  assert.deepEqual(after.map(item => item.code), [code]);
+  assert.notEqual(after[0].edited, before.find(item => item.code === code).edited);
+  await call(db, BOB, 'padhai_block', [ALICE]);
+  assert.deepEqual(await updates(BOB, [code]), []);
+  for (const user of [BOB, CAROL, DAVE]) if (user !== BOB) await report(user, code);
+  await report(ERIN, code);
+  assert.deepEqual(await updates(CAROL, [code]), [], 'hidden by reports');
+  for (const codes of [[], null]) assert.deepEqual(await updates(CAROL, codes), []);
+  assert.deepEqual(await updates(CAROL, [...Array(50).fill('x'), code]), [], 'at most 50 at a time');
+});
+
 test('ten reports a day each', async () => {
   const code = await publish(ALICE);
   await asOwner(db, "insert into public.pd_template_reports (template, name, who) select gen_random_uuid(), 'x', $1 from generate_series(1, 10)", [BOB]);
@@ -175,11 +216,12 @@ test('Delete everything about me removes your templates and adds, and your name 
   const gone = await publish(ALICE);
   const stays = await publish(BOB, { name: 'Bob’s' });
   await added(ALICE, stays);
+  await like(ALICE, stays);
   await report(ALICE, stays);
   await report(BOB, gone);
   await call(db, ALICE, 'padhai_forget');
   await db.exec(await readSchema());
   const { items } = await list(CAROL);
-  assert.deepEqual(items.map(item => [item.name, item.adds]), [['Bob’s', 0]]);
+  assert.deepEqual(items.map(item => [item.name, item.adds, item.likes]), [['Bob’s', 0, 0]]);
   assert.deepEqual(await asOwner(db, 'select who, author from public.pd_template_reports order by id'), [{ who: null, author: BOB }, { who: BOB, author: null }]);
 });

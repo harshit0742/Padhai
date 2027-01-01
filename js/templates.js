@@ -52,18 +52,18 @@ const readScheme = raw => {
 };
 
 /** Two schemes that mark the same way have the same print, whatever their ids and notes. */
-const print = scheme => {
+export const schemePrint = scheme => {
   const clean = readScheme(scheme);
   return clean && JSON.stringify({ ...clean, note: '' });
 };
 
 /** The id of a scheme in this save that marks the same way, adding it when there isn't one. */
 const schemeFor = (state, scheme, makeId) => {
-  const wanted = scheme && print(scheme);
+  const wanted = scheme && schemePrint(scheme);
   if (!wanted) return adoptScheme(state, DEFAULT_SCHEME) ?? state.schemes[0].id;
-  const same = state.schemes.find(item => print(item) === wanted);
+  const same = state.schemes.find(item => schemePrint(item) === wanted);
   if (same) return same.id;
-  const fromLibrary = schemeLibrary().find(item => print(item) === wanted);
+  const fromLibrary = schemeLibrary().find(item => schemePrint(item) === wanted);
   if (fromLibrary && !state.schemes.some(item => item.id === fromLibrary.id)) return adoptScheme(state, fromLibrary.id);
   const id = makeId();
   state.schemes.push({ id, ...structuredClone(scheme) });
@@ -157,6 +157,7 @@ export const makeTemplate = (state, { subjectIds, name, about }) => {
 /**
  * Add a template's subjects to a state (pure apart from makeId). `picked` holds the places of the
  * subjects to add; `termId` is a term that's already there, or null for a new one named after the template.
+ * Returns the new subjects too, in the template's order, so their source can be remembered.
  */
 export const applyTemplate = (state, template, { picked, termId = null, makeId }) => {
   const chosen = template.subjects.filter((subject, index) => picked.includes(index));
@@ -172,14 +173,16 @@ export const applyTemplate = (state, template, { picked, termId = null, makeId }
   }
   state.prefs.termId = term.id;
   const ids = new Map();
+  const subjects = [];
   for (const subject of chosen) {
     if (!ids.has(subject.schemeId)) ids.set(subject.schemeId, schemeFor(state, withoutId(template.schemes.find(item => item.id === subject.schemeId)), makeId));
-    state.subjects.push({
+    subjects.push({
       id: makeId(), termId: term.id, schemeId: ids.get(subject.schemeId), name: subject.name, hue: subject.hue, credits: subject.credits,
-      target: term.kind === 'pct' ? term.target : 75, scores: {}, scoreDates: {}, chapters: parseChapters(subject.chapters, makeId).chapters,
+      target: term.kind === 'pct' ? term.target : 75, scores: {}, scoreDates: {}, chapters: parseChapters(subject.chapters, makeId).chapters, from: null,
     });
   }
-  return { termId: term.id, added: chosen.length };
+  state.subjects.push(...subjects);
+  return { termId: term.id, added: chosen.length, subjects };
 };
 const withoutId = scheme => {
   if (!scheme) return null;
@@ -230,6 +233,9 @@ export const readListing = raw => {
       name: line(raw.by?.name, 40) || 'Someone',
       handle: typeof raw.by?.handle === 'string' && /^[a-z0-9_]{3,20}$/.test(raw.by.handle) ? raw.by.handle : '',
     },
+    likes: Number.isInteger(raw.likes) && raw.likes > 0 ? raw.likes : 0,
+    liked: raw.liked === true,
+    edited: line(raw.edited, 40),
     mine: raw.mine === true,
     hidden: raw.hidden === true,
   };
@@ -249,6 +255,8 @@ export const subjectsText = (names, most = 4) =>
   names.length > most ? `${names.slice(0, most - 1).join(', ')} and ${names.length - most + 1} more` : names.join(', ');
 
 export const addsText = count => (count ? `Added ${count === 1 ? 'once' : `${count} times`}` : 'Not added yet');
+
+export const likesText = count => `${count} ${count === 1 ? 'like' : 'likes'}`;
 
 // ---------- links and files ----------
 const toBase64 = bytes => {

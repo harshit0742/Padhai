@@ -9,9 +9,11 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const scan = page => new AxeBuilder({ page }).withTags(TAGS).analyze();
 const summary = results => results.violations.map(item => `${item.id} (${item.impact}): ${item.nodes.length}× ${item.nodes.slice(0, 3).map(node => node.target.join(' ')).join(' | ')}`);
 
-for (const theme of ['dusk', 'plum']) {
-  test(`every page passes axe in ${theme}`, async ({ page }) => {
+// On a phone some labels are hidden (the search button is only a magnifying glass), so that's checked too
+for (const [theme, width] of [['dusk', 1280], ['plum', 1280], ['plum', 390]]) {
+  test(`every page passes axe in ${theme} at ${width} px`, async ({ page }) => {
     test.slow();
+    await page.setViewportSize({ width, height: 800 });
     const state = exampleState(new Date('2026-12-16T10:00:00'));
     state.prefs.theme = theme;
     await seed(page, state);

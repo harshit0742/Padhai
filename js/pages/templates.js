@@ -6,6 +6,7 @@ import { STARTER_TEMPLATES } from '../starter-templates.js';
 import { countsOf, countsText } from '../templates.js';
 import { openFeedback } from '../features/feedback.js';
 import { exploreSection, mountExplore } from '../features/explore-ui.js';
+import { mountUpdates, updateNotes } from '../features/template-updates.js';
 import { openFromAddress, openShareTemplate, openStarter, openTemplateFile } from '../features/templates-ui.js';
 
 const starterCard = item => `
@@ -19,7 +20,7 @@ const starterCard = item => `
 export default {
   title: 'Templates',
   iconName: 'templates',
-  render: () =>
+  render: state =>
     pageLayout(
       {
         title: 'Templates',
@@ -27,7 +28,7 @@ export default {
         lead: 'Add a whole syllabus in one tap, or share yours so nobody else has to type it.',
         action: { label: 'Share a template', id: 'share-template' },
       },
-      section({ title: 'Ready-made', id: 'starters-title' }, `<div class="tpl-grid">${STARTER_TEMPLATES.map(starterCard).join('')}</div>`) +
+      updateNotes(state) + section({ title: 'Ready-made', id: 'starters-title' }, `<div class="tpl-grid">${STARTER_TEMPLATES.map(starterCard).join('')}</div>`) +
         exploreSection() +
         section(
           { title: 'From a friend', id: 'friend-template-title' },
@@ -57,5 +58,6 @@ export default {
     });
     openFromAddress();
     mountExplore(root);
+    mountUpdates(root);
   },
 };

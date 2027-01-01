@@ -78,7 +78,7 @@ Phase 3 deferred: browser notifications and a reminder time on each task (Phase 
 
 Phase 8 deferred: notifications reach a device only while Padhai is open or installed and the browser is running (a closed phone needs a push server and Web Push keys), and drafts cover new task, exam and note windows, not edits. Phase 8 came in three steps: 8A install and offline, 8B reminder times, device notifications and friends' news in the bell (migration 15), 8C invite links, drafts, What's new and an axe accessibility pass (which also moved small text on a fill from `--acc` to `--pen`, as the light themes' accent was under 4.5:1).
 
-After the phases: templates are planned in `docs/TEMPLATES.md`. Part A (the Templates page, sharing by link or file), Send feedback and Part B (Explore, where anyone signed in can publish) were built on 2027-01-01, and so was the first step of Part C (ready-made CBSE and GATE templates).
+After the phases: templates are planned in `docs/TEMPLATES.md`. Part A (the Templates page, sharing by link or file), Send feedback and Part B (Explore, where anyone signed in can publish) were built on 2027-01-01, and so was Part C (ready-made CBSE and GATE templates, updates to templates you added, and likes).
 
 The prompt for every phase has the same shape. Change only the number:
 

@@ -187,6 +187,14 @@ create table if not exists public.pd_template_adds (
   primary key (template, who)
 );
 
+-- Who likes a template, once each. Nobody is shown who, only how many
+create table if not exists public.pd_template_likes (
+  template uuid references public.pd_templates on delete cascade,
+  who      uuid references auth.users on delete cascade,
+  at       timestamptz not null default now(),
+  primary key (template, who)
+);
+
 -- Reports about a template. Read them in Supabase > Table Editor > pd_template_reports. They stay when
 -- the template is removed, so name and author (the author's account id) are kept here too.
 create table if not exists public.pd_template_reports (
@@ -212,7 +220,7 @@ create index if not exists pd_template_log_who_at on public.pd_template_log (who
 do $$ declare t text; begin
   foreach t in array array['pd_saves', 'pd_people', 'pd_friends', 'pd_blocks', 'pd_asklog', 'pd_reports',
                            'pd_groups', 'pd_members', 'pd_items', 'pd_ticks', 'pd_checkins', 'pd_pokes', 'pd_cheers',
-                           'pd_feedback', 'pd_templates', 'pd_template_adds', 'pd_template_reports', 'pd_template_log'] loop
+                           'pd_feedback', 'pd_templates', 'pd_template_adds', 'pd_template_likes', 'pd_template_reports', 'pd_template_log'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
   end loop;
@@ -958,8 +966,10 @@ $$;
 create function public.pd_template_item(t public.pd_templates, v uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
-    'code', t.code, 'name', t.name, 'about', t.about, 'kind', t.kind, 'subjects', to_jsonb(t.subjects), 'at', t.at,
+    'code', t.code, 'name', t.name, 'about', t.about, 'kind', t.kind, 'subjects', to_jsonb(t.subjects), 'at', t.at, 'edited', t.edited,
     'adds', (select count(*) from public.pd_template_adds x where x.template = t.id),
+    'likes', (select count(*) from public.pd_template_likes x where x.template = t.id),
+    'liked', exists (select 1 from public.pd_template_likes x where x.template = t.id and x.who = v),
     'by', jsonb_build_object('id', p.id, 'name', p.name, 'handle', p.handle),
     'mine', t.author = v,
     'hidden', t.author = v and not (t.status = 'ok' or (t.status = 'auto' and public.pd_template_reported(t.id) < 3)))
@@ -1039,7 +1049,7 @@ begin
 end $$;
 
 -- Explore: 24 templates a page. Every word of p_find has to be in the name, description, subjects or
--- handle. p_kind '' means all; p_sort is 'new' or 'adds'.
+-- handle. p_kind '' means all; p_sort is 'new', 'adds' or 'likes'.
 create function public.padhai_template_list(p_find text, p_kind text, p_sort text, p_page int)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare u uuid := auth.uid(); q text := lower(left(coalesce(p_find, ''), 80)); g int := least(greatest(coalesce(p_page, 0), 0), 200); r jsonb;
@@ -1047,7 +1057,8 @@ begin
   if u is null then raise exception 'Please sign in'; end if;
   select coalesce(jsonb_agg(public.pd_template_item(f.t, u) order by f.place), '[]'::jsonb) into r from (
     select t, row_number() over (order by
-        case when p_sort = 'adds' then (select count(*) from public.pd_template_adds x where x.template = t.id) end desc nulls last,
+        case when p_sort = 'adds' then (select count(*) from public.pd_template_adds x where x.template = t.id)
+             when p_sort = 'likes' then (select count(*) from public.pd_template_likes x where x.template = t.id) end desc nulls last,
         t.at desc, t.id) as place
     from public.pd_templates t join public.pd_people p on p.id = t.author
     where (coalesce(p_kind, '') = '' or t.kind = p_kind)
@@ -1090,6 +1101,33 @@ begin
   end if;
 end $$;
 
+-- Like a template, or take the like back. Returns how many like it now, and whether the caller does
+create function public.padhai_template_like(p_code text, p_on boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare t public.pd_templates;
+begin
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  t := public.pd_template_find(p_code, auth.uid());
+  if t.author = auth.uid() then raise exception 'That’s your own template. Likes are for other people’s.'; end if;
+  if coalesce(p_on, false) then
+    insert into public.pd_template_likes (template, who) values (t.id, auth.uid()) on conflict do nothing;
+  else
+    delete from public.pd_template_likes where template = t.id and who = auth.uid();
+  end if;
+  return jsonb_build_object('liked', coalesce(p_on, false), 'likes', (select count(*) from public.pd_template_likes where template = t.id));
+end $$;
+
+-- When each of these templates last changed, for "an updated version is ready". Ones that are gone,
+-- hidden or behind a block are left out, the same as opening one. At most 50 codes at a time.
+create function public.padhai_template_updates(p_codes text[])
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('code', t.code, 'edited', t.edited) order by t.code)
+    from public.pd_templates t
+    where t.code = any (p_codes[1:50]) and public.pd_template_shown(t, auth.uid())), '[]'::jsonb);
+end $$;
+
 -- Report a template, once each and at most 10 a day. Three people's reports hide it.
 create function public.padhai_template_report(p_code text, p_why text)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -1118,6 +1156,7 @@ begin
   update public.pd_template_reports set who = null where who = auth.uid();
   update public.pd_template_reports set author = null where author = auth.uid();
   delete from public.pd_template_adds where who = auth.uid();
+  delete from public.pd_template_likes where who = auth.uid();
   for g in select gid from public.pd_members where uid = auth.uid() loop
     perform public.pd_leave(g, auth.uid());
   end loop;

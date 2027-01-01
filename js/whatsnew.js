@@ -6,6 +6,15 @@ export const WHATSNEW_KEY = 'padhai-v2-whatsnew';
 
 export const WHATS_NEW = [
   {
+    date: '2027-01-04',
+    title: 'Template updates and likes',
+    items: [
+      '<b>An updated version is ready:</b> when a template you added gets new chapters or topics, Subjects tells you. Pick what you want. It only adds, so your marks, progress and notes stay as they are.',
+      '<b>Like</b> a template in Explore with the heart, and sort by <b>Most liked</b>. Nobody sees who liked what.',
+      'Updates are for templates you add from now on.',
+    ],
+  },
+  {
     date: '2027-01-03',
     title: 'Ready-made templates for CBSE and GATE',
     items: [

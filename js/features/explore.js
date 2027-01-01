@@ -83,6 +83,12 @@ export const removeTemplate = async code => {
   await rpc('padhai_template_remove', { p_code: code });
   exploreChanged();
 };
+/** Like it, or take the like back. The item gets the server's count, so the lists show it. */
+export const setLike = async (item, on) => {
+  const answer = await rpc('padhai_template_like', { p_code: item.code, p_on: on });
+  const changes = { liked: answer?.liked === true, likes: Number.isInteger(answer?.likes) ? answer.likes : item.likes };
+  for (const shown of [item, ...state.items.filter(other => other.code === item.code)]) Object.assign(shown, changes);
+};
 export const reportTemplate = (code, why) => rpc('padhai_template_report', { p_code: code, p_why: why });
 /** Count it as added. Adding already worked on this device, so a failure here is nobody's problem. */
 export const countAdded = code => rpc('padhai_template_added', { p_code: code }).catch(() => {});

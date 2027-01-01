@@ -28,7 +28,8 @@ const GUIDE = [
     <ul>
     <li><b>Add one:</b> pick JEE Main, NEET UG, CBSE Class 12 Science, CBSE Class 10 or GATE Computer Science, press <b>Look inside</b>, untick what you don’t want, then <b>Add to Padhai</b>. You get your own copy. Compare it with the official syllabus for your year.</li>
     <li><b>Share yours:</b> press <b>Share term</b> on Subjects, or <b>Share as a template</b> on a subject’s page, then send the link. If the link is long, <b>Save as a file</b> is safer.</li>
-    <li><b>Explore:</b> look through templates other students published. Search, pick who it’s for, or sort by Most added. You need to sign in.</li>
+    <li><b>Explore:</b> look through templates other students published. Search, pick who it’s for, or sort by Most added or Most liked. Press the heart to like one: everyone sees how many likes it has, never who. You need to sign in.</li>
+    <li><b>Updates:</b> when a template you added gets new chapters or topics, Subjects says so. Press <b>See what’s new</b>, untick what you don’t want, then <b>Add to my subjects</b>. It only adds: your marks, progress, dates and notes stay as they are, and things you deleted don’t come back. <b>Skip this update</b> hides it until the next one. Templates from a long link or a file, and ones added before January 2027’s update, don’t get these.</li>
     <li><b>Publish yours:</b> in the same window, press <b>Publish for everyone</b>. Your name and handle show on it, and it gets a short link. Change or remove it in <b>Your templates</b>.</li>
     <li><b>What’s shared:</b> subject names, chapters, topics, credits and marking schemes. Never your marks, targets, progress, dates, notes or tasks.</li>
     <li>Padhai hasn’t checked templates from Explore, links or files, so look through one before you add it. Found spam or something wrong in Explore? Press <b>Report this template</b>. Three people’s reports hide it.</li></ul>`],

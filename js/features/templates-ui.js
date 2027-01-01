@@ -16,6 +16,8 @@ import { download } from './data-ui.js';
 import { openFeedback } from './feedback.js';
 import { cloudReady } from './cloud.js';
 import { countAdded } from './explore.js';
+import { rememberSource } from '../template-updates.js';
+import { bindLike, likeButton } from './like-button.js';
 import { openPublish, openReportTemplate } from './publish-ui.js';
 import { bindPicker, checkPicked, pickedIds, pickedTemplate, pickerFields } from './template-picker.js';
 
@@ -53,6 +55,9 @@ const origin = (starter, published) => {
  */
 export const openTemplate = (template, { starter = null, published = null } = {}) => {
   const oneSubject = template.subjects.length === 1;
+  const source = starter
+    ? { id: starter.id, at: starter.updated, name: template.name }
+    : published && !published.mine ? { id: published.code, at: published.edited, name: template.name } : null;
   // One shared subject usually belongs in this term. A ready-made exam like GATE gets its own,
   // so its marks don't count in a semester's average
   const terms = S.example ? '' : termOptions(S, oneSubject && !starter ? currentTerm().id : null);
@@ -62,6 +67,7 @@ export const openTemplate = (template, { starter = null, published = null } = {}
     body: `
       ${template.about ? `<p class="section-note dialog-note">${esc(template.about)}</p>` : ''}
       <p class="field-hint">${origin(starter, published)}</p>
+      ${published && !published.mine ? likeButton(published, 'tpl-like') : ''}
       <fieldset class="field tpl-subjects">
         <legend>Subjects to add</legend>
         ${template.subjects.map((subject, index) => subjectRow(template, subject, index)).join('')}
@@ -75,6 +81,7 @@ export const openTemplate = (template, { starter = null, published = null } = {}
       <p class="field-hint">${S.example ? 'Adding this clears the example data first. Undo brings it back.' : 'You get your own copy, so you can change anything afterwards.'}</p>
       ${published?.mine ? '' : `<p class="dialog-switch"><button type="button" class="link-btn" id="tpl-report">${published ? 'Report this template' : 'Report a mistake in this template'}</button></p>`}`,
     mount: (form, { close }) => {
+      if (published) bindLike(form, () => published);
       form.querySelector('#tpl-author')?.addEventListener('click', close);
       form.querySelector('#tpl-report')?.addEventListener('click', () => {
         close();
@@ -91,7 +98,9 @@ export const openTemplate = (template, { starter = null, published = null } = {}
       const termId = form.elements.term?.value || null;
       edit(state => {
         if (state.example) dropExample(state, newId);
-        applyTemplate(state, template, { picked, termId, makeId: newId });
+        const { subjects } = applyTemplate(state, template, { picked, termId, makeId: newId });
+        // So Padhai can say when there's a newer version. Your own template needs no telling
+        if (source) rememberSource(subjects, template, picked, source);
       }, `Added ${oneSubject || picked.length > 1 ? template.name : template.subjects[picked[0]].name}`);
       if (published) countAdded(published.code);
       location.hash = '#subjects';

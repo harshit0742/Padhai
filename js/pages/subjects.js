@@ -9,6 +9,7 @@ import { DEFAULT_SCHEME, adoptScheme, libraryScheme } from '../marks.js';
 import { subjectTile } from '../features/subject-card.js';
 import { bindReorder } from '../features/reorder.js';
 import { openShareTemplate } from '../features/templates-ui.js';
+import { mountUpdates, updateNotes } from '../features/template-updates.js';
 
 // The six subject colours from design/themes.css (--h0 … --h5)
 export const HUES = ['Copper', 'Rose', 'Sage', 'Blue', 'Gold', 'Lilac'];
@@ -106,7 +107,7 @@ export const openSubjectDialog = (subjectId, { afterDelete } = {}) => {
       if (!existing) {
         edit(state => {
           adoptScheme(state, values.schemeId);
-          state.subjects.push({ id: newId(), scores: {}, scoreDates: {}, chapters: [], ...values });
+          state.subjects.push({ id: newId(), scores: {}, scoreDates: {}, chapters: [], from: null, ...values });
         }, `Added ${values.name}`);
         return;
       }
@@ -144,7 +145,7 @@ export default {
         action: { label: 'Add subject', id: 'add-subject' },
         tools: termTools(state),
       },
-      section(
+      updateNotes(state) + section(
         { title: term.name, id: 'subjects-term-title', right: termRight(term, subjects.length > 0) },
         subjects.length ? `<div class="tile-grid">${subjects.map(subject => subjectTile(subject, state, { hue: hueOf(subject), editable: true })).join('')}</div>` : emptyState(term),
       ),
@@ -153,6 +154,7 @@ export default {
   mount: root => {
     // Drag a tile by its grip, or move it with the arrow keys, to change the order
     bindReorder(root);
+    mountUpdates(root);
     root.addEventListener('click', event => {
       const button = event.target.closest('[data-action]');
       if (!button) {

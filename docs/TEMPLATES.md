@@ -1,6 +1,6 @@
 # Templates: the plan
 
-**Status:** Part A is built (2027-01-01), along with Send feedback. Part B (Explore) is built (2027-01-01). Part C: the CBSE and GATE templates (C1) are built (2027-01-01). Updates (C2) and likes (C3) are planned and waiting for Harshit's OK.
+**Status:** Part A is built (2027-01-01), along with Send feedback. Part B (Explore) is built (2027-01-01). Part C: the CBSE and GATE templates (C1) are built (2027-01-01). So are updates (C2) and likes (C3).
 
 A template saves a student from typing a syllabus by hand. Someone sets up a subject or a term once, and everyone else adds it with one tap.
 
@@ -13,7 +13,7 @@ A template saves a student from typing a syllabus by hand. Someone sets up a sub
 | Chapters and topics | Tasks, timetable, focus time, journal |
 | Marking scheme, credits (if any), colours | Flashcards, files, links and books |
 
-Adding a template always makes **your own copy**. Later changes by its author never touch your subjects.
+Adding a template always makes **your own copy**. Later changes by its author never touch your subjects, unless you choose to add the new parts (Part C2).
 
 ## Part A: Templates page and sharing by link (no database change)
 
@@ -96,20 +96,21 @@ Each keeps its `check` note, and uses a marking scheme Padhai already has: 70 + 
 
 CBSE lists some topics that are only assessed inside school, never in the board exam. In Class 12 and in Class 10 Science they're left out. In Class 10 Social Science, where they're parts of a board chapter, they're kept and marked "internal only".
 
-### C2: "An updated version is ready"
+### C2: "An updated version is ready" (built 2027-01-01)
 
-- When the author updates a template you added, Templates and Subjects show a quiet line: "Aman updated BTech sem 1. See what's new". Ready-made templates do the same.
+- When the author updates a template you added, Templates and Subjects show a quiet line for the term on show: "BTech sem 1 has an updated version. See what's new". Ready-made templates do the same.
 - The window lists only chapters and topics that are new since your copy, all ticked. Press **Add to my subjects** to add the ticked ones, or **Skip this update**.
 - **It only ever adds.** Nothing of yours is removed, renamed or reordered, and marks, progress, dates and notes aren't touched. Undo works. If the marking scheme changed, it says so and leaves yours alone.
 - Something you deleted or renamed isn't offered again, because Padhai remembers what your copy came with.
 - Templates from a long link or a file have no home to check, so they never show updates. Neither do copies added before this feature.
-- **Saved data:** migration 17 adds `from` to a subject (which template, which version, what it held), or null.
-- **Backend:** one function that answers "which of these codes changed since?", with the same rules on blocks and hidden templates as opening one.
+- A chapter you renamed still gets its new topics, and one its author renamed isn't added twice.
+- **Saved data:** migration 17 adds `from` to a subject (which template, which version, and short fingerprints of what it held, about 2 KB a subject), or null. The rules are in `js/template-updates.js`.
+- **Backend:** `padhai_template_updates`, one function that answers "which of these codes changed since?", with the same rules on blocks and hidden templates as opening one.
 
-### C3: likes
+### C3: likes (built 2027-01-01)
 
 - One like per person, which you can take back, on someone else's template. Cards show the number and Explore can sort by **Most liked**. Nobody sees who liked what.
-- **Backend:** `pd_template_likes` and one function. "Delete everything about me" removes your likes.
+- **Backend:** `pd_template_likes` and `padhai_template_like`. "Delete everything about me" removes your likes.
 
 **Order:** C1 first, since it needs nothing from Supabase. C2 and C3 together after that, so the SQL is run only once.
 
