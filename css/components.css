@@ -1419,3 +1419,24 @@ body.reordering, body.reordering * { cursor: grabbing !important; -webkit-user-s
 .news-text { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
 .news-when { color: var(--soft); font-size: .88em; }
 .reminder-card .section-head + .news-heading { margin-top: 0; }
+
+/* ---------- Templates ---------- */
+.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.tpl-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; }
+.tpl-card .btn { margin-top: auto; }
+.tpl-name { margin: 0; font-family: Lora, Georgia, serif; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.tpl-about { margin: 0; color: var(--soft); }
+.tpl-subject { padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
+.tpl-subject:first-of-type { border-top: 0; padding-top: 0; }
+.tpl-pick { min-height: 32px; font-weight: 600; }
+.tpl-pick span, .tpl-share-list .choice span { min-width: 0; overflow-wrap: anywhere; }
+.tpl-pick input, .tpl-share-list input { flex: none; }
+.tpl-more { margin: 0 0 0 26px; font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }
+.tpl-more summary { min-height: 28px; cursor: pointer; }
+.tpl-chapters { margin: 6px 0 0; padding: 0 0 0 24px; }
+.tpl-chapters li { margin-bottom: 8px; }
+.tpl-chapters strong { color: var(--ink); font-weight: 600; }
+.tpl-chapters span { display: block; font-size: 13px; }
+.tpl-share-list { display: flex; flex-direction: column; gap: 2px; }
+.tpl-share-list .choice { min-height: 36px; }
+.dialog #feedback-body { font-family: inherit; font-size: 16px; }

@@ -5,10 +5,11 @@ import { S, edit, onSave } from './store.js';
 import { openHelpPanel } from './features/help-panel.js';
 import { openSearch } from './features/search-ui.js';
 import { openThemeDialog } from './features/theme-ui.js';
+import { openFeedback } from './features/feedback.js';
 
 const MAIN = ['home', 'subjects', 'exams', 'tasks', 'goals', 'calendar'];
 const SOCIAL = ['friends', 'groups'];
-const MORE = ['timetable', 'syllabus', 'notes', 'flashcards', 'resources', 'books', 'journal', 'reports'];
+const MORE = ['templates', 'timetable', 'syllabus', 'notes', 'flashcards', 'resources', 'books', 'journal', 'reports'];
 const PHONE = ['home', 'subjects', 'tasks', 'goals', 'friends'];
 
 
@@ -32,6 +33,7 @@ export const renderShell = pages => {
   $('sidebar-foot').innerHTML = `
     ${navLink(pages, 'settings')}
     ${navLink(pages, 'help')}
+    <button type="button" class="nav-link" id="send-feedback" title="Send feedback">${icon('feedback')}<span>Send feedback</span></button>
     <button type="button" class="nav-link" id="change-theme" title="Change theme">${icon('moon')}<span>Change theme</span></button>`;
   $('bottombar').innerHTML = PHONE.map(
     route => `<a class="bottom-link" href="#${route}" data-route="${route}">${icon(pages[route].iconName)}<span>${esc(pages[route].title)}</span></a>`,
@@ -46,6 +48,10 @@ export const renderShell = pages => {
   $('change-theme').addEventListener('click', () => {
     closeNav({ restoreFocus: false });
     openThemeDialog();
+  });
+  $('send-feedback').addEventListener('click', () => {
+    closeNav({ restoreFocus: false });
+    openFeedback();
   });
   // The name row in the sidebar does what the account button in the top bar does
   $('sidebar-who').addEventListener('click', () => $('sign-in').click());

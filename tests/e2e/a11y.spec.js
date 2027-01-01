@@ -3,7 +3,7 @@ import { test, expect, seed } from './fixtures.js';
 import { exampleState } from '../engineering-state.js';
 
 // Accessibility: axe checks each page against WCAG 2.1 A and AA, in Dusk Copper and Plum & Cream.
-const PAGES = ['home', 'subjects', 'subject/ex-maths', 'syllabus', 'exams', 'goals', 'tasks', 'calendar', 'timetable', 'journal', 'notes', 'flashcards', 'resources', 'books', 'reports', 'friends', 'groups', 'sharing', 'settings', 'help'];
+const PAGES = ['home', 'subjects', 'subject/ex-maths', 'syllabus', 'exams', 'goals', 'tasks', 'calendar', 'timetable', 'journal', 'notes', 'flashcards', 'resources', 'books', 'reports', 'templates', 'friends', 'groups', 'sharing', 'settings', 'help'];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 const scan = page => new AxeBuilder({ page }).withTags(TAGS).analyze();
@@ -36,6 +36,8 @@ const WINDOWS = [
   ['Choose your colours', '#settings', page => page.getByRole('button', { name: /Colour theme|Change theme/ }).first().click()],
   ['Guided setup', '#help', page => page.locator('#guide-setup').click()],
   ['the reminder card', '#home', page => page.locator('#bell').click()],
+  ['a template', '#templates', page => page.locator('#tpl-open-jee-main').click()],
+  ['sharing a template', '#subjects', page => page.locator('#share-term').click()],
 ];
 
 for (const theme of ['dusk', 'plum']) {

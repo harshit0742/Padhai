@@ -1,3 +1,4 @@
+import { WHATS_NEW } from '../../js/whatsnew.js';
 import { test, expect, seed } from './fixtures.js';
 import { exampleState } from '../engineering-state.js';
 
@@ -113,7 +114,7 @@ test('What’s new: a dot on ? until help is opened, a list in Help, and no dot 
   await expect(page.locator('h1')).toHaveText('Help');
   const list = page.getByTestId('whats-new');
   await expect(list).toHaveAttribute('open', '');
-  await expect(list.getByTestId('whats-new-entry').first()).toContainText('Credits are optional');
+  await expect(list.getByTestId('whats-new-entry').first()).toContainText(WHATS_NEW[0].title);
   await expect(list).toContainText('Invite links');
   await page.reload();
   await expect(page.getByTestId('help-dot')).toHaveCount(0);

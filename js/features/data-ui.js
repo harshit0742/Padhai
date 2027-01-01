@@ -29,7 +29,8 @@ export const dataSection = () => `
     </div>
   </section>`;
 
-const download = ({ name, text }) => {
+/** Save some text as a .json file on the student's device. */
+export const download = ({ name, text }) => {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const link = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.append(link);

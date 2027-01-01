@@ -8,6 +8,7 @@ import { schemeOptions } from '../features/marks-ui.js';
 import { DEFAULT_SCHEME, adoptScheme, libraryScheme } from '../marks.js';
 import { subjectTile } from '../features/subject-card.js';
 import { bindReorder } from '../features/reorder.js';
+import { openShareTemplate } from '../features/templates-ui.js';
 
 // The six subject colours from design/themes.css (--h0 … --h5)
 export const HUES = ['Copper', 'Rose', 'Sage', 'Blue', 'Gold', 'Lilac'];
@@ -18,15 +19,16 @@ const termTools = state => `
   <button type="button" class="btn" id="add-term" data-action="add-term">Add term</button>`;
 
 // The term's name heads the section card, with its target and Edit term in the bar
-const termRight = term => `
+const termRight = (term, hasSubjects) => `
   <span class="sec-right"><span class="term-target">Target ${esc(formatTarget(term))}</span>
+  ${hasSubjects ? '<button type="button" class="link-btn" id="share-term" data-action="share-term">Share term</button>' : ''}
   <button type="button" class="link-btn" id="edit-term" data-action="edit-term">Edit term</button></span>`;
 
 const emptyState = term => `
   <section class="card empty-state" data-testid="subjects-empty">
     ${illustration()}
     <p class="empty-text">Add your subjects once and see how far along each one is.</p>
-    <p class="empty-note">${esc(term.name)} has no subjects yet. Press Add subject to start.</p>
+    <p class="empty-note">${esc(term.name)} has no subjects yet. Press Add subject, or <a href="#templates" id="empty-templates">start from a template</a> like JEE or NEET.</p>
   </section>`;
 
 const subjectForm = (subject, state) => `
@@ -143,7 +145,7 @@ export default {
         tools: termTools(state),
       },
       section(
-        { title: term.name, id: 'subjects-term-title', right: termRight(term) },
+        { title: term.name, id: 'subjects-term-title', right: termRight(term, subjects.length > 0) },
         subjects.length ? `<div class="tile-grid">${subjects.map(subject => subjectTile(subject, state, { hue: hueOf(subject), editable: true })).join('')}</div>` : emptyState(term),
       ),
     );
@@ -164,6 +166,7 @@ export default {
       if (button.dataset.action === 'edit-subject') openSubjectDialog(button.dataset.id);
       if (button.dataset.action === 'edit-term') openTermDialog(currentTerm().id);
       if (button.dataset.action === 'add-term') openTermDialog();
+      if (button.dataset.action === 'share-term') openShareTemplate();
     });
   },
 };

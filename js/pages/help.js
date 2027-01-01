@@ -24,6 +24,12 @@ const GUIDE = [
     <li><b>Status:</b> each topic is Not started, In progress, Completed or Revision needed. The ring shows how much is completed.</li>
     <li><b>Rename or reorder:</b> click a subject’s name to rename it. Drag the dotted handle to move a subject, chapter or task, or focus it and use the up and down arrow keys.</li>
     <li><b>Library:</b> the sidebar lists this term’s subjects. Open one out to jump to a chapter or topic.</li></ul>`],
+  ['Templates', `<p>A template is a ready-made syllabus: subjects, chapters, topics and how marks count. Open <b>Templates</b>, under More.</p>
+    <ul>
+    <li><b>Add one:</b> press <b>Look inside</b> on JEE Main or NEET UG, untick what you don’t want, then <b>Add to Padhai</b>. You get your own copy. Compare it with the official syllabus for your year.</li>
+    <li><b>Share yours:</b> press <b>Share term</b> on Subjects, or <b>Share as a template</b> on a subject’s page, then send the link. If the link is long, <b>Save as a file</b> is safer.</li>
+    <li><b>What’s shared:</b> subject names, chapters, topics, credits and marking schemes. Never your marks, targets, progress, dates, notes or tasks.</li>
+    <li>A template from a link or file isn’t checked by Padhai, so look through it before you add it.</li></ul>`],
   ['Marking schemes and grades', `<p>Every college, board and exam counts marks differently, so each subject has a marking scheme.</p>
     <ol>
     <li>Go to <b>Settings</b>, then <b>Grading system</b>, and press <b>Add a scheme</b>.</li>
@@ -93,6 +99,7 @@ const GUIDE = [
     <li><b>I deleted something by mistake:</b> Settings, then Recently deleted.</li>
     <li><b>I’m not getting reminders:</b> pop-up reminders need Padhai open. Add to my calendar, in Settings, reminds you even when it’s closed.</li>
     <li><b>My data isn’t on my other device:</b> sign in on both, or use Back up and Restore.</li></ul>`],
+  ['Send feedback', `<p>Found a problem, have an idea, or spotted a mistake in a template? Press <b>Send feedback</b> at the bottom of the menu. Sign in first: it keeps spam out. Padhai’s owner reads every message. Your account and the page’s name go with it, and your marks and notes don’t.</p>`],
   ['Tips for a calm routine', `<ul>
     <li>Plan only three main tasks a day.</li>
     <li>Type your marks in right after each exam.</li>

@@ -84,6 +84,7 @@ Pages and what each is for:
 | Notes, Flashcards, Resources, Books | Study material per subject |
 | Journal | Daily intention, gratitude and habits |
 | Reports | Weekly and term summaries, printable to PDF |
+| Templates | Ready-made syllabuses (JEE Main, NEET UG) to add, and sharing your own subjects by link or file, without marks or notes |
 | Friends, Groups, Sharing | Accountability and privacy controls |
 | Settings | Profile, theme, reminders, account, grading, data |
 | Help | User manual, tips and the guided tour |

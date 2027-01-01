@@ -1,4 +1,5 @@
--- Padhai v2 backend: accounts and sync (Phase 6), profiles, friends and study groups (Phase 7).
+-- Padhai v2 backend: accounts and sync (Phase 6), profiles, friends and study groups (Phase 7),
+-- and feedback.
 -- Paste ALL of this into Supabase > SQL Editor and press Run. It is safe to run again at any time.
 --
 -- Nobody can read or write these tables directly, not even a signed-in student. The browser may
@@ -145,10 +146,24 @@ create table if not exists public.pd_cheers (
 );
 create index if not exists pd_cheers_b on public.pd_cheers (b, at);
 
+-- Feedback about Padhai or a template, sent from the app. Read it in Supabase > Table Editor > pd_feedback.
+-- who is the sender's account id. about is the template's name when it's about one.
+create table if not exists public.pd_feedback (
+  id    bigint generated always as identity primary key,
+  who   uuid,
+  kind  text not null check (kind in ('problem', 'idea', 'template', 'other')),
+  body  text not null check (char_length(body) between 1 and 1000),
+  about text not null default '' check (char_length(about) <= 80),
+  page  text not null default '' check (char_length(page) <= 30),
+  at    timestamptz not null default now()
+);
+create index if not exists pd_feedback_who_at on public.pd_feedback (who, at);
+
 -- 3. Lock-down: row level security on, and every direct privilege taken away
 do $$ declare t text; begin
   foreach t in array array['pd_saves', 'pd_people', 'pd_friends', 'pd_blocks', 'pd_asklog', 'pd_reports',
-                           'pd_groups', 'pd_members', 'pd_items', 'pd_ticks', 'pd_checkins', 'pd_pokes', 'pd_cheers'] loop
+                           'pd_groups', 'pd_members', 'pd_items', 'pd_ticks', 'pd_checkins', 'pd_pokes', 'pd_cheers',
+                           'pd_feedback'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
   end loop;
@@ -822,15 +837,31 @@ begin
   insert into public.pd_cheers (a, b, msg) values (u, p_uid, p_msg);
 end $$;
 
+-- Send feedback to Padhai's owner (pd_feedback). Needs an account but no profile. At most 10 a day.
+create function public.padhai_feedback(p_kind text, p_body text, p_about text, p_page text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare t text := btrim(coalesce(p_body, ''), E' \t\r\n');
+begin
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  if p_kind is null or p_kind not in ('problem', 'idea', 'template', 'other') then raise exception 'Pick what your feedback is about.'; end if;
+  if t = '' then raise exception 'Write your feedback first.'; end if;
+  if (select count(*) from public.pd_feedback where who = auth.uid() and at > now() - interval '1 day') >= 10 then
+    raise exception 'You’ve sent 10 messages today. Thank you! Try again tomorrow.';
+  end if;
+  insert into public.pd_feedback (who, kind, body, about, page)
+    values (auth.uid(), p_kind, left(t, 1000), left(btrim(coalesce(p_about, '')), 80), left(btrim(coalesce(p_page, '')), 30));
+end $$;
+
 -- 7. "Delete everything about me": the profile, friendships, requests, blocks, groups (an owned
--- group passes to the next member), check-ins and the saved copy. Reports the caller sent stay,
--- without their name. The sign-in itself stays.
+-- group passes to the next member), check-ins and the saved copy. Reports and feedback the caller
+-- sent stay, without their name. The sign-in itself stays.
 create function public.padhai_forget()
 returns void language plpgsql security definer set search_path = '' as $$
 declare g uuid;
 begin
   if auth.uid() is null then raise exception 'Please sign in'; end if;
   update public.pd_reports set a = null where a = auth.uid();
+  update public.pd_feedback set who = null where who = auth.uid();
   for g in select gid from public.pd_members where uid = auth.uid() loop
     perform public.pd_leave(g, auth.uid());
   end loop;

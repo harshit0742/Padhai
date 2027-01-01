@@ -6,6 +6,15 @@ export const WHATSNEW_KEY = 'padhai-v2-whatsnew';
 
 export const WHATS_NEW = [
   {
+    date: '2027-01-01',
+    title: 'Templates, and a way to send feedback',
+    items: [
+      '<b>Templates:</b> add the whole JEE Main or NEET UG syllabus in one tap. They’re under More.',
+      '<b>Share your subjects</b> as a link or file, so a friend doesn’t have to type the syllabus. Your marks and notes are never included.',
+      '<b>Send feedback</b> from the bottom of the menu: problems, ideas, or a mistake in a template.',
+    ],
+  },
+  {
     date: '2026-12-30',
     title: 'Set the focus timer anywhere, and optional credits',
     items: [

@@ -10,6 +10,7 @@ import { formatTarget } from '../features/terms.js';
 import { hueOf, openSubjectDialog } from './subjects.js';
 import { bindMarks, marksBlock, planBlock } from '../features/marks-ui.js';
 import { bindSchemes } from '../features/scheme-editor.js';
+import { openShareTemplate } from '../features/templates-ui.js';
 import { bindResources, noteRow, openNoteDialog, openResourceDialog, resourceRow } from '../features/materials-ui.js';
 
 /** This subject's notes and links, with buttons to add more. */
@@ -49,7 +50,10 @@ export default {
         <a class="back-link" href="#subjects">${icon('back')}<span>Subjects</span></a>
         <p class="subject-meta"><span class="subject-dot" aria-hidden="true"></span>${hasCredits(subject) ? `${esc(creditsText(subject))} · ` : ''}Target ${esc(subject.target)}%${term ? ` · ${esc(term.name)} (target ${esc(formatTarget(term))})` : ''}</p>
         ${total ? `${progressBar(done, total, `${subject.name} syllabus`, hue)}<p class="subject-progress">${done} of ${total} done · ${percent}%</p>` : ''}
-        <button type="button" class="btn" id="edit-subject" data-action="edit-subject">Edit subject</button>
+        <div class="tt-actions">
+          <button type="button" class="btn" id="edit-subject" data-action="edit-subject">Edit subject</button>
+          <button type="button" class="btn" id="share-subject" data-action="share-subject">Share as a template</button>
+        </div>
       </div>
       <section class="card marks-card" aria-labelledby="marks-heading">
         <h2 class="section-label" id="marks-heading">Marks</h2>
@@ -106,6 +110,7 @@ export default {
     bindResources(root);
     root.addEventListener('click', event => {
       const action = event.target.closest('button[data-action]')?.dataset.action;
+      if (action === 'share-subject') openShareTemplate({ subjectId });
       if (action === 'add-chapters') openAddChapters(subjectId);
       if (action === 'subject-add-note') openNoteDialog({ subjectId });
       if (action === 'subject-add-link') openResourceDialog({ subjectId });

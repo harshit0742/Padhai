@@ -23,6 +23,7 @@ import flashcards from './pages/flashcards.js';
 import resources from './pages/resources.js';
 import books from './pages/books.js';
 import reports from './pages/reports.js';
+import templates from './pages/templates.js';
 import friends from './pages/friends.js';
 import friend from './pages/friend.js';
 import sharing from './pages/sharing.js';
@@ -37,6 +38,7 @@ import { initAccount, updateAccountButton } from './features/account-ui.js';
 import { initSync, whereText } from './features/sync.js';
 import { esc } from './ui.js';
 import { initInvites, pendingInvite, takeInviteFromAddress } from './features/invite.js';
+import { templateInAddress } from './templates.js';
 import { initWhatsNew } from './features/whatsnew-ui.js';
 import { initSocial } from './features/social.js';
 import { initGroups } from './features/groups.js';
@@ -71,6 +73,7 @@ export const PAGES = {
   books,
   journal,
   reports,
+  templates,
   settings,
   // Pages reached from links, not from the menu
   subject,
@@ -170,8 +173,8 @@ const start = () => {
   takeInviteFromAddress();
   refresh();
   // A first visit on this device opens Guided setup (not for someone signing in from an email link,
-  // or arriving with an invite: their page explains the next step instead)
-  if (isFirstVisit && !isOnboarded() && !currentUser() && !pendingInvite() && !/access_token|error_description/.test(location.hash)) {
+  // or arriving with an invite or a template link: their page explains the next step instead)
+  if (isFirstVisit && !isOnboarded() && !currentUser() && !pendingInvite() && !templateInAddress(location.hash) && !/access_token|error_description/.test(location.hash)) {
     setTimeout(() => {
       if (!document.querySelector('dialog[open]')) openSetup();
     }, 400);
