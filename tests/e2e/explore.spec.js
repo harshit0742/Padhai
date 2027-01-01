@@ -118,6 +118,37 @@ test('publish a term, a friend signs in from its short link and adds it, then it
   await friend.context.close();
 });
 
+test('Publish still opens when the check for cheers asks for the profile at the same moment', async ({ page }) => {
+  const server = fakeSupabase();
+  // Every answer about the profile waits until the test lets it through, as on a slow connection
+  const held = [];
+  const attach = async target => {
+    await server.attach(target);
+    await target.route('**/rest/v1/rpc/padhai_me', async route => {
+      if (route.request().method() === 'POST') await new Promise(resolve => held.push(resolve));
+      await route.fallback();
+    });
+  };
+  await visitor(page, { server: { ...server, attach } });
+  await expect.poll(() => held.length, SERVER_WAIT).toBeGreaterThan(0); // the check just after signing in
+  await page.locator('#share-template').click();
+  let asked = held.length;
+  await press(page, 'Publish for everyone');
+  await expect.poll(() => held.length, SERVER_WAIT).toBeGreaterThan(asked); // Publish asks too
+  asked = held.length;
+  await page.evaluate(() => {
+    import('/js/features/news.js').then(news => news.refreshNews());
+  });
+  await expect.poll(() => held.length, SERVER_WAIT).toBeGreaterThan(asked);
+  // Publish's own answer comes back first, then the newest one
+  const newest = held.pop();
+  const answered = page.waitForResponse(reply => reply.url().endsWith('/padhai_me') && reply.request().method() === 'POST');
+  held.forEach(letThrough => letThrough());
+  await answered;
+  newest();
+  await expect(page.locator('#profile-handle')).toBeVisible(SERVER_WAIT);
+});
+
 test('search, filter, sort and Show more, without losing the search box', async ({ page }) => {
   const server = fakeSupabase();
   const { codes } = await author(server, 'aman', { templates: [{ p_name: 'GATE CS', p_kind: 'exam' }, { p_name: 'Class 12', p_kind: 'school' }] });
