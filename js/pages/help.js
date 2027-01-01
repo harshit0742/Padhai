@@ -26,7 +26,7 @@ const GUIDE = [
     <li><b>Library:</b> the sidebar lists this term’s subjects. Open one out to jump to a chapter or topic.</li></ul>`],
   ['Templates', `<p>A template is a ready-made syllabus: subjects, chapters, topics and how marks count. Open <b>Templates</b>, under More.</p>
     <ul>
-    <li><b>Add one:</b> press <b>Look inside</b> on JEE Main or NEET UG, untick what you don’t want, then <b>Add to Padhai</b>. You get your own copy. Compare it with the official syllabus for your year.</li>
+    <li><b>Add one:</b> pick JEE Main, NEET UG, CBSE Class 12 Science, CBSE Class 10 or GATE Computer Science, press <b>Look inside</b>, untick what you don’t want, then <b>Add to Padhai</b>. You get your own copy. Compare it with the official syllabus for your year.</li>
     <li><b>Share yours:</b> press <b>Share term</b> on Subjects, or <b>Share as a template</b> on a subject’s page, then send the link. If the link is long, <b>Save as a file</b> is safer.</li>
     <li><b>Explore:</b> look through templates other students published. Search, pick who it’s for, or sort by Most added. You need to sign in.</li>
     <li><b>Publish yours:</b> in the same window, press <b>Publish for everyone</b>. Your name and handle show on it, and it gets a short link. Change or remove it in <b>Your templates</b>.</li>

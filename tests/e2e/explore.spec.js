@@ -166,7 +166,7 @@ test('signed out, offline and with example subjects, Explore says what to do', a
   await server.attach(page);
   server.addUser('riya@example.com', PASSWORD);
   await page.goto('/#templates');
-  await expect(page.getByTestId('template-card')).toHaveCount(2);
+  await expect(page.getByTestId('template-card')).toHaveCount(5);
   await page.locator('#share-template').click();
   await press(page, 'Publish for everyone');
   await expect(toastWith(page, 'Sign in first')).toBeVisible();

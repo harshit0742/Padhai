@@ -18,7 +18,7 @@ const copied = page => page.evaluate(() => navigator.clipboard.readText());
 
 test('a first visitor adds JEE Main: the examples go, it survives a reload, and Undo brings them back', async ({ page }) => {
   await page.goto('/#templates');
-  await expect(page.getByTestId('template-card')).toHaveCount(2);
+  await expect(page.getByTestId('template-card')).toHaveCount(5);
   await expect(page.getByTestId('template-card').first()).toContainText('3 subjects, 54 chapters, 205 topics');
   await page.locator('#tpl-open-jee-main').click();
   await expect(dialog(page)).toContainText('jeemain.nta.nic.in');
@@ -60,6 +60,35 @@ test('NEET marks are out of 180, and unticked subjects stay out', async ({ page 
   expect(state.subjects.slice(0, -1).map(subject => subject.scores)).toEqual(before.subjects.map(subject => subject.scores));
   const scheme = state.schemes.find(item => item.id === state.subjects.at(-1).schemeId);
   expect(scheme.parts.map(part => part.max)).toEqual([180]);
+});
+
+test('CBSE Class 12: three of the four subjects, with practicals out of 30 where there are any', async ({ page }) => {
+  await seed(page, mine());
+  await page.goto('/#templates');
+  await page.locator('#tpl-open-cbse-12-science').click();
+  await expect(dialog(page)).toContainText('cbseacademic.nic.in');
+  await dialog(page).getByLabel('Biology', { exact: true }).uncheck();
+  await press(page, 'Add to Padhai');
+  await expect(cards(page)).toHaveCount(3);
+  const state = await saved(page);
+  const maxes = state.subjects.slice(-3).map(subject => [subject.name, state.schemes.find(scheme => scheme.id === subject.schemeId).parts.map(part => part.max)]);
+  expect(maxes).toEqual([['Physics', [30, 70]], ['Chemistry', [30, 70]], ['Mathematics', [20, 80]]]);
+  await cards(page).first().click();
+  await expect(page.getByTestId('chapter')).toHaveCount(14);
+});
+
+test('GATE is added as one subject whose aptitude and subject marks make 100', async ({ page }) => {
+  await seed(page, mine());
+  await page.goto('/#templates');
+  await page.locator('#tpl-open-gate-cs').click();
+  await expect(dialog(page)).toContainText('gate2027.iitm.ac.in');
+  await expect(dialog(page).locator('#tpl-term option:checked')).toHaveText('A new term: GATE 2027');
+  await press(page, 'Add to Padhai');
+  await expect(cards(page)).toHaveCount(1);
+  await cards(page).first().click();
+  await expect(page.locator('h1')).toHaveText('Computer Science');
+  await expect(page.getByTestId('chapter')).toHaveCount(17);
+  await expect(page.getByRole('spinbutton', { name: 'General aptitude' })).toBeVisible();
 });
 
 test('a term shared by link opens on a friend’s first visit, without the marks or Guided setup', async ({ page, context, browser }) => {

@@ -1,6 +1,6 @@
 # Templates: the plan
 
-**Status:** Part A is built (2027-01-01), along with Send feedback. Part B (Explore) is built (2027-01-01). Part C isn't started.
+**Status:** Part A is built (2027-01-01), along with Send feedback. Part B (Explore) is built (2027-01-01). Part C: the CBSE and GATE templates (C1) are built (2027-01-01). Updates (C2) and likes (C3) are planned and waiting for Harshit's OK.
 
 A template saves a student from typing a syllabus by hand. Someone sets up a subject or a term once, and everyone else adds it with one tap.
 
@@ -81,9 +81,37 @@ Read messages in Supabase → Table Editor → `pd_feedback`. To see who sent on
 
 **What Harshit does:** run the whole `supabase/schema.sql` again before the new app code goes live, and check reports now and then.
 
-## Part C: later, if people use it
+## Part C: more ready-made templates, updates and likes
 
-Likes, "an updated version is ready" for templates you've added, and more ready-made ones (school boards, GATE, CA).
+### C1: more ready-made templates (built 2027-01-01, no database or saved-data change)
+
+| Template | Contents | Source |
+| --- | --- | --- |
+| GATE Computer Science 2027 | One subject, since GATE is one paper: the 10 sections, and General Aptitude | The official GATE 2027 PDFs (IIT Madras), read on 2027-01-01 |
+| CBSE Class 12 Science | Physics, Chemistry, Mathematics, Biology (untick what you don't take) | The official 2026-27 PDFs on cbseacademic.nic.in |
+| CBSE Class 10 | Science, Mathematics, Social Science | The same |
+| CA Foundation (not built) | The four papers | ICAI's study material, only if its chapter lists can be read there. Otherwise it's left out |
+
+Each keeps its `check` note, and uses a marking scheme Padhai already has: 70 + 30 for Physics, Chemistry and Biology, 80 + 20 for the other CBSE subjects, and GATE's 15 + 85.
+
+CBSE lists some topics that are only assessed inside school, never in the board exam. In Class 12 and in Class 10 Science they're left out. In Class 10 Social Science, where they're parts of a board chapter, they're kept and marked "internal only".
+
+### C2: "An updated version is ready"
+
+- When the author updates a template you added, Templates and Subjects show a quiet line: "Aman updated BTech sem 1. See what's new". Ready-made templates do the same.
+- The window lists only chapters and topics that are new since your copy, all ticked. Press **Add to my subjects** to add the ticked ones, or **Skip this update**.
+- **It only ever adds.** Nothing of yours is removed, renamed or reordered, and marks, progress, dates and notes aren't touched. Undo works. If the marking scheme changed, it says so and leaves yours alone.
+- Something you deleted or renamed isn't offered again, because Padhai remembers what your copy came with.
+- Templates from a long link or a file have no home to check, so they never show updates. Neither do copies added before this feature.
+- **Saved data:** migration 17 adds `from` to a subject (which template, which version, what it held), or null.
+- **Backend:** one function that answers "which of these codes changed since?", with the same rules on blocks and hidden templates as opening one.
+
+### C3: likes
+
+- One like per person, which you can take back, on someone else's template. Cards show the number and Explore can sort by **Most liked**. Nobody sees who liked what.
+- **Backend:** `pd_template_likes` and one function. "Delete everything about me" removes your likes.
+
+**Order:** C1 first, since it needs nothing from Supabase. C2 and C3 together after that, so the SQL is run only once.
 
 ## Before the JEE and NEET templates go live
 

@@ -53,7 +53,9 @@ const origin = (starter, published) => {
  */
 export const openTemplate = (template, { starter = null, published = null } = {}) => {
   const oneSubject = template.subjects.length === 1;
-  const terms = S.example ? '' : termOptions(S, oneSubject ? currentTerm().id : null);
+  // One shared subject usually belongs in this term. A ready-made exam like GATE gets its own,
+  // so its marks don't count in a semester's average
+  const terms = S.example ? '' : termOptions(S, oneSubject && !starter ? currentTerm().id : null);
   const api = dialog({
     title: template.name,
     submitLabel: 'Add to Padhai',

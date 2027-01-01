@@ -5,9 +5,13 @@
 // Chapters are written like the "paste chapters" box: one chapter per line, and a line starting
 // with "-" is a topic of the chapter above it. chapters.js (parseChapters) turns them into a syllabus.
 //
-// The unit names and order follow the syllabus as several coaching sites list it (checked
+// The CBSE and GATE ones are in starter-cbse.js and starter-gate.js. For JEE and NEET, the unit
+// names and order follow the syllabus as several coaching sites list it (checked
 // 1 January 2027). NTA's own PDF has not been compared yet, which is why `check` tells
 // students to do that. Topic names are short labels, not the official wording.
+
+import { CBSE_TEMPLATES } from './starter-cbse.js';
+import { GATE_TEMPLATES } from './starter-gate.js';
 
 const NEGATIVE = 'Enter your marks after negative marking: +4 for a right answer, −1 for a wrong one.';
 
@@ -473,4 +477,6 @@ export const STARTER_TEMPLATES = [
       { name: 'Zoology', hue: 1, credits: null, schemeId: NEET_PAPER.id, chapters: NEET_ZOOLOGY.trim() },
     ],
   },
+  ...CBSE_TEMPLATES,
+  ...GATE_TEMPLATES,
 ];

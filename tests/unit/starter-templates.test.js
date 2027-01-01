@@ -11,11 +11,11 @@ const syllabus = subject => {
 const find = id => STARTER_TEMPLATES.find(template => template.id === id);
 const units = id => Object.fromEntries(find(id).subjects.map(subject => [subject.name, syllabus(subject).chapters.length]));
 
-test('the starter templates are JEE Main and NEET UG, each with a note to check the official syllabus', () => {
-  assert.deepEqual(STARTER_TEMPLATES.map(template => template.id), ['jee-main', 'neet-ug']);
+test('the starter templates each have a note to check the official syllabus', () => {
+  assert.deepEqual(STARTER_TEMPLATES.map(template => template.id), ['jee-main', 'neet-ug', 'cbse-12-science', 'cbse-10', 'gate-cs']);
   for (const template of STARTER_TEMPLATES) {
     assert.ok(template.name && template.about, template.id);
-    assert.match(template.check, /nta\.nic\.in/, template.id);
+    assert.match(template.check, /(nta|cbseacademic)\.nic\.in|gate2027\.iitm\.ac\.in/, template.id);
     assert.match(template.updated, /^\d{4}-\d{2}-\d{2}$/);
   }
 });
@@ -29,6 +29,30 @@ test('NEET UG has 20 Physics and 20 Chemistry units, with Biology shared into Bo
   assert.equal(count.Physics, 20);
   assert.equal(count.Chemistry, 20);
   assert.ok(count.Botany && count.Zoology);
+});
+
+test('CBSE Class 12 has the chapters in its syllabus, and its 70 + 30 and 80 + 20 papers', () => {
+  assert.deepEqual(units('cbse-12-science'), { Physics: 14, Chemistry: 10, Mathematics: 13, Biology: 13 });
+  const schemes = Object.fromEntries(find('cbse-12-science').subjects.map(subject => [subject.name, subject.schemeId]));
+  assert.deepEqual(schemes, { Physics: 'school-70-30', Chemistry: 'school-70-30', Mathematics: 'school', Biology: 'school-70-30' });
+});
+
+test('CBSE Class 10 has its chapters, and says which are never in the board exam', () => {
+  assert.deepEqual(units('cbse-10'), { Science: 13, Mathematics: 15, 'Social Science': 22 });
+  const social = syllabus(find('cbse-10').subjects[2]).chapters.map(chapter => chapter.title);
+  const count = part => social.filter(title => title.startsWith(`${part}: `)).length;
+  assert.deepEqual(['History', 'Geography', 'Political Science', 'Economics'].map(count), [5, 7, 5, 5]);
+  assert.deepEqual(social.filter(title => title.includes('internal only')), ['History: The Age of Industrialisation (internal only)', 'Economics: Consumer Rights (project, internal only)']);
+});
+
+test('GATE is one subject out of 100: four parts of maths, nine CS sections and four of aptitude', () => {
+  const { subjects, schemes } = find('gate-cs');
+  assert.equal(subjects.length, 1);
+  const titles = syllabus(subjects[0]).chapters.map(chapter => chapter.title);
+  assert.equal(titles.filter(title => title.startsWith('Maths: ')).length, 4);
+  assert.equal(titles.filter(title => title.startsWith('Aptitude: ')).length, 4);
+  assert.equal(titles.length, 17);
+  assert.deepEqual(schemes[0].parts.map(part => part.max), [15, 85]);
 });
 
 test('every syllabus fits Padhai’s limits, with nothing skipped, cut short or repeated', () => {
@@ -55,11 +79,11 @@ test('each subject uses a valid marking scheme from its own template, and the pa
     totals[template.id] = template.subjects.reduce((sum, subject) => {
       const scheme = template.schemes.find(item => item.id === subject.schemeId);
       assert.ok(scheme, `${template.id} ${subject.name}`);
-      assert.equal(evaluate(scheme, { paper: scheme.parts[0].max }).secured, 100);
-      return sum + scheme.parts[0].max;
+      assert.equal(evaluate(scheme, Object.fromEntries(scheme.parts.map(part => [part.id, part.max]))).secured, 100);
+      return sum + scheme.parts.reduce((all, part) => all + part.max, 0);
     }, 0);
   }
-  assert.deepEqual(totals, { 'jee-main': 300, 'neet-ug': 720 });
+  assert.deepEqual(totals, { 'jee-main': 300, 'neet-ug': 720, 'cbse-12-science': 400, 'cbse-10': 300, 'gate-cs': 100 });
 });
 
 test('a starter template holds no marks, dates, progress or notes', () => {

@@ -6,6 +6,15 @@ export const WHATSNEW_KEY = 'padhai-v2-whatsnew';
 
 export const WHATS_NEW = [
   {
+    date: '2027-01-03',
+    title: 'Ready-made templates for CBSE and GATE',
+    items: [
+      '<b>CBSE Class 12 Science and Class 10</b>, from CBSE’s own 2026–27 syllabus. Add the subjects you take, with their chapters, topics and marking schemes.',
+      '<b>GATE Computer Science 2027</b>, from the official syllabus, with General Aptitude.',
+      'They’re on the <b>Templates</b> page, under More.',
+    ],
+  },
+  {
     date: '2027-01-02',
     title: 'Explore: templates from other students',
     items: [
